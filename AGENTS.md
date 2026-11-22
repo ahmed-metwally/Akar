@@ -4,7 +4,10 @@
 
 ### Issue tracker
 
-Issues live in this repo's GitHub Issues, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+Both local markdown and GitHub Issues, split by one rule: **text lives in the repo, state lives
+on GitHub.** Spec and long ticket bodies under `.scratch/<feature-slug>/` (tracked in git, not
+ignored); status, assignment, dependencies and discussion in GitHub Issues via `gh`. No file
+records a status. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 
