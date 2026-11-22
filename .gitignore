@@ -1,5 +1,8 @@
 _to_delete/
 node_modules/
 .agents/
-*.lock
+skills-lock.json.lock
 .claude/skills/
+.env
+.env.*
+!.env.example

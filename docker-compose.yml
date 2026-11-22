@@ -1,0 +1,22 @@
+# بيئة التطوير المحلية. لا تُستخدم في الإنتاج.
+# ADR-0006: التطوير محلي بالكامل؛ منصة الإنتاج قرار مؤجَّل.
+services:
+  db:
+    image: postgis/postgis:16-3.4
+    container_name: akar-db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: akar
+    ports:
+      - "${DB_PORT:-5433}:5432"
+    volumes:
+      - akar_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d akar"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+volumes:
+  akar_pgdata:
