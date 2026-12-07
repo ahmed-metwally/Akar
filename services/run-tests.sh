@@ -7,3 +7,4 @@ cd "$(dirname "$0")"
 set -a; . ../.env; set +a
 export PYTHONPATH="$PWD:$PWD/tests"
 python tests/test_db_identity.py
+python tests/test_document_retention.py

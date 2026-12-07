@@ -30,7 +30,8 @@ create index device_binding_hash_idx on device_binding (device_hash);
 create type verification_level  as enum ('utility_bill','preliminary_deed','inheritance_deed','registered_deed');
 create type verification_status as enum ('pending','approved','rejected');
 
--- ما يبقى بعد حذف المستندات: النتيجة والبصمة فقط
+-- النتيجة والبصمة. (كان: "ما يبقى بعد حذف المستندات" — ADR-0007 أسقط الحذف،
+-- والمستندات المحفوظة في verification_document بهجرة 0005.)
 create table verification (
   id              uuid                primary key default gen_random_uuid(),
   user_id         uuid                not null references app_user(id),

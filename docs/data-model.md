@@ -63,7 +63,7 @@ create type verification_level as enum (
 );
 create type verification_status as enum ('pending','approved','rejected');
 
--- سجل التحقق: ما يبقى بعد حذف المستندات
+-- سجل التحقق: النتيجة والبصمة (ADR-0007 أسقط الحذف؛ المستندات في verification_document)
 create table verification (
   id              uuid primary key default gen_random_uuid(),
   user_id         uuid not null references app_user(id),
