@@ -1,6 +1,10 @@
 ---
-status: accepted
+status: superseded
 ---
+
+> <!-- SUPERSEDED-MELK -->
+> **منسوخ.** منسوخ بـ MELK-0002 في `docs/adr/melk/`.
+> يُقرأ كتاريخ للقرار لا كقاعدة سارية. انظر `docs/adr/README.md`.
 
 # الاحتفاظ بمستندات التحقق بدل حذفها
 

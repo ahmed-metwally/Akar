@@ -1,6 +1,10 @@
 ---
-status: accepted
+status: superseded
 ---
+
+> <!-- SUPERSEDED-MELK -->
+> **منسوخ.** منسوخ بـ MELK-0010 و MELK-0007 في `docs/adr/melk/`.
+> يُقرأ كتاريخ للقرار لا كقاعدة سارية. انظر `docs/adr/README.md`.
 
 # الرسم على أول إعلان للوحدة، وتغيير السعر لا يُعاد تسعيره
 

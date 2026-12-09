@@ -1,6 +1,10 @@
 ---
-status: accepted (الخدمات الدقيقة منسوخة بـ ADR-0010)
+status: superseded
 ---
+
+> <!-- SUPERSEDED-MELK -->
+> **منسوخ.** منسوخ بـ ADR-0010 (Django Modular Monolith).
+> يُقرأ كتاريخ للقرار لا كقاعدة سارية. انظر `docs/adr/README.md`.
 
 # معمارية الخدمات (Microservices)
 
