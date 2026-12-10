@@ -3,6 +3,9 @@ status: accepted
 supersedes: المونوليث المُقسَّم المذكور في SYSTEM.md §3 و ARCHITECTURE.md §2، و docs/adr/0010-django-modular-monolith.md
 ---
 
+> **سلسلة MELK.** إحالات هذا الملف إلى «ADR NNNN» تعني **MELK-NNNN** في نفس المجلد، لا سلسلة
+> `docs/adr/` الأساسية. الفهرس وخريطة النسخ في `docs/adr/melk/README.md`.
+
 # الخدمات الدقيقة بدل المونوليث المُقسَّم
 
 كان القرار القائم مونوليثاً مُقسَّماً بالنطاق. **القرار الجديد: خدمات دقيقة.**
