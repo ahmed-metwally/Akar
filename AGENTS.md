@@ -16,7 +16,7 @@ The five canonical roles, each label string equal to its name. See `docs/agents/
 ### Domain docs
 
 Single-context: `GLOSSARY.md` at the repo root and **`docs/adr/melk/` — the live decision set
-(MELK-0001–0017)**. `docs/adr/` itself holds the **superseded** November series, kept for the
+(MELK-0001–0019)**. `docs/adr/` itself holds the **superseded** November series, kept for the
 record only: every file there is marked `superseded` or carries a scoped supersession notice, and
 nothing is built on it. Cite the live set as `MELK-NNNN` and the old one as `ADR-NNNN`. See
 `docs/agents/domain.md`.
