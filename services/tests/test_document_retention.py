@@ -116,7 +116,7 @@ cur.execute("select authorize_document_read(%s)", (DOC,))
 g_same = cur.fetchone()[0]
 check("إذن أُنشئ في نفس المعاملة لا يُستخدم",
       raises(lambda: cur.execute("select * from read_verification_document(%s,%s)", (DOC, g_same)),
-             "نفس المعاملة"))
+             "هذه المعاملة"))
 app.rollback()
 
 # المسار الصحيح: إذن يُودَع، ثم قراءة في معاملة تالية
