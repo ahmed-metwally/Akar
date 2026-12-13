@@ -9,6 +9,7 @@ set -a; . ./.env; set +a
 
 : "${DB_PORT:=5433}"; : "${DB_HOST:=localhost}"; : "${DB_NAME:=akar}"
 : "${APP_DB_USER:=akar_app}"
+: "${SERVICE_DB_PASSWORD:?set SERVICE_DB_PASSWORD in .env}"
 export PGPASSWORD="$POSTGRES_PASSWORD"
 PSQL="psql -h $DB_HOST -p $DB_PORT -U postgres -d $DB_NAME -v ON_ERROR_STOP=1 -q"
 
@@ -66,6 +67,12 @@ done
 
 # كلمة مرور دور التطبيق تُضبط من .env، لا من ملف هجرة في git
 $PSQL -c "alter role ${APP_DB_USER} with password '${APP_DB_PASSWORD}';"
+
+# وكذلك أدوارُ الخدمات. كلمةٌ واحدة للتطوير المحلي؛ وفي الإنتاج لكل دورٍ سرُّه
+# من مدير الأسرار، وإلا كان فصلُ الأدوار اسماً بلا أثر.
+for svc in "${SERVICE_SERIES[@]}"; do
+  $PSQL -c "alter role akar_${svc} with password '${SERVICE_DB_PASSWORD}';"
+done
 
 echo
 echo "── التحقق أن RLS نافذ"
