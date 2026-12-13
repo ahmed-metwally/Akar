@@ -19,9 +19,49 @@ for i in $(seq 1 30); do
   sleep 2
 done
 
-for f in db/migrations/*.sql; do
+# ── ترتيب التطبيق مكتوبٌ هنا، لا مُستنتَجاً من glob على مجلد واحد ──
+# سلسلة المنصة: ما يسبق الخدمات ويُشترك فيه — الجداول القائمة في public، وRLS،
+# ودور التطبيق، والفاحص. ثم سلسلةُ كل خدمة على حدة (`PRODUCT-SPEC.md` §ت-2).
+PLATFORM_SERIES=(
+  db/migrations/0001_init.sql
+  db/migrations/0002_rls.sql
+  db/migrations/0003_schema_gaps.sql
+  db/migrations/0004_app_role.sql
+  db/migrations/0005_document_retention.sql
+)
+
+# الحدود التسع (MELK-0014). وحداتُ النشر قد تكون أقل، والمخططات تسعةٌ بلا نقصان
+# (MELK-0022): `catalog` و`listings` وحدةُ نشرٍ واحدة بمخططين منفصلين.
+SERVICE_SERIES=(
+  identity
+  verification
+  catalog
+  listings
+  payments
+  messaging
+  discovery
+  moderation
+  analytics
+)
+
+for f in "${PLATFORM_SERIES[@]}"; do
+  [ -f "$f" ] || { echo "هجرةٌ مذكورةٌ في الترتيب وغير موجودة: $f"; exit 1; }
   echo "── $(basename "$f")"
   $PSQL -f "$f"
+done
+
+for svc in "${SERVICE_SERIES[@]}"; do
+  dir="db/$svc/migrations"
+  [ -d "$dir" ] || { echo "خدمةٌ مذكورةٌ في الترتيب بلا مجلد هجرات: $dir"; exit 1; }
+  # الترتيب داخل السلسلة بالبادئة الرقمية — وهذا معنى «سلسلة»
+  shopt -s nullglob
+  files=("$dir"/[0-9]*.sql)
+  shopt -u nullglob
+  [ ${#files[@]} -gt 0 ] || { echo "سلسلةُ $svc فارغة: $dir"; exit 1; }
+  for f in "${files[@]}"; do
+    echo "── $svc/$(basename "$f")"
+    $PSQL -f "$f"
+  done
 done
 
 # كلمة مرور دور التطبيق تُضبط من .env، لا من ملف هجرة في git
