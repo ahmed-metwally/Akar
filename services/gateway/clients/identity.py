@@ -1,8 +1,12 @@
 """The Gateway's one way of talking to `identity`.
 
-One module per inter-service dependency (issue #71, ADR-0005 decision 7): every
-call to identity goes through here, so the timeout, the error and the malformed
-answer are handled in one place and tested in one place.
+One module per inter-service dependency (issue #71): every call to identity
+goes through here, so the timeout, the error and the malformed answer are
+handled in one place and tested in one place.
+
+The issue cites this seam as "ADR-0005 قرار 7", but that ADR's own notice keeps
+only decisions 1, 3, 4 and 5, and AGENTS.md says nothing is built on the
+superseded series — so the rule stands on the issue, not on that citation.
 """
 from urllib.parse import quote
 

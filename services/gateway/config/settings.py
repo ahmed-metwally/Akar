@@ -1,7 +1,7 @@
 """Settings for the Gateway.
 
 Not a boundary of its own in the nine: the Gateway owns no schema, no tables
-and no connection role. ADR 0014 moved the security boundary between services
+and no connection role. MELK-0014 moved the security boundary between services
 out of the database and onto this surface, so what it owns is the contract and
 the request-level decision about who the caller is and what they may ask for.
 """
@@ -19,6 +19,14 @@ globals().update(
     )
 )
 
+# Signs and verifies the access token. `identity` issues with it (#65) and this
+# surface verifies with it, so it is one secret held by those two and by nobody
+# else — which is why it is read here and not in the shared factory: a factory
+# every service merges would hand the key to `catalog`, `listings`, `payments`
+# and the rest, and any of them whose environment carried the variable could
+# mint a token this surface accepts.
+SESSION_TOKEN_KEY = os.environ.get("SESSION_TOKEN_KEY", "")
+
 # A blank signing key would make every forged token verify, so this surface
 # refuses to start rather than starting and refusing every request with an
 # unhandled error. A misconfiguration should be visible at deploy time, not as
@@ -34,7 +42,18 @@ if not globals().get("SESSION_TOKEN_KEY"):
 IDENTITY_BASE_URL = os.environ.get("IDENTITY_BASE_URL", "http://identity:8000")
 IDENTITY_TIMEOUT_SECONDS = float(os.environ.get("IDENTITY_TIMEOUT_SECONDS", "2.0"))
 
-# The contract generator. Only this surface generates one: with ADR 0014 the
+# A base URL with no scheme (identity.svc for http://identity.svc) otherwise
+# passes start-up, answers /readyz with 200, and turns every authenticated
+# request into a 500 the contract never declares — because urllib raises
+# ValueError inside Request(), before any transport exists. One typo in one
+# environment variable, invisible until the first signed-in user. Caught here.
+if not IDENTITY_BASE_URL.startswith(("http://", "https://")):
+    raise ImproperlyConfigured(
+        "IDENTITY_BASE_URL must start with http:// or https://, "
+        f"got {IDENTITY_BASE_URL!r}"
+    )
+
+# The contract generator. Only this surface generates one: with MELK-0014 the
 # contract is the Gateway's, not any single service's (§ت-6).
 INSTALLED_APPS = [*INSTALLED_APPS, "drf_spectacular"]
 REST_FRAMEWORK = {

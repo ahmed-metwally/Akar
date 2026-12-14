@@ -1,15 +1,19 @@
 """Tests for the Gateway's own HTTP boundary.
 
-ADR-0005 made RLS the security boundary between modules; ADR 0014 moved that
+ADR-0005 made RLS the security boundary between modules; MELK-0014 moved that
 boundary here. So request-level authentication and authorization are this
 surface's own responsibility, not a side effect of a database policy, and the
 tests below are at the Gateway's HTTP boundary — the seam the issue names.
 
 No database: the Gateway owns no schema. Nothing here may reach Postgres.
 """
+import base64
+import hashlib
+import hmac
 import json
 import os
 import re
+import socket
 import subprocess
 import sys
 from pathlib import Path
@@ -74,8 +78,7 @@ import yaml  # noqa: E402
 
 django.setup()
 
-from django.test import Client  # noqa: E402
-from django.urls import get_resolver  # noqa: E402
+from django.test import Client, override_settings  # noqa: E402
 
 from _shared.session_token import issue_access_token  # noqa: E402
 from django.conf import settings  # noqa: E402
@@ -104,34 +107,39 @@ check("an unauthenticated request is refused with 401, not served",
 
 print("\n=== 2. the Reviewer Console is not reachable from here ===")
 # ARCHITECTURE.md §4 / MELK-0025: the Console is a separate surface on its own
-# network scope. The risk this guards is not today's URL list — it is someone
-# adding a review route here next month, so the assertion is on the whole
-# resolved surface, not on a handful of invented paths.
-FORBIDDEN = (
-    "review", "reviewer", "console", "document", "evidence", "verification",
-    "مراجعة", "admin",
+# network scope. The risk is not today's URL list — it is a review route added
+# here next month.
+#
+# So the guard is an allow-list over the deposited contract, not a word-list of
+# forbidden names: a denylist only catches the names someone thought of, and
+# `/api/v1/queue/<id>/decide` is a review route that passes any of them. An
+# allow-list fails on *any* new path, so adding one is a deliberate act that
+# shows up in this file and in the contract diff together.
+#
+# And it reads `contracts/openapi.yaml`, a file in the repository, rather than
+# Django's URL resolver: `01-registration-identity/spec.md` §قرارات الاختبار
+# allows external behaviour only, and the contract is this surface's published
+# external description.
+CONTRACT = yaml.safe_load(
+    (Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml")
+    .read_text(encoding="utf-8")
 )
+EXPECTED_PATHS = {"/api/v1/me"}
+declared = set(CONTRACT["paths"])
+check("the published surface is exactly the paths this test expects",
+      declared == EXPECTED_PATHS,
+      f"declared={sorted(declared)} expected={sorted(EXPECTED_PATHS)}")
+check("and it is not empty, so the check above is not vacuous",
+      declared != set(), "no paths in the contract")
 
-
-def declared_routes(resolver, prefix=""):
-    found = []
-    for entry in resolver.url_patterns:
-        pattern = prefix + str(entry.pattern)
-        if hasattr(entry, "url_patterns"):
-            found.extend(declared_routes(entry, pattern))
-        else:
-            found.append(pattern)
-    return found
-
-
-routes = declared_routes(get_resolver())
-offending = [
-    r for r in routes if any(word in r.lower() for word in FORBIDDEN)
-]
-check("no route on the public Gateway touches the review surface",
-      offending == [], f"found {offending}")
-check("the Gateway does declare routes, so the check above is not vacuous",
-      routes != [], f"routes={routes}")
+# Evidence at the boundary as well: the Console's own shapes answer 404 here.
+for console_path in (
+    "/api/v1/reviews", "/api/v1/review-queue", "/api/v1/queue/1/decide",
+    "/api/v1/verification/documents/1", "/api/v1/evidence/1", "/admin/",
+):
+    response = client.get(console_path)
+    check(f"{console_path} is not served by the Gateway",
+          response.status_code == 404, f"got {response.status_code}")
 
 print("\n=== 3. a valid token is admitted ===")
 identity_state.update(blocked=False, mode="ok")
@@ -170,6 +178,17 @@ check("a non-Bearer credential is refused with 401",
 check("and the refusal says what was expected, not just 'invalid'",
       "bearer" in response.content.decode().lower(),
       response.content.decode()[:140])
+# RFC 9110 makes the scheme case-insensitive, and contracts/openapi.yaml
+# declares it lowercase (`scheme: bearer`). A client that takes the literal
+# value from the contract, or a proxy that normalises the header, must not be
+# locked out by the capital letter.
+identity_state.update(blocked=False, mode="ok")
+for spelling in ("bearer", "BEARER", "bEaReR"):
+    response = client.get(
+        "/api/v1/me", headers={"authorization": f"{spelling} {token}"}
+    )
+    check(f"a valid token sent as {spelling!r} is accepted",
+          response.status_code == 200, f"got {response.status_code}")
 
 print("\n=== 7. a ban takes effect on the next request, not at expiry ===")
 # `01-registration-identity/spec.md` story 18: the ban must not wait for the
@@ -205,28 +224,78 @@ response = client.get("/api/v1/me", headers={"authorization": f"Bearer {token}"}
 check("a missing is_blocked field does not open the door",
       response.status_code != 200, f"got {response.status_code}")
 
-print("\n=== 8c. a token from a future format ===")
-# `00-product-spec/spec.md` §الحدّ asks the same of event contracts: a payload
-# on an unsupported version is refused out loud, not ignored quietly.
-import json as _json  # noqa: E402
+print("\n=== 8c. correctly signed tokens that still must not be accepted ===")
+# These are signed with the real key, so only the claims are wrong. The signing
+# is re-implemented here from the documented format rather than imported from
+# session_token: the format is the contract between this service and the
+# issuer (#65), so a test that re-derives it independently can disagree with
+# the module — which is the whole point — and it keeps this file off the
+# module's private helpers, as `01-registration-identity/spec.md` §قرارات
+# الاختبار requires.
+def forge(claims: dict) -> str:
+    payload = json.dumps(claims, separators=(",", ":"), sort_keys=True).encode()
+    body = base64.urlsafe_b64encode(payload).decode().rstrip("=")
+    mac = hmac.new(
+        settings.SESSION_TOKEN_KEY.encode(), payload, hashlib.sha256
+    ).digest()
+    return f"{body}.{base64.urlsafe_b64encode(mac).decode().rstrip('=')}"
 
-from _shared import session_token as _st  # noqa: E402
 
-_payload = _json.dumps(
-    {"v": 99, "sub": "11111111-1111-1111-1111-111111111111",
-     "exp": int(time.time()) + 900},
-    separators=(",", ":"), sort_keys=True,
-).encode()
-future = f"{_st._b64(_payload)}.{_st._sign(_payload)}"
+good_sub = "11111111-1111-1111-1111-111111111111"
+later = int(time.time()) + 900
 identity_state.update(blocked=False, mode="ok")
-response = client.get("/api/v1/me", headers={"authorization": f"Bearer {future}"})
-check("a correctly signed token on an unsupported version is still refused",
-      response.status_code == 401, f"got {response.status_code}")
+
+# The forging helper must be able to produce something that IS accepted, or
+# every case below would pass for the wrong reason.
+response = client.get(
+    "/api/v1/me",
+    headers={"authorization": f"Bearer {forge({'v': 1, 'sub': good_sub, 'exp': later})}"},
+)
+check("the independently forged well-formed token is accepted",
+      response.status_code == 200, f"got {response.status_code}")
+
+for label, claims in (
+    ("an unsupported format version", {"v": 99, "sub": good_sub, "exp": later}),
+    ("no account in the token", {"v": 1, "exp": later}),
+    ("an account that is not a UUID", {"v": 1, "sub": "not-a-uuid", "exp": later}),
+    ("an expiry that is text, not a number", {"v": 1, "sub": good_sub, "exp": "9999999999"}),
+    ("no expiry at all", {"v": 1, "sub": good_sub}),
+):
+    response = client.get(
+        "/api/v1/me", headers={"authorization": f"Bearer {forge(claims)}"}
+    )
+    check(f"a correctly signed token with {label} is refused",
+          response.status_code == 401, f"got {response.status_code}")
+
+print("\n=== 8d. the same token, rewritten ===")
+# base64 decoding discards bytes outside its alphabet unless told not to, so a
+# token can be rewritten without changing what it decodes to. Each rewrite is a
+# different string, and the string is what a per-token revocation or a
+# per-device logout (story 15) would be keyed on — so one accepted rewrite
+# makes that key unbounded.
+identity_state.update(blocked=False, mode="ok")
+encoded, _, signature = token.partition(".")
+for junk in ("*", "!", "%", " ", "\n"):
+    rewritten = f"{encoded[:6]}{junk}{encoded[6:]}.{signature}"
+    response = client.get(
+        "/api/v1/me", headers={"authorization": f"Bearer {rewritten}"}
+    )
+    check(f"a token rewritten with {junk!r} is refused",
+          response.status_code == 401, f"got {response.status_code}")
 
 print("\n=== 9. identity is gone entirely ===")
+# Pointed at a port that was bound and released, rather than shutting the
+# stand-in down: a shutdown here would silently decide what every later case in
+# this file is allowed to assume.
 identity_state.update(mode="ok")
-identity.shutdown()
-response = client.get("/api/v1/me", headers={"authorization": f"Bearer {token}"})
+probe = socket.socket()
+probe.bind(("127.0.0.1", 0))
+closed_port = probe.getsockname()[1]
+probe.close()
+with override_settings(IDENTITY_BASE_URL=f"http://127.0.0.1:{closed_port}"):
+    response = client.get(
+        "/api/v1/me", headers={"authorization": f"Bearer {token}"}
+    )
 check("a refused connection becomes 503, not a traceback",
       response.status_code == 503, f"got {response.status_code}")
 check("the answer names the dependency that failed, not the internals",
@@ -269,6 +338,21 @@ check("the process refuses to start without a signing key",
 check("and says which setting is missing",
       "SESSION_TOKEN_KEY" in boot.stderr, boot.stderr[-200:])
 
+print("\n=== 10c. a dependency URL with no scheme refuses to start ===")
+# One typo in one environment variable — identity.svc for http://identity.svc —
+# otherwise passes start-up, answers /readyz with 200, and turns every
+# authenticated request into a 500 the contract never declares.
+for bad in ("identity.svc", "identity:8000/", ""):
+    boot = subprocess.run(
+        [sys.executable, "-c", "import django; django.setup()"],
+        capture_output=True, text=True,
+        env={**os.environ, "IDENTITY_BASE_URL": bad,
+             "DJANGO_SETTINGS_MODULE": "config.settings",
+             "PYTHONPATH": os.environ.get("PYTHONPATH", "")},
+    )
+    check(f"IDENTITY_BASE_URL={bad!r} stops the process at start-up",
+          boot.returncode != 0, f"exited {boot.returncode}")
+
 print("\n=== 11. the probes on a surface with no schema ===")
 # Readiness must not be answered by asking a neighbour (_shared/health.py: a
 # readiness probe that depends on a neighbour turns one outage into a cascade),
@@ -288,14 +372,15 @@ print("\n=== 12. the served bytes match the deposited contract ===")
 # §ت-6 asks for contract tests on real serialization snapshots rather than
 # hand-written ones. So the subject here is `served_body` from case 3 — what
 # the Gateway actually sent — checked against contracts/openapi.yaml.
-contract = yaml.safe_load(
-    (Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml")
-    .read_text(encoding="utf-8")
-)
-account_schema = contract["components"]["schemas"]["Account"]
+account_schema = CONTRACT["components"]["schemas"]["Account"]
 schema_error = None
 try:
-    jsonschema.validate(served_body, account_schema)
+    # format_checker, or `format: uuid` in the contract is an annotation the
+    # validator ignores — and the snapshot check would not see the one breach
+    # a generated client cannot survive.
+    jsonschema.validate(
+        served_body, account_schema, format_checker=jsonschema.FormatChecker()
+    )
 except jsonschema.ValidationError as exc:
     schema_error = exc
 check("the real response validates against the contract's Account schema",
@@ -309,6 +394,8 @@ check("the response sends no field the contract does not declare",
 missing = set(account_schema.get("required", [])) - set(served_body)
 check("the response sends every field the contract marks required",
       missing == set(), f"missing: {sorted(missing)}")
+
+identity.shutdown()
 
 print(f"\n{ok} passed, {fail} failed")
 raise SystemExit(1 if fail else 0)

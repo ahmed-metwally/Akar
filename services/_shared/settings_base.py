@@ -68,11 +68,6 @@ def base_settings(
         "USE_TZ": True,
         # Written into app.service on every connection; policies read it.
         "APP_SERVICE_NAME": service,
-        # Signs and verifies the access token. `identity` issues with it and
-        # the Gateway verifies with it, so it is one secret shared by those two
-        # and by nobody else. Blank here and `_shared.session_token` raises
-        # rather than accepting every forged token.
-        "SESSION_TOKEN_KEY": os.environ.get("SESSION_TOKEN_KEY", ""),
         # Whether this surface owns a schema. Readiness is answered differently
         # for one that does not — see _shared.health.
         "APP_OWNS_SCHEMA": not stateless,
@@ -100,7 +95,7 @@ def base_settings(
             *([] if stateless else ["_shared.db_identity.DbIdentityMiddleware"]),
         ],
         # A stateless surface owns no schema and no connection role. The Gateway
-        # is the case ADR 0014 creates: it holds the security boundary and the
+        # is the case MELK-0014 creates: it holds the security boundary and the
         # contract, and every byte of state belongs to a service behind it.
         "DATABASES": {} if stateless else database_config(service, gis=gis),
         "DEFAULT_AUTO_FIELD": "django.db.models.BigAutoField",

@@ -1,6 +1,6 @@
 """Who the caller is, decided at the Gateway.
 
-ADR-0005 made a database policy the boundary between modules. ADR 0014 moved
+ADR-0005 made a database policy the boundary between modules. MELK-0014 moved
 that boundary here, so an unauthenticated or banned request is refused by this
 class — not by a policy further down that may or may not be enforced.
 
@@ -56,7 +56,10 @@ class SessionTokenAuthentication(BaseAuthentication):
         if not header:
             return None
         scheme, _, raw = header.partition(" ")
-        if scheme != SCHEME or not raw.strip():
+        # Case-insensitive: RFC 9110 says the scheme is, and
+        # contracts/openapi.yaml declares it lowercase. A client built from the
+        # contract would otherwise be locked out by the capital letter.
+        if scheme.lower() != SCHEME.lower() or not raw.strip():
             raise AuthenticationFailed("expected an Authorization: Bearer token")
 
         try:
