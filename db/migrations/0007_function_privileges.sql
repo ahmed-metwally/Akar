@@ -86,4 +86,16 @@ grant execute on function withdraw_consent(uuid, text)                  to akar_
 -- مواضع الضعف ليست مما يُقرأ بأي دورٍ في العنقود.
 grant execute on function rls_enforcement_problems() to akar_app;
 
+-- ═════════════ 5. تسجيلُ دورِ الهجرات ═════════════
+-- الفاحصُ يستثني دورَ الهجرات وحده من نطاق الأدوار، ولا سبيل إلى معرفته من
+-- الكتالوج: الملكيةُ تُنتحَل (`alter schema … owner to`)، و`oid = 10` دورُ
+-- الإقلاع — صحيحٌ محلياً، وفي RDS وCloud SQL وAzure هو دورُ المزوّد لا دورُك.
+-- فيُسجَّل هنا مَن طبّق فعلاً. وعلى القاعدة لا على الجلسة، ليقرأه كلُّ اتصالٍ
+-- تالٍ — ومنه اتصالُ الفحص في آخر `db/apply.sh`.
+do $$
+begin
+  execute format('alter database %I set akar.migration_role = %L',
+                 current_database(), current_user);
+end $$;
+
 commit;

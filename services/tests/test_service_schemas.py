@@ -734,6 +734,8 @@ check("ويسكت بعد إعادة الجميع", not q("select * from rls_enfo
 print("\n— ولا حصانةَ بالملكية، ولا منحَ على جدولٍ أجنبي —")
 # استثناءُ «مَن يملك مخططاً محروساً» من نطاق الأدوار كان حصانةً كاملة:
 # `alter schema … owner to` يمحو كلَّ ملاحظات الدور، وفيها تجاوزُه RLS.
+prev_owner = q("select pg_get_userbyid(nspowner) from pg_namespace"
+               " where nspname = 'moderation'")[0][0]
 with owner.cursor() as c:
     c.execute("alter schema moderation owner to akar_moderation")
 try:
@@ -748,38 +750,52 @@ try:
 finally:
     with owner.cursor() as c:
         c.execute("alter role akar_moderation nosuperuser")
-        c.execute("alter schema moderation owner to postgres")
+        c.execute(f'alter schema moderation owner to "{prev_owner}"')
 
 # الجدولُ الأجنبي: لا يقبل RLS أصلاً، فلا يُمنح لأحد — والمنحُ يُقرأ من العمود كذلك
-with owner.cursor() as c:
-    c.execute("create extension if not exists postgres_fdw")
-    c.execute("create server qa_fdw foreign data wrapper postgres_fdw"
-              " options (host %s, port %s, dbname %s)",
-              (os.environ.get("DB_HOST", "localhost"),
-               os.environ.get("DB_PORT", "5433"),
-               os.environ.get("DB_NAME", "akar")))
-    c.execute("create user mapping for postgres server qa_fdw"
-              " options (user 'postgres', password %s)",
-              (os.environ.get("POSTGRES_PASSWORD", ""),))
-    c.execute("create foreign table catalog.ft_probe (id uuid, phone text)"
-              " server qa_fdw options (schema_name 'public', table_name 'app_user')")
+# الامتدادُ يُسقط فقط إن أنشأه هذا الاختبار، والإعدادُ داخل `try` كبقية الفحوص:
+# فشلٌ في الإعداد نفسه كان يترك الخادمَ والتعيينَ والجدولَ خلفه. والطقمُ يعتمد
+# `postgres_fdw` — وهو في صورة `postgis/postgis:16-3.4` التي يستعملها المشروع.
+fdw_pre = q("select exists (select 1 from pg_extension"
+            " where extname = 'postgres_fdw')")[0][0]
 try:
+    with owner.cursor() as c:
+        c.execute("create extension if not exists postgres_fdw")
+        c.execute("create server qa_fdw foreign data wrapper postgres_fdw"
+                  " options (host %s, port %s, dbname %s)",
+                  (os.environ.get("DB_HOST", "localhost"),
+                   os.environ.get("DB_PORT", "5433"),
+                   os.environ.get("DB_NAME", "akar")))
+        c.execute("create user mapping for postgres server qa_fdw"
+                  " options (user 'postgres', password %s)",
+                  (os.environ.get("POSTGRES_PASSWORD", ""),))
+        c.execute("create foreign table catalog.ft_probe (id uuid, phone text)"
+                  " server qa_fdw options (schema_name 'public',"
+                  " table_name 'app_user')")
+
     # ولا يلزمه منحٌ صريح: الصلاحيةُ الافتراضية للمخطط تشمل الجداول الأجنبية،
     # فأيُّ جدولٍ أجنبيٍّ يُنشأ هنا **ممنوحٌ لدور المخطط لحظةَ إنشائه**.
     probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
     check("جدولٌ أجنبيٌّ في مخططٍ محروسٍ يُرصد بلا منحٍ صريح",
           any("ft_probe" in p for p in probs), probs[:3])
     with owner.cursor() as c:
-        c.execute("revoke select on catalog.ft_probe from akar_catalog")
+        c.execute("revoke all on catalog.ft_probe from akar_catalog")
         c.execute("grant select (phone) on catalog.ft_probe to akar_catalog")
     probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
     check("ومنحُ عمودٍ وحده يُرصد كذلك", any("ft_probe" in p for p in probs), probs[:3])
+    with owner.cursor() as c:
+        c.execute("revoke all on catalog.ft_probe from akar_catalog")
+    check("ويسكت حين يُسحب المنح كلُّه",
+          not [p for p in (r[0] for r in q("select * from rls_enforcement_problems()"))
+               if "ft_probe" in p],
+          q("select * from rls_enforcement_problems()"))
 finally:
     with owner.cursor() as c:
-        c.execute("drop foreign table catalog.ft_probe")
-        c.execute("drop user mapping for postgres server qa_fdw")
-        c.execute("drop server qa_fdw")
-        c.execute("drop extension postgres_fdw")
+        c.execute("drop foreign table if exists catalog.ft_probe")
+        c.execute("drop user mapping if exists for postgres server qa_fdw")
+        c.execute("drop server if exists qa_fdw")
+        if not fdw_pre:
+            c.execute("drop extension if exists postgres_fdw")
 
 # ومنحُ عمودٍ على مُجسَّد: قاعدةٌ تقرأ الجدولَ وحده يتخطّاها
 # والمنحُ على مستوى العمود وحده: يُسحب أولاً ما منحته الصلاحيةُ الافتراضية،
@@ -797,6 +813,61 @@ finally:
         c.execute("drop materialized view catalog.mv_col")
 
 check("ويسكت بعد إزالتها", not q("select * from rls_enforcement_problems()"),
+      q("select * from rls_enforcement_problems()"))
+
+print("\n— ونطاقُ الأدوار لا يشمل مَن لا شأنَ له بالمشروع —")
+# عنقودٌ فيه دورٌ فائقُ الصلاحية خارج المشروع — وهو الحالُ على كل خدمةٍ مُدارة —
+# كان يُحمِّر الفرعَ (أ) أبداً بلا ذنب. والنطاقُ الآن: مَن مسّ عالمَ المشروع.
+with owner.cursor() as c:
+    c.execute("create role qa_outsider login superuser")
+try:
+    check("دورٌ فائقُ الصلاحية لا يمسّ المشروع لا يدخل النطاق",
+          not [p for p in (r[0] for r in q("select * from rls_enforcement_problems()"))
+               if "qa_outsider" in p],
+          q("select * from rls_enforcement_problems()"))
+    with owner.cursor() as c:
+        c.execute("grant usage on schema listings to qa_outsider")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("فإن مسّه دخل: منحٌ مُعلَنٌ على مخططٍ محروس يُدخله",
+          any("qa_outsider" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("revoke usage on schema listings from qa_outsider")
+        c.execute("drop role qa_outsider")
+
+# ودورُ الهجرات مُعرَّفٌ بما سُجّل وقت التطبيق، لا بـ oid 10 — فهو على خدمةٍ
+# مُدارة دورُ المزوّد لا دورُك.
+check("دورُ الهجرات مُسجَّلٌ على القاعدة",
+      bool(q("select current_setting('akar.migration_role', true)")[0][0]),
+      q("select current_setting('akar.migration_role', true)"))
+check("وهو خارج نطاق الأدوار",
+      not [p for p in (r[0] for r in q("select * from rls_enforcement_problems()"))
+           if q("select current_setting('akar.migration_role', true)")[0][0] in p])
+
+print("\n— ومنحُ العمود يُرصد حيث يُرصد منحُ الجدول —")
+# قاعدتان تقرآن المنح: «جدولٌ موثَّق functions only» و«update على سجل الأحداث».
+# كانتا تقرآن `relacl` وحده، فمنحُ عمودٍ يتخطّاهما — وهو نفسُ خلل المُجسَّد.
+with owner.cursor() as c:
+    c.execute("grant select (wrapped_key) on public.verification_document to akar_app")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("منحُ عمودٍ على جدولٍ موثَّق functions only يُرصد",
+          any("verification_document" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("revoke select (wrapped_key) on public.verification_document from akar_app")
+
+with owner.cursor() as c:
+    c.execute("grant update (payload) on public.event to akar_app")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("ومنحُ عمودٍ بـ update على سجل الأحداث يُرصد",
+          any("event" in p and "update" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("revoke update (payload) on public.event from akar_app")
+
+check("ويسكت بعد سحبهما", not q("select * from rls_enforcement_problems()"),
       q("select * from rls_enforcement_problems()"))
 
 print(f"\n{'=' * 48}\nنجح {ok} · فشل {fail}")

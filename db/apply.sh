@@ -10,12 +10,17 @@ set -a; . ./.env; set +a
 : "${DB_PORT:=5433}"; : "${DB_HOST:=localhost}"; : "${DB_NAME:=akar}"
 : "${APP_DB_USER:=akar_app}"
 : "${SERVICE_DB_PASSWORD:?set SERVICE_DB_PASSWORD in .env}"
-export PGPASSWORD="$POSTGRES_PASSWORD"
-PSQL="psql -h $DB_HOST -p $DB_PORT -U postgres -d $DB_NAME -v ON_ERROR_STOP=1 -q"
+# وسرُّه كذلك: `POSTGRES_PASSWORD` اسمٌ موروث من العنقود المحلي، ويبقى الافتراض
+export PGPASSWORD="${MIGRATION_DB_PASSWORD:-$POSTGRES_PASSWORD}"
+# دورُ الهجرات قابلٌ للضبط: على عنقودٍ محلي هو `postgres`، وعلى خدمةٍ مُدارة
+# (RDS · Cloud SQL · Azure) هو الدورُ المفوَّض الذي تُعطيك إياه الخدمة — و`postgres`
+# هناك إمّا غيرُ موجود أو دورُ المزوّد. و`0007` يسجّل مَن طبّق فعلاً، فيستثنيه الفاحص.
+: "${MIGRATION_DB_USER:=postgres}"
+PSQL="psql -h $DB_HOST -p $DB_PORT -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
 
 echo "في انتظار قاعدة البيانات…"
 for i in $(seq 1 30); do
-  psql -h "$DB_HOST" -p "$DB_PORT" -U postgres -d "$DB_NAME" -c 'select 1' >/dev/null 2>&1 && break
+  psql -h "$DB_HOST" -p "$DB_PORT" -U "$MIGRATION_DB_USER" -d "$DB_NAME" -c 'select 1' >/dev/null 2>&1 && break
   [ "$i" = 30 ] && { echo "القاعدة لم تستجب. هل docker compose up شغّال؟"; exit 1; }
   sleep 2
 done
@@ -56,19 +61,29 @@ SERVICE_SERIES=(
   analytics
 )
 
-for f in "${PLATFORM_SERIES[@]}"; do
-  [ -f "$f" ] || { echo "هجرةٌ مذكورةٌ في الترتيب وغير موجودة: $f"; exit 1; }
-  echo "── $(basename "$f")"
-  $PSQL -f "$f"
-done
-
-# ولا مجلدَ خدمةٍ خارج الترتيب: مجلدٌ يُضاف تحت `db/` ولا يُذكر هنا لا يُطبَّق،
-# ومخططُه لا يُنشأ — والبوابةُ تقول «صفر مشاكل» لأنها لا ترى ما لم يُخلق.
+# ولا مجلدَ خدمةٍ خارج الترتيب المكتوب، ولا ملفَ هجرةٍ بلا بادئةٍ رقمية داخله:
+# كلاهما لا يُطبَّق، ومخططُه لا يُنشأ — والبوابةُ تقول «صفر مشاكل» لأنها لا ترى ما
+# لم يُخلق. والفحصُ **قبل** تطبيق أي شيء: فشلٌ بعده يترك قاعدةً نصفَ مطبَّقة، وهي
+# غيرُ قابلةٍ لإعادة التطبيق.
 for dir in db/*/migrations; do
   svc="${dir#db/}"; svc="${svc%/migrations}"
   listed=no
   for s in "${SERVICE_SERIES[@]}"; do [ "$s" = "$svc" ] && listed=yes; done
   [ "$listed" = yes ] || { echo "مجلدُ هجراتٍ خارج الترتيب المكتوب: $dir"; exit 1; }
+  shopt -s nullglob
+  stray=()
+  for f in "$dir"/*.sql; do
+    case "$(basename "$f")" in [0-9]*) ;; *) stray+=("$f");; esac
+  done
+  shopt -u nullglob
+  [ ${#stray[@]} -eq 0 ] || {
+    echo "ملفُ هجرةٍ بلا بادئةٍ رقمية لا يُطبَّق: ${stray[*]}"; exit 1; }
+done
+
+for f in "${PLATFORM_SERIES[@]}"; do
+  [ -f "$f" ] || { echo "هجرةٌ مذكورةٌ في الترتيب وغير موجودة: $f"; exit 1; }
+  echo "── $(basename "$f")"
+  $PSQL -f "$f"
 done
 
 for svc in "${SERVICE_SERIES[@]}"; do
