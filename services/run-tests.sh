@@ -10,5 +10,14 @@ python tests/test_db_identity.py
 python tests/test_document_retention.py
 python tests/test_service_schemas.py
 
+# The inter-service client needs neither a database nor a service project.
+python tests/test_service_client.py
+
 # Runtime tests need the service project on the path and no database.
 PYTHONPATH="$PWD:$PWD/identity" python tests/test_service_runtime.py
+
+# The Gateway owns no schema, so its tests must never reach Postgres.
+PYTHONPATH="$PWD:$PWD/gateway" python tests/test_gateway.py
+
+# The interface contract: fails on any difference that was not deposited.
+PYTHONPATH="$PWD:$PWD/gateway" python tests/test_contract.py

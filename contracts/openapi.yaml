@@ -1,0 +1,50 @@
+openapi: 3.0.3
+info:
+  title: Akar API
+  version: 0.1.0
+  description: 'The one surface the client talks to. The number of services behind
+    it, and where their boundaries fall, is not part of this contract: splitting one
+    later must not reach the app.'
+paths:
+  /api/v1/me:
+    get:
+      operationId: getCurrentAccount
+      description: The account behind the current session.
+      summary: The account behind the current session
+      tags:
+      - api
+      security:
+      - sessionToken: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+          description: ''
+        '401':
+          description: No token, an altered token, or an expired one. Refresh or sign
+            in again.
+        '403':
+          description: The account is blocked. Signing in again does not change this.
+        '503':
+          description: A service behind the Gateway could not be reached, so the request
+            could not be authorised. Nobody is let through.
+components:
+  schemas:
+    Account:
+      type: object
+      description: The account behind the current session.
+      properties:
+        account_id:
+          type: string
+          format: uuid
+          description: The account this access token belongs to.
+      required:
+      - account_id
+  securitySchemes:
+    sessionToken:
+      type: http
+      scheme: bearer
+      description: 'The short-lived access token issued by the identity service. Sent
+        as `Authorization: Bearer <token>`.'
