@@ -9,3 +9,5 @@ skills-lock.json.lock
 .env.*
 !.env.example
 Claude outputs/
+venv/
+.venv/
