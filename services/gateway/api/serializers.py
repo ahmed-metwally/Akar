@@ -12,5 +12,5 @@ class AccountSerializer(serializers.Serializer):
     """The account behind the current session."""
 
     account_id = serializers.UUIDField(
-        help_text="The account this access token belongs to.",
+        help_text="CI proof: this text was changed without regenerating the contract.",
     )
