@@ -11,6 +11,7 @@ timeout is actually passed down to the socket.
 """
 import json
 import socket
+import sys
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -152,8 +153,18 @@ down = ServiceClient(
 error = raised(lambda: down.get_json("/readyz"))
 check("a refused connection raises DownstreamUnavailable",
       isinstance(error, DownstreamUnavailable), f"got {error!r}")
-check("the error names being unreachable, not a timeout",
-      getattr(error, "reason", None) == "unreachable", f"got {error!r}")
+# Linux answers a closed port with RST at once, so the reason is "unreachable".
+# Windows may instead drop the SYN — the default for a port nothing listens on —
+# and then "timeout" is the only truthful reading of what happened. Either way
+# the call ends in DownstreamUnavailable, which is what the issue asks for; the
+# finer label belongs to the operating system, so pin it where it can be pinned.
+if sys.platform == "win32":
+    check("the error names a defined reason: refused or timed out",
+          getattr(error, "reason", None) in ("unreachable", "timeout"),
+          f"got {error!r}")
+else:
+    check("the error names being unreachable, not a timeout",
+          getattr(error, "reason", None) == "unreachable", f"got {error!r}")
 
 print("\n=== 7. a base URL configured with a trailing slash ===")
 # The base URL comes from an environment variable, so sooner or later one
