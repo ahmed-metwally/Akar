@@ -29,4 +29,4 @@ pip install -r services/requirements.txt
 ./services/run-tests.sh
 ```
 
-يجب أن تمر 11 حالة.
+ثلاثة ملفات: الطبقة الوسيطة (11 حالة) · احتجاز المستندات (21) · حدّ المخططات والأدوار (30).
