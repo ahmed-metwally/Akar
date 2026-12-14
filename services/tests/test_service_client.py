@@ -10,7 +10,7 @@ mocked transport would prove only that the mock was configured, not that the
 timeout is actually passed down to the socket.
 """
 import json
-import os
+import socket
 import threading
 import time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -54,6 +54,26 @@ class _Handler(BaseHTTPRequestHandler):
             self._body(200, b"<html>not json</html>")
         elif self.path == "/list":
             self._body(200, b"[1, 2]")
+        elif self.path == "/huge":
+            # Valid JSON, just far more of it than a status answer could be.
+            padding = b"x" * (2 * 1024 * 1024)
+            self._body(200, b'{"status": "ready", "padding": "' + padding + b'"}')
+        elif self.path == "/trickle":
+            # Answers at once, then sends the body one byte at a time. Every
+            # single read lands inside the socket timeout, so a timeout applied
+            # per read never fires however long the whole call takes.
+            payload = b'{"status": "ready", "padding": "' + b"x" * 18 + b'"}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            for byte in payload:
+                try:
+                    self.wfile.write(bytes([byte]))
+                    self.wfile.flush()
+                except Exception:  # noqa: BLE001 - the client gave up, as asked
+                    return
+                time.sleep(0.4)
         elif self.path == "/readyz":
             self._body(200, b'{"status": "ready", "service": "identity"}')
         else:
@@ -120,7 +140,12 @@ check("a JSON array where an object was promised raises DownstreamMalformed",
 print("\n=== 6. a neighbour that is not there at all ===")
 # The criterion the issue names: a service behind the gateway is down, and the
 # caller gets a defined behaviour rather than whatever the socket raised.
-dead_port = os.environ.get("RUNTIME_TEST_DEAD_PORT", "59999")
+# Bind, read the port, release it: a hard-coded "closed" port is a guess, and
+# CI points IDENTITY_BASE_URL at the same number this file used to assume.
+probe = socket.socket()
+probe.bind(("127.0.0.1", 0))
+dead_port = probe.getsockname()[1]
+probe.close()
 down = ServiceClient(
     service="identity", base_url=f"http://127.0.0.1:{dead_port}", timeout=0.3
 )
@@ -139,6 +164,42 @@ slashed = ServiceClient(
 check("a trailing slash in the base URL does not double the separator",
       slashed.get_json("/readyz") == {"status": "ready", "service": "identity"},
       repr(raised(lambda: slashed.get_json("/readyz"))))
+
+print("\n=== 8. a base URL with no scheme ===")
+# A typo in one environment variable (identity.svc for http://identity.svc)
+# must not become an uncaught ValueError out of urllib: the caller catches
+# DownstreamError and nothing else, so anything else reaches the client as a
+# generic 500 the contract never declares.
+for bad in ("identity.svc", "//identity:8000", ""):
+    broken = ServiceClient(service="identity", base_url=bad, timeout=0.3)
+    error = raised(lambda: broken.get_json("/readyz"))
+    check(f"base_url {bad!r} raises DownstreamError, not the URL parser's own error",
+          isinstance(error, DownstreamUnavailable), f"got {error!r}")
+
+print("\n=== 9. a neighbour that answers slowly, forever ===")
+# The timeout urllib takes applies to each socket operation, not to the call.
+# A neighbour that trickles one byte at a time stays inside it indefinitely, so
+# the call must carry a deadline of its own. Every authenticated request at the
+# Gateway pays this call, so an unbounded one pins the worker pool and even
+# liveness stops answering — the cascade _shared/health.py exists to avoid.
+slow = ServiceClient(service="identity", base_url=base_url, timeout=0.5)
+started = time.monotonic()
+error = raised(lambda: slow.get_json("/trickle"))
+elapsed = time.monotonic() - started
+check("a trickling neighbour raises DownstreamUnavailable",
+      isinstance(error, DownstreamUnavailable), f"got {error!r}")
+check("and the call is bounded by its own deadline, not by each read",
+      elapsed < 2.0, f"took {elapsed:.1f}s")
+
+print("\n=== 10. a neighbour that answers with far too much ===")
+# Without a cap the neighbour decides how much memory this process uses. The
+# answer is well-formed JSON, so only the size makes it unusable.
+big = ServiceClient(service="identity", base_url=base_url, timeout=5.0)
+error = raised(lambda: big.get_json("/huge"))
+check("a body past the cap is refused, not buffered whole",
+      isinstance(error, DownstreamMalformed), f"got {error!r}")
+check("and the reason says it was the size",
+      getattr(error, "reason", None) == "too-large", f"got {error!r}")
 
 server.shutdown()
 print(f"\n{ok} passed, {fail} failed")

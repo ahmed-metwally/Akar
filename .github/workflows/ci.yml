@@ -18,7 +18,7 @@ jobs:
     services:
       db:
         # نفس صورة docker-compose.yml: PostGIS شرطٌ لا إضافة، والمركز بعدٌ على
-        # العقار (MELK-0018)، فقاعدةٌ بلا PostGIS تُسقط الهجرات لا الاختبارات.
+        # العقار (MELK-0013: نطاق السوق)، فقاعدةٌ بلا PostGIS تُسقط الهجرات لا الاختبارات.
         image: postgis/postgis:16-3.4
         env:
           POSTGRES_USER: postgres

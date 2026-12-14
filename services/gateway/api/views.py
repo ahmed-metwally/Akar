@@ -26,7 +26,9 @@ class MeView(APIView):
             200: AccountSerializer,
             401: OpenApiResponse(
                 description="No token, an altered token, or an expired one. "
-                            "Refresh or sign in again."
+                            "A new access token must be obtained before "
+                            "retrying; this contract does not yet carry the "
+                            "endpoint that issues one."
             ),
             403: OpenApiResponse(
                 description="The account is blocked. Signing in again does "

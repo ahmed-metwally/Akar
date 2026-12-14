@@ -15,7 +15,7 @@ deliberately different:
   turns one outage into a cascade. It fails closed with 503, never with a
   traceback.
 
-A surface that owns no schema — the Gateway (ADR 0014) — has no such thing to
+A surface that owns no schema — the Gateway (MELK-0014) — has no such thing to
 check. It must not borrow its neighbours' readiness for the cascade reason
 above, and it must not report itself unready forever either, or an orchestrator
 never puts it behind the load balancer at all. So for that surface readiness is
