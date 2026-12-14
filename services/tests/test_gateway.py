@@ -132,6 +132,14 @@ check("the published surface is exactly the paths this test expects",
 check("and it is not empty, so the check above is not vacuous",
       declared != set(), "no paths in the contract")
 
+# What this does not close, said plainly: drf-spectacular documents DRF views,
+# so a plain Django view added straight to the urlconf would appear in neither
+# the contract nor this allow-list, and the 404 probes below only cover names
+# somebody thought of. Closing that needs the URL resolver, which
+# `01-registration-identity/spec.md` §قرارات الاختبار rules out. The residual
+# gap is therefore a plain Django view on the Gateway — and a reviewer reading
+# `config/urls.py` is what catches it, as MELK-0028 says of the checker itself.
+#
 # Evidence at the boundary as well: the Console's own shapes answer 404 here.
 for console_path in (
     "/api/v1/reviews", "/api/v1/review-queue", "/api/v1/queue/1/decide",

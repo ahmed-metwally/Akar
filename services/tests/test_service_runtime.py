@@ -61,9 +61,12 @@ check("search_path is not relied upon",
 check("DRF denies by default",
       settings.REST_FRAMEWORK["DEFAULT_PERMISSION_CLASSES"]
       == ["_shared.permissions.DenyByDefault"])
-check("a service that neither issues nor verifies tokens has no signing key",
+# `identity` will issue tokens (#65), so it is a holder of the key — but it must
+# receive it from its own settings module, not from the shared factory. What is
+# asserted here is the factory, not this service's entitlement.
+check("the shared settings factory does not hand out the signing key",
       not getattr(settings, "SESSION_TOKEN_KEY", ""),
-      "the factory hands it to every service built on it")
+      "set in base_settings, so every service built on it holds it")
 check("the identity layer runs after the health layer",
       settings.MIDDLEWARE.index("_shared.health.HealthMiddleware")
       < settings.MIDDLEWARE.index("_shared.db_identity.DbIdentityMiddleware"))
