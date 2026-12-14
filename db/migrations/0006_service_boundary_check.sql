@@ -65,6 +65,18 @@ language sql stable as $$
         join pg_extension e on e.oid = d.refobjid
         where d.objid = n.oid and d.deptype = 'e')
   ),
+  -- مخططُ الامتداد: موطنُه الذي تعيش فيه دوالُّه وأنواعُه. و`usage` عليه شرطُ
+  -- استعماله — فصورةُ PostGIS الرسمية تُنشئ `topology` وتمنح PUBLIC عليه `usage`،
+  -- وبغير هذا الاستثناء يُرصد ذلك تسعَ مراتٍ وعاشرةً لـPUBLIC على عنقودٍ سليم.
+  -- وهو تعميمُ استثناءِ `public` القائم أصلاً لا استثناءٌ جديد: نفسُ العلّة.
+  -- **ولا يُستثنى إلا من فحص `usage`**: منحُ جدولٍ أو عمودٍ أو دالّةٍ داخل مخطط
+  -- امتدادٍ يبقى محروساً، و`create` عليه كذلك — فمَن أنشأ جدولاً في `topology`
+  -- ومنحه عبر الحدّ يُرصد كما لو كان في مخططه.
+  ext_schema(nspname) as (
+    select n.nspname
+    from pg_extension e
+    join pg_namespace n on n.oid = e.extnamespace
+  ),
   -- دوالُّ الهوية مشتركةٌ بقصد: تعبيرُ كل سياسةٍ ينديها بصلاحية الدور المستعلِم
   -- وتُطابَق **بمخططها** لا باسمها وحده: دالةٌ مسمّاة `app_is_admin` في مخطط
   -- خدمةٍ ليست هي، ولو كانت `SECURITY DEFINER` تُرجع `true` دائماً.
@@ -324,13 +336,15 @@ language sql stable as $$
 
   union all
   -- ف) دورٌ يملك `usage` على مخططٍ ليس مخططه. و`public` مستثنىً بقصد: فيه دوالُّ
-  -- الهوية والأنواع المشتركة، فكلُّ دورٍ يحتاج `usage` عليه.
+  -- الهوية والأنواع المشتركة، فكلُّ دورٍ يحتاج `usage` عليه. ومخططاتُ الامتدادات
+  -- مثلُه بنفس العلّة — انظر `ext_schema`.
   select 'الدور ' || cr.rolname || ' يملك usage على المخطط ' || gd.nspname
          || ' وهو ليس مخططه'
   from conn_roles cr
   join pg_roles pr on pr.rolname = cr.rolname and not pr.rolsuper
   cross join guarded gd
   where gd.nspname <> cr.home and gd.nspname <> 'public' and not cr.legacy
+    and gd.nspname not in (select nspname from ext_schema)
     and has_schema_privilege(cr.rolname, gd.nspname, 'USAGE')
 
   union all
@@ -398,10 +412,11 @@ language sql stable as $$
   union all
   -- م) PUBLIC يملك صلاحيةً على مخططٍ محروس: أخطرُ من أي دورٍ بعينه، لأنها تسري على
   -- كل دورٍ في العنقود فتُبطل تقسيمَ الأدوار كلَّه. ومخطط `public` مستثنى من فحص
-  -- `usage`: هي حالٌ افتراضية في Postgres نفسه.
+  -- `usage`: هي حالٌ افتراضية في Postgres نفسه. ومخططاتُ الامتدادات مثلُه.
   select 'PUBLIC يملك usage على المخطط ' || gd.nspname
   from guarded gd
   where gd.nspname <> 'public'
+    and gd.nspname not in (select nspname from ext_schema)
     and has_schema_privilege('public', gd.nspname, 'USAGE')
 
   union all
