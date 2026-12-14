@@ -615,5 +615,118 @@ finally:
     with owner.cursor() as c:
         c.execute("drop function listings.gate_probe()")
 
+print("\n— والمنظورُ المُجسَّد: لا علاجَ له إلا سحبُ المنح —")
+# Postgres يرفض `security_invoker` على المُجسَّد، فهو أبداً بصلاحية مالكه. وفحصُ
+# العبور لا يراه حين يُمنح **لدور مخططه هو** — وذلك بالضبط موضعُ الخرق.
+with owner.cursor() as c:
+    c.execute("create materialized view catalog.mv_leak as"
+              " select id, phone from public.app_user")
+    c.execute("grant select on catalog.mv_leak to akar_catalog")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("مُجسَّدٌ يقرأ خارج مخططه وممنوحٌ لدور مخططه يُرصد",
+          any("mv_leak" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("drop materialized view catalog.mv_leak")
+
+with owner.cursor() as c:
+    c.execute("create table catalog.mv_src (id int primary key)")
+    c.execute("alter table catalog.mv_src enable row level security")
+    c.execute("alter table catalog.mv_src force row level security")
+    c.execute("create policy mv_src_read on catalog.mv_src for select using (true)")
+    c.execute("create materialized view catalog.mv_local as select id from catalog.mv_src")
+    c.execute("grant select on catalog.mv_local to akar_catalog")
+try:
+    check("ومُجسَّدٌ على بيانات مخططه وحده يبقى مشروعاً",
+          not [p for p in (r[0] for r in q("select * from rls_enforcement_problems()"))
+               if "mv_local" in p],
+          q("select * from rls_enforcement_problems()"))
+finally:
+    with owner.cursor() as c:
+        c.execute("drop materialized view catalog.mv_local")
+        c.execute("drop table catalog.mv_src")
+
+print("\n— ونطاقُ الأدوار ليس بادئةَ اسم —")
+# دورٌ لا يحمل بادئةَ المشروع كان غيرَ مرئيٍّ بالكلية، وعضويةٌ فيه طريقٌ إلى
+# دوالّ المستندات كلِّها: `grant akar_app to bi_reader`.
+with owner.cursor() as c:
+    c.execute("create role qa_rogue login")
+    c.execute("grant usage on schema catalog to qa_rogue")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("دورٌ بغير بادئة المشروع يملك usage على مخططٍ محروسٍ يُرصد",
+          any("qa_rogue" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("revoke usage on schema catalog from qa_rogue")
+        c.execute("drop role qa_rogue")
+
+with owner.cursor() as c:
+    c.execute("create role qa_reader login")
+    c.execute("grant akar_app to qa_reader")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وعضويةُ دورٍ خارجيٍّ في دورٍ محروسٍ تُرصد",
+          any("qa_reader" in p and "عضو" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("revoke akar_app from qa_reader")
+        c.execute("drop role qa_reader")
+
+# والعضويةُ تُرصد من الطرف الآخر كذلك: دورُ نظامٍ لا يدخل في نطاق الأدوار أصلاً
+# (`pg_*` مستثناة)، ومنحُه دوراً محروساً يعطيه ما للدور المحروس.
+with owner.cursor() as c:
+    c.execute("grant akar_app to pg_monitor")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("ومنحُ دورٍ محروسٍ لدورِ نظامٍ يُرصد",
+          any("pg_monitor" in p and "عضو" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("revoke akar_app from pg_monitor")
+
+with owner.cursor() as c:
+    c.execute("create role akar_ghost nologin")
+    c.execute("grant usage on schema listings to akar_ghost")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("ودورٌ بلا دخولٍ لا يسقط من التغطية",
+          any("akar_ghost" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("revoke usage on schema listings from akar_ghost")
+        c.execute("drop role akar_ghost")
+
+print("\n— والدوالُّ المشتركة تُطابَق بمخططها —")
+# دالةٌ مسمّاة `app_is_admin` في مخطط خدمةٍ ليست المشتركة، ولو أرجعت true دائماً.
+with owner.cursor() as c:
+    c.execute("create function catalog.app_is_admin() returns boolean"
+              " language sql security definer as $f$ select true $f$")
+    c.execute("grant execute on function catalog.app_is_admin() to akar_payments")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("دالةٌ باسمٍ مشتركٍ في مخططٍ آخر لا تُعفى",
+          any("catalog.app_is_admin" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("drop function catalog.app_is_admin()")
+
+print("\n— والمنحُ الناقص يُرصد كما يُرصد الزائد —")
+# `0007` قبل سلاسل الخدمات لا يفشل، بل يترك الأدوارَ بلا execute على دوالّ
+# الهوية — فترجع صفوفُها فارغةً بعد النشر. والفحصُ هو ما يحرس الترتيب.
+with owner.cursor() as c:
+    c.execute("revoke execute on function app_current_user() from akar_catalog")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("دورٌ بلا execute على دوالّ الهوية يُرصد",
+          any("akar_catalog" in p and "بلا execute" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("grant execute on function app_current_user() to akar_catalog")
+
+check("ويسكت بعد إعادة الجميع", not q("select * from rls_enforcement_problems()"),
+      q("select * from rls_enforcement_problems()"))
+
 print(f"\n{'=' * 48}\nنجح {ok} · فشل {fail}")
 raise SystemExit(1 if fail else 0)
