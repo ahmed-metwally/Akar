@@ -29,6 +29,7 @@ PLATFORM_SERIES=(
   db/migrations/0003_schema_gaps.sql
   db/migrations/0004_app_role.sql
   db/migrations/0005_document_retention.sql
+  db/migrations/0006_service_boundary_check.sql
 )
 
 # الحدود التسع (MELK-0014). وحداتُ النشر قد تكون أقل، والمخططات تسعةٌ بلا نقصان

@@ -182,5 +182,110 @@ check("ولكل مخططٍ صلاحيةٌ افتراضية مُسجَّلة",
       {n for n, _, _ in default_acl} == set(SERVICES),
       sorted(set(SERVICES) - {n for n, _, _ in default_acl}))
 
+print("\n— الفاحصُ يمتدّ إلى مخططات الخدمات —")
+# بغير هذا تنقل تذاكرُ الترحيل الجداولَ إلى مخططاتها **خارج تغطية الفاحص بصمت**:
+# يبقى `apply.sh` يقول «صفر مشاكل» والجداول المنقولة بلا RLS أصلاً.
+check("لا مشكلةَ على الحال القائم", not q("select * from rls_enforcement_problems()"),
+      q("select * from rls_enforcement_problems()"))
+
+COVER = "listings.coverage_probe"
+with owner.cursor() as c:
+    c.execute(f"create table {COVER} (id int primary key)")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("جدولٌ بلا RLS في مخطط خدمة يُرصد",
+          any("coverage_probe" in p for p in probs), probs[:3])
+
+    with owner.cursor() as c:
+        c.execute(f"alter table {COVER} enable row level security")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وبـ RLS بلا force لا يزال يُرصد",
+          any("coverage_probe" in p for p in probs), probs[:3])
+
+    with owner.cursor() as c:
+        c.execute(f"alter table {COVER} force row level security")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وبـ force وبلا سياسةٍ واحدة يُرصد: محجوبٌ كلياً خللٌ لا تحصين",
+          any("coverage_probe" in p for p in probs), probs[:3])
+
+    with owner.cursor() as c:
+        c.execute(f"create policy probe_read on {COVER} for select using (true)")
+    check("ويسكت حين تكتمل الثلاثة",
+          not [p for p in (r[0] for r in q("select * from rls_enforcement_problems()"))
+               if "coverage_probe" in p])
+finally:
+    with owner.cursor() as c:
+        c.execute(f"drop table {COVER}")
+
+check("وصفر مشاكل بعد إزالته", not q("select * from rls_enforcement_problems()"),
+      q("select * from rls_enforcement_problems()"))
+
+print("\n— والفاحصُ يرصد الصلاحيةَ الزائدة على حالها لا على مصدرها —")
+# `grant … on all tables` في الهجرة لا أثرَ له اليوم: المخططات فارغة. وأثرُه يبدأ مع
+# أول تذكرةِ ترحيلٍ تُنشئ جدولاً ثم يُعاد تطبيقُ السلسلة. فالمرصود هنا **الحالُ
+# الناتج** لا السطرُ المنتج له: delete على جدول، أو صلاحيةٌ عابرةٌ للمخططات.
+GRANTED = "payments.grant_probe"
+with owner.cursor() as c:
+    c.execute(f"create table {GRANTED} (id int primary key)")
+    c.execute(f"alter table {GRANTED} enable row level security")
+    c.execute(f"alter table {GRANTED} force row level security")
+    c.execute(f"create policy grant_probe_read on {GRANTED} for select using (true)")
+try:
+    check("نظيفٌ قبل أي منحٍ زائد",
+          not [p for p in (r[0] for r in q("select * from rls_enforcement_problems()"))
+               if "grant_probe" in p])
+
+    with owner.cursor() as c:
+        c.execute(f"grant delete on {GRANTED} to akar_payments")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("delete لدور المخطط نفسه يُرصد",
+          any("grant_probe" in p and "delete" in p for p in probs), probs[:3])
+    with owner.cursor() as c:
+        c.execute(f"revoke delete on {GRANTED} from akar_payments")
+
+    # إنفاذُ MELK-0022 حيث يقع الخطأ فعلاً: grant عابرةٌ في هجرةٍ قادمة
+    with owner.cursor() as c:
+        c.execute(f"grant select on {GRANTED} to akar_catalog")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وصلاحيةٌ لدورٍ من مخططٍ آخر تُرصد",
+          any("grant_probe" in p and "خارج مخططه" in p for p in probs), probs[:3])
+    with owner.cursor() as c:
+        c.execute(f"revoke select on {GRANTED} from akar_catalog")
+
+    # ودورٌ يُمنح create على مخططٍ محروس يصير مالكاً لما يُنشئ، فيفلت من RLS
+    with owner.cursor() as c:
+        c.execute("grant create on schema payments to akar_payments")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وcreate على مخططٍ محروس يُرصد",
+          any("create على المخطط payments" in p for p in probs), probs[:3])
+    with owner.cursor() as c:
+        c.execute("revoke create on schema payments from akar_payments")
+
+    # PUBLIC أخطرُ من أي دور: صلاحيةٌ له تسري على كل دورٍ في العنقود، فتُبطل
+    # تقسيمَ الأدوار كلَّه. و`revoke all … from public` في كل سلسلةٍ يمنع الحال،
+    # وهذا يرصده لو أعادته يدٌ لاحقة.
+    with owner.cursor() as c:
+        c.execute("grant usage on schema moderation to public")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وusage لـ PUBLIC على مخططٍ محروس يُرصد",
+          any("PUBLIC" in p and "moderation" in p for p in probs), probs[:3])
+    with owner.cursor() as c:
+        c.execute("revoke usage on schema moderation from public")
+
+    with owner.cursor() as c:
+        c.execute(f"grant select on {GRANTED} to public")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وصلاحيةُ PUBLIC على جدولٍ محروسٍ تُرصد",
+          any("PUBLIC" in p and "grant_probe" in p for p in probs), probs[:3])
+    with owner.cursor() as c:
+        c.execute(f"revoke select on {GRANTED} from public")
+
+    check("ويسكت بعد سحب الخمسة",
+          not [p for p in (r[0] for r in q("select * from rls_enforcement_problems()"))
+               if "grant_probe" in p or "payments" in p or "moderation" in p])
+finally:
+    with owner.cursor() as c:
+        c.execute(f"drop table {GRANTED}")
+
 print(f"\n{'=' * 48}\nنجح {ok} · فشل {fail}")
 raise SystemExit(1 if fail else 0)
