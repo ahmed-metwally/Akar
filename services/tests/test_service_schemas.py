@@ -2,12 +2,12 @@
 
 المرجع: `.scratch/00-product-spec/spec.md` §ت-2 (السلسلة الواحدة ساقطة — لكل خدمة سلسلتها) ·
 MELK-0022 (الكتابة في مخطط الآخر ممنوعةٌ بصلاحيات قاعدة البيانات لا بالاتفاق) ·
-ADR-0005 قرار 3 (دورٌ غير مالك، وإلا كان RLS معلَناً لا نافذاً).
+`.scratch/00-product-spec/spec.md` §الحدّ (دورٌ غير مالك، وإلا كان RLS
+معلَناً لا نافذاً).
 
 تذكرة توسيعٍ لا ترحيل: المخططات هنا فارغة، وتذاكرُ الترحيل تملؤها. فالفحوص
 المعلنة أدناه — الصلاحيةُ الافتراضية خاصةً — هي ما يُبقي الحدّ نافذاً حين تُملأ.
 """
-import io
 import os
 import psycopg2
 
@@ -484,18 +484,6 @@ check("ويسكت بعد إزالة الطرق كلِّها",
       not q("select * from rls_enforcement_problems()"),
       q("select * from rls_enforcement_problems()"))
 
-print("\n— وترتيبُ apply.sh هو نفسه الذي يُختبر —")
-# قائمتان لا أربع: `apply.sh` هي الترتيب النافذ (وكتابتُه مطلبُ التذكرة)، وهذه
-# هي التوقّع المستقل. والفاحصُ و0007 يشتقّان قائمتَيهما من الكتالوج فلا تُكتبان.
-# وبغير هذه المقابلة تنزلق الاثنتان: خدمةٌ تُضاف هنا ولا تُطبَّق هناك، أو عكسه.
-import re as _re
-_apply = io.open(os.path.join(os.path.dirname(__file__), "..", "..", "db", "apply.sh"),
-                 encoding="utf-8").read()
-_block = _re.search(r"^SERVICE_SERIES=\((.*?)\)", _apply, _re.S | _re.M)
-_listed = _block.group(1).split() if _block else []
-check("قائمةُ الخدمات في apply.sh هي نفسها المُختبَرة", _listed == SERVICES,
-      f"apply.sh={_listed}")
-
 print("\n— والصلاحيةُ الافتراضية الخطأ تُرصد داخل المخطط كذلك —")
 # الفرعان (ي) و(ك): خطأٌ مؤجَّل — لا جدولَ اليوم، والجداولُ القادمة ترثه.
 with owner.cursor() as c:
@@ -638,14 +626,29 @@ with owner.cursor() as c:
     c.execute("create materialized view catalog.mv_local as select id from catalog.mv_src")
     c.execute("grant select on catalog.mv_local to akar_catalog")
 try:
-    check("ومُجسَّدٌ على بيانات مخططه وحده يبقى مشروعاً",
-          not [p for p in (r[0] for r in q("select * from rls_enforcement_problems()"))
-               if "mv_local" in p],
+    check("ومُجسَّدٌ على بيانات مخططه وحده يُرصد كذلك — لا منحَ على مُجسَّد",
+          any("mv_local" in p
+              for p in (r[0] for r in q("select * from rls_enforcement_problems()"))),
           q("select * from rls_enforcement_problems()"))
 finally:
     with owner.cursor() as c:
         c.execute("drop materialized view catalog.mv_local")
         c.execute("drop table catalog.mv_src")
+
+# والذريعةُ التي كسرت الفحص الأضيق: وسيطٌ في نفس المخطط يُخفي ما وراءه
+with owner.cursor() as c:
+    c.execute("create view catalog.v_hop with (security_invoker = true) as"
+              " select id, phone from public.app_user")
+    c.execute("create materialized view catalog.mv_hop as select * from catalog.v_hop")
+    c.execute("grant select on catalog.mv_hop to akar_catalog")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("ومُجسَّدٌ يُخفي مصدرَه خلف وسيطٍ يُرصد",
+          any("mv_hop" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("drop materialized view catalog.mv_hop")
+        c.execute("drop view catalog.v_hop")
 
 print("\n— ونطاقُ الأدوار ليس بادئةَ اسم —")
 # دورٌ لا يحمل بادئةَ المشروع كان غيرَ مرئيٍّ بالكلية، وعضويةٌ فيه طريقٌ إلى

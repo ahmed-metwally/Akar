@@ -3,7 +3,7 @@
 -- (`.scratch/00-product-spec/spec.md` §ت-2 · MELK-0014 · MELK-0022).
 --
 -- المخطط يملكه دورُ الهجرات لا دورُ الاتصال: مالكُ الجدول لا يخضع لـ RLS،
--- فدورُ الخدمة لا يملك شيئاً هنا (ADR-0005 قرار 3).
+-- فدورُ الخدمة لا يملك شيئاً هنا (`.scratch/00-product-spec/spec.md` §الحدّ — «باتصالٍ بدورٍ غير مالك»).
 
 begin;
 
@@ -15,7 +15,7 @@ revoke all on schema verification from public;
 -- ═════════════ دورُ اتصال الخدمة ═════════════
 -- login فقط: لا superuser، لا bypassrls، لا createdb، لا createrole، ولا ملكيةَ جدول.
 -- أيٌّ من الثلاثة الأُوَل يُبطل كل سياسةِ RLS **في صمت** — التطبيق يعمل والاختبارات
--- تنجح ولا يوجد حدُّ أمان (ADR-0005 قرار 3).
+-- تنجح ولا يوجد حدُّ أمان (`.scratch/00-product-spec/spec.md` §الحدّ — «باتصالٍ بدورٍ غير مالك»).
 --
 -- وكلمةُ المرور لا تُوضع هنا ولا في git: تُضبط من خارج المستودع في `db/apply.sh`
 -- من `.env` محلياً، ومن مدير الأسرار في الإنتاج — بنمط `akar_app` نفسه.
@@ -36,11 +36,11 @@ end $$;
 grant usage on schema verification to akar_verification;
 
 -- لا `create`: الدور لا يُنشئ ولا يملك شيئاً في مخططه. السكيمةُ يملكها SQL
--- المكتوب بيد بدور الهجرات، وموديلات Django `managed = False` (ADR-0005 قرار 1).
+-- المكتوب بيد بدور الهجرات، وموديلات Django `managed = False` (`.scratch/00-product-spec/spec.md` §ت-2 — «SQL المكتوب بيد يملك مخطط كل خدمة»).
 revoke create on schema verification from akar_verification;
 
 -- قراءةٌ وكتابةٌ وتحديث. **لا `delete`**: «لا حذف من قاعدة البيانات» يُنفَّذ
--- بالصلاحيات لا بالاتفاق بين المطورين (ADR-0004 · `db/README.md` قاعدة 1).
+-- بالصلاحيات لا بالاتفاق بين المطورين (`db/README.md` قاعدة 1).
 grant select, insert, update on all tables    in schema verification to akar_verification;
 grant usage, select          on all sequences in schema verification to akar_verification;
 

@@ -87,14 +87,24 @@ language sql stable as $$
                 else '' end,
            r.rolname = 'akar_app'
     from pg_roles r
-    where not r.rolsuper
-      and r.rolname not like 'pg\_%'
+    where r.rolname not like 'pg\_%'
+      -- يُستثنى دورُ الهجرات وحده: هو مالكُ المخططات، وملكيتُه ليست خللاً بل
+      -- شرطُ أن يبقى دورُ الخدمة غيرَ مالك. وما سواه داخلٌ في النطاق **بما فيه
+      -- الأدوارُ فائقةُ الصلاحية**: الفرعُ (أ) موضوعٌ لها، وإسقاطُها من النطاق
+      -- كان يجعل ترقيةَ دورٍ إلى superuser **تُنقص** المشاكل بدل أن تزيدها.
+      and not exists (select 1 from pg_namespace n
+                      join guarded g on g.nspname = n.nspname
+                      where n.nspowner = r.oid)
   ),
   -- دوالُّ الهوية مشتركةٌ بقصد: تعبيرُ كل سياسةٍ ينديها بصلاحية الدور المستعلِم
   -- وتُطابَق **بمخططها** لا باسمها وحده: دالةٌ مسمّاة `app_is_admin` في مخطط
   -- خدمةٍ ليست هي، ولو كانت `SECURITY DEFINER` تُرجع `true` دائماً.
-  shared_fn(nspname, name) as (
-    values ('public', 'app_current_user'), ('public', 'app_is_admin')
+  -- وتُطابَق **بمعرِّفها** لا باسمها: دالةٌ باسم `app_is_admin` بحِملٍ زائد
+  -- (`app_is_admin(uuid)`) ترث الإعفاء لو كانت المطابقةُ بالاسم، ولو كانت
+  -- `SECURITY DEFINER` تُرجع جدولَ المستخدمين كلَّه.
+  shared_fn(oid, label) as (
+    values (to_regprocedure('public.app_current_user()'), 'public.app_current_user()'),
+           (to_regprocedure('public.app_is_admin()'),     'public.app_is_admin()')
   ),
   -- علاقاتُ المشروع في المخططات المحروسة. وعلاقاتُ الامتدادات مستثناةٌ بالتبعية
   -- لا بنمط اسمٍ: PostGIS يملك `spatial_ref_sys` و`geometry_columns`.
@@ -145,7 +155,7 @@ language sql stable as $$
       where d.objid = p.oid and d.deptype = 'e')
   ),
   fngrant as (
-    select f.nspname, f.proname, x.grantee as grantee_oid,
+    select f.oid, f.nspname, f.proname, x.grantee as grantee_oid,
            pg_get_userbyid(x.grantee) as grantee, x.privilege_type
     from fn f
     cross join lateral aclexplode(coalesce(f.proacl, acldefault('f', f.proowner))) x
@@ -168,7 +178,7 @@ language sql stable as $$
   -- ج) جدولٌ محروسٌ بلا RLS مُفعَّل. و`'p'` معه: الأبُ المقسَّم يُستعلَم عنه كجدول،
   -- واستعلامٌ عبره يرجع كلَّ الصفوف ولو كانت كلُّ قسمةٍ بسياسةٍ نافذة.
   select 'الجدول ' || rel.nspname || '.' || rel.relname || ' بلا RLS مُفعَّل'
-  from rel where rel.relkind in ('r', 'p') and not rel.relrowsecurity
+  from rel where rel.relkind in ('r', 'p', 'f') and not rel.relrowsecurity
 
   union all
   -- د) جدولٌ بـ RLS غير مُنفَّذ على المالك
@@ -285,9 +295,9 @@ language sql stable as $$
   select 'الدور ' || pg_get_userbyid(m.member) || ' عضوٌ في '
          || pg_get_userbyid(m.roleid)
   from pg_auth_members m
-  where exists (select 1 from conn_roles cr
-                where cr.rolname = pg_get_userbyid(m.member)
-                   or cr.rolname = pg_get_userbyid(m.roleid))
+  -- وطرفٌ واحدٌ من المشروع يكفي، ولا شأنَ لنا بعضويةٍ بين دورَين خارجه
+  where pg_get_userbyid(m.member) like 'akar\_%'
+     or pg_get_userbyid(m.roleid) like 'akar\_%' 
 
   union all
   -- ص) منظورٌ في مخططٍ محروسٍ بلا `security_invoker`: يعمل بصلاحية مالكه، فيقرأ
@@ -301,29 +311,26 @@ language sql stable as $$
     and rel.opts not like '%security_invoker=true%'
 
   union all
-  -- ص-٢) والمنظورُ المُجسَّد لا علاجَ له: Postgres يرفض عليه `security_invoker`
-  -- أصلاً، فهو أبداً بصلاحية مالكه. وفحصُ العبور (ط) لا يراه حين يُمنح **لدور
-  -- مخططه هو** — وذلك بالضبط موضعُ الخرق: `catalog.mv_leak` من `public.app_user`
-  -- ممنوحاً لـ `akar_catalog` يسلّم كلَّ الهواتف والبوابةُ خضراء.
-  -- فالمرصود: مُجسَّدٌ يقرأ خارج مخططه **وهو ممنوحٌ لدورٍ ما**. ومُجسَّدٌ مبنيٌّ
-  -- على بيانات مخططه وحده يبقى مشروعاً، وهو ما تحتاجه `analytics`.
+  -- ص-٢) والمنظورُ المُجسَّد **لا يُمنح لأحد**. علّتُه أنه لا يقبل
+  -- `security_invoker` أصلاً، فهو أبداً بصلاحية مالكه: من مُنح قراءته قرأ ما
+  -- وراءه بلا RLS ولا صلاحيةِ جدول.
+  --
+  -- وجُرِّب فحصٌ أضيق — «يُرصد إن قرأ خارج مخططه» — فكسره وسيطٌ واحد:
+  -- `catalog.mv_leak` على `catalog.v_hop` على `public.app_user` ⇒ البوابة صفر
+  -- وكلُّ الهواتف مقروءة. والمشيُ التكراري يُغلق وسيطَ المنظور ويبقى مفتوحاً
+  -- عبر دالة، وجسدُ الدالة غيرُ مقروءٍ للكتالوج. فالقاعدةُ التي **تَثبت**:
+  -- لا منحَ على مُجسَّد، بلا استثناء.
+  --
+  -- وما تحتاجه `analytics`: تقرأ مُجسَّداتها بدالةٍ في مخططها، أو تستبدلها
+  -- بمنظورٍ `security_invoker`، أو بجدولٍ تبنيه مهمةٌ مجدولة — وكلُّها تحت RLS.
   select 'المنظور المُجسَّد ' || rel.nspname || '.' || rel.relname
-         || ' يقرأ خارج مخططه وهو ممنوحٌ لـ ' || g.grantee
-         || ' — ولا يقبل security_invoker، فالمنحُ هو ما يُسحب'
+         || ' ممنوحٌ لـ ' || g.grantee
+         || ' — والمُجسَّد لا يقبل security_invoker، فلا يُمنح لأحد'
   from rel
   join relgrant g on g.nspname = rel.nspname and g.relname = rel.relname
   where rel.relkind = 'm'
     and (g.grantee_oid = 0
          or exists (select 1 from conn_roles cr where cr.rolname = g.grantee))
-    and exists (
-      select 1
-      from pg_depend d
-      join pg_rewrite w on w.oid = d.objid and w.ev_class = rel.oid
-      join pg_class tc on tc.oid = d.refobjid
-      join pg_namespace tn on tn.oid = tc.relnamespace
-      where d.classid = 'pg_rewrite'::regclass
-        and d.refclassid = 'pg_class'::regclass
-        and tc.oid <> rel.oid and tn.nspname <> rel.nspname)
 
   union all
   -- م) PUBLIC يملك صلاحيةً على مخططٍ محروس: أخطرُ من أي دورٍ بعينه، لأنها تسري على
@@ -358,21 +365,27 @@ language sql stable as $$
          || ' وهي خارج مخططه'
   from fngrant g
   join conn_roles cr on cr.rolname = g.grantee
-  where g.privilege_type = 'EXECUTE' and g.nspname <> cr.home and not cr.legacy
-    and not exists (select 1 from shared_fn sf
-                    where sf.nspname = g.nspname and sf.name = g.proname)
+  -- ولا إعفاءَ للموروث هنا: نقلُ دوالّ المستندات إلى مخطط `verification` نقلٌ
+  -- للحدّ نفسه، فبقاءُ `execute` لـ `akar_app` عليها بعده هو الخلل لا استثناؤه.
+  where g.privilege_type = 'EXECUTE' and g.nspname <> cr.home
+    and not exists (select 1 from shared_fn sf where sf.oid = g.oid)
 
   union all
   -- ر) دورُ خدمةٍ بلا `execute` على دوالّ الهوية: لا يقرأ جدولاً محمياً أصلاً،
   -- لأن تعبير كل سياسةٍ ينديها بصلاحية الدور المستعلِم. والخللُ **صامت**: لا
   -- يفشل التطبيق، وإنما ترجع الصفوفُ فارغة بعد النشر. وهذا ما يحرس ترتيبَ
   -- `0007` بعد سلاسل الخدمات: لو عاد قبلها لمرّت حلقتُه على `akar_app` وحده.
-  select 'الدور ' || cr.rolname || ' بلا execute على ' || sf.nspname || '.' || sf.name
+  select case when sf.oid is null
+              then 'دالةُ الهوية ' || sf.label || ' غير موجودة — انتقلت ولم يتبعها الفاحص'
+              else 'الدور ' || cr.rolname || ' بلا execute على ' || sf.label end
   from conn_roles cr
   cross join shared_fn sf
-  where cr.rolname like 'akar\_%'
-    and not has_function_privilege(cr.rolname, sf.nspname || '.' || sf.name || '()',
-                                   'EXECUTE');
+  join pg_roles r on r.oid = to_regrole(quote_ident(cr.rolname))
+  -- بنفس نطاق حلقةِ المنح في `0007`: دورٌ لا يصلح للدخول لا تمنحه تلك الحلقة،
+  -- فمطالبتُه هنا تُحمِّر البوابة بما لا تُصلحه هجرة.
+  where cr.rolname like 'akar\_%' and r.rolcanlogin
+    and (sf.oid is null
+         or not has_function_privilege(cr.rolname, sf.oid, 'EXECUTE'));
 $$;
 
 -- لدور التطبيق وحده: خريطةُ مواضع الضعف ليست مما يُقرأ بأي دورٍ في العنقود
