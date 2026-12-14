@@ -1,5 +1,7 @@
 _to_delete/
 node_modules/
+__pycache__/
+*.pyc
 .agents/
 skills-lock.json.lock
 .claude/skills/
