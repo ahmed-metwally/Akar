@@ -1,6 +1,6 @@
 -- 0001_schema.sql — مخطط خدمة `verification`
 -- أولُ هجرةٍ في سلسلة الخدمة. السلسلة الواحدة ساقطة: لكل خدمة سلسلتها
--- (`PRODUCT-SPEC.md` §ت-2 · MELK-0014 · MELK-0022).
+-- (`.scratch/00-product-spec/spec.md` §ت-2 · MELK-0014 · MELK-0022).
 --
 -- المخطط يملكه دورُ الهجرات لا دورُ الاتصال: مالكُ الجدول لا يخضع لـ RLS،
 -- فدورُ الخدمة لا يملك شيئاً هنا (ADR-0005 قرار 3).
@@ -51,5 +51,13 @@ alter default privileges in schema verification
   grant select, insert, update on tables to akar_verification;
 alter default privileges in schema verification
   grant usage, select on sequences to akar_verification;
+
+-- ودوالُّ هذا المخطط القادمة: الخدمةُ تنديها، فلها `execute` عليها.
+-- وسحبُ `execute` عن PUBLIC **لا يقع هنا**: الصلاحيةُ الافتراضية المربوطة بمخطط
+-- تُدمَج في افتراض Postgres ولا تحلّ محلّه، فيبقى `=X` لـ PUBLIC قائماً. وموضعُ
+-- السحب هو الصيغةُ العامة في `db/migrations/0007_function_privileges.sql`،
+-- وهي وحدها التي تحلّ محلّ الافتراض.
+alter default privileges in schema verification
+  grant execute on functions to akar_verification;
 
 commit;

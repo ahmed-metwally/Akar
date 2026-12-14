@@ -8,41 +8,137 @@
 -- «التغطية المعلنة على منظومةٍ غير نافذة أسوأ من لا تغطية» (`db/apply.sh`)، فالفاحص
 -- يسبق الجداول لا يتبعها: يُوسَّع الآن وهي فارغة، فتسقط أولُ تذكرةِ ترحيلٍ تنسى RLS.
 --
--- وثلاثةٌ تُضاف إلى فحوص 0005 كما هي:
---   • دورٌ يملك صلاحيةً على جدولٍ خارج مخططه — إنفاذُ MELK-0022 معلَناً لا سلوكاً
---   • صلاحيةٌ افتراضية في مخططٍ تستهدف دوراً آخر، أو تمنح `delete`
---   • دورُ خدمةٍ يملك `create` على مخططٍ محروس
---   • PUBLIC يملك صلاحيةً على مخططٍ محروس أو على جدولٍ فيه
--- والأولُ هو موضعُ الخطأ المتوقَّع: `grant` واحدةٌ عابرةٌ في هجرةٍ قادمة تُسقط الحدّ،
--- ولا يظهر أثرُها في أي اختبارٍ سلوكي ما لم يُكتب لذلك الجدول بعينه.
+-- ═══ خمسٌ في بناء الفاحص نفسه، كلُّها «تغطيةٌ معلنة على غير نافذ» ═══
+--
+-- **١ · الجوابُ كان يختلف باختلاف المنادي.** `information_schema.role_table_grants`
+-- مُرشَّحٌ على أدوار المنادي، فالفاحص المنادى بـ `akar_app` — وهو المقصودُ بالمنح —
+-- كان يرجع **صفر مشاكل** على قاعدةٍ فيها `delete` وصلاحيةٌ عابرةٌ فعلاً. فالقراءة
+-- صارت من `pg_class.relacl` و`pg_proc.proacl` بـ `aclexplode`: جوابٌ واحدٌ لكل منادٍ.
+--
+-- **٢ · الجدولُ المقسَّم كان يفلت.** الترشيحُ كان `relkind = 'r'`، والأبُ المقسَّم
+-- `'p'`. واستعلامٌ عبر الأب يرجع كلَّ الصفوف ولو كانت كلُّ قسمةٍ بسياسة. فصار
+-- الترشيحُ يشمل `'p'`، والمنظورات `'v'`/`'m'` تُفحص بفحصها هي.
+--
+-- **٣ · النطاقُ كان قائمةً مكتوبةً بيد.** `guarded` و`conn_roles` كانتا عشرةَ أسماءٍ
+-- مكتوبة، فمخططٌ خارجها غيرُ مرئي: مخطط `billing` بمنظورٍ يقرأ `public.app_user`
+-- أعطى دورَ `catalog` هواتفَ المستخدمين كلَّها والبوابةُ ترجع صفراً. فصارتا
+-- تُشتقّان من `pg_namespace` و`pg_roles`.
+--
+-- **٤ · الصلاحيةُ على عمودٍ لا تظهر في `relacl`.** `grant select (phone)` يكفي
+-- لقراءة الهاتف، فأُضيف `pg_attribute.attacl`.
+--
+-- **٥ · المنظورُ طريقٌ مفتوح عبر الحدّ.** منظورٌ في مخطط خدمةٍ يقرأ `public.app_user`
+-- يعمل بصلاحية مالكه — `postgres` — فلا RLS ولا صلاحيةُ جدول. و`security_invoker`
+-- وحدها تجعله يعمل بصلاحية المستعلِم، فمنظورٌ بدونها في مخططٍ محروسٍ خللٌ يُرصد.
+--
+-- وتُضاف إلى فحوص 0005 كما هي:
+--   • صلاحيةٌ على علاقةٍ خارج مخطط الدور — إنفاذُ MELK-0022 معلَناً لا سلوكاً
+--   • `usage` على مخطط خدمةٍ ليس مخططه (و`public` مستثنىً: فيه الدوالُّ والأنواع)
+--   • عضويةُ دورٍ في دورٍ آخر — `set role` تُبطل التقسيم كلَّه، و`noinherit` لا تمنعها
+--   • صلاحيةٌ افتراضية تستهدف دوراً آخر، أو تمنح `delete`، أو بلا مخططٍ أصلاً
+--   • `create` على مخططٍ محروس
+--   • صلاحيةٌ لـ PUBLIC على مخططٍ أو علاقةٍ أو دالة
+--   • `execute` على دالةِ حدٍّ خارج مخطط الدور (راجع `0007_function_privileges.sql`)
+--
+-- و`akar_app` دورٌ موروث يُعفى من فحوص **العبور** وحدها ما دامت تذاكرُ الترحيل
+-- تنقل جداولَه: بغير الإعفاء تحمرّ البوابةُ على أول دفعةٍ من التذكرة 02، وهي
+-- تشترط «أخضرُ في كل دفعة». ويسقط الإعفاء بسقوط الدور في آخر تذكرة ترحيل.
 
 begin;
 
 create or replace function rls_enforcement_problems()
 returns table (problem text)
 language sql stable as $$
-  with svc(name) as (
-    values ('identity'), ('verification'), ('catalog'), ('listings'), ('payments'),
-           ('messaging'), ('discovery'), ('moderation'), ('analytics')
-  ),
-  -- المخططات المحروسة: `public` بجداوله القائمة، والتسعة بما سينتقل إليها
+  with
+  -- المخططات المحروسة **تُشتقّ من الكتالوج لا من قائمةٍ مكتوبة بيد**: القائمةُ
+  -- المكتوبة تحرس ما فيها وتعمى عمّا سواه، فمخططٌ عاشرٌ يُضاف غداً يسقط من
+  -- التغطية بصمت. جُرِّب: مخطط `billing` بمنظورٍ يقرأ `public.app_user` ومنحٍ
+  -- لدور `catalog` ⇒ قرأ هواتف المستخدمين كلِّها والبوابةُ ترجع صفراً.
+  -- ومخططاتُ الامتدادات مستثناةٌ بالتبعية: ليست من بناء المشروع.
   guarded(nspname) as (
-    select 'public' union all select name from svc
+    select n.nspname
+    from pg_namespace n
+    where n.nspname not like 'pg\_%'
+      and n.nspname <> 'information_schema'
+      and not exists (
+        select 1 from pg_depend d
+        join pg_extension e on e.oid = d.refobjid
+        where d.objid = n.oid and d.deptype = 'e')
   ),
-  -- أدوارُ الاتصال وموطنُ كلٍّ منها. `akar_app` موطنُه `public` ما بقيت الجداول فيه؛
-  -- ويسقط من هذه القائمة حين لا يبقى له جدول (تذكرة الترحيل الأخيرة).
-  conn_roles(rolname, home) as (
-    select 'akar_app', 'public'
-    union all
-    select 'akar_' || name, name from svc
+  -- وأدوارُ الاتصال من `pg_roles` لا من قائمةٍ كذلك: كلُّ دورٍ يصلح للدخول باسم
+  -- المشروع. وموطنُ كلٍّ منها مُشتقٌّ من اسمه.
+  --
+  -- و`akar_app` دورٌ **موروث**: موطنُه `public`، وصلاحياتُه العابرة للمخططات
+  -- مقبولةٌ ما دامت تذاكرُ الترحيل تنقل جداولَه مخططاً بعد مخطط — فلو حوسب
+  -- كغيره لاحمرّت البوابةُ على أول دفعةٍ من التذكرة 02، وهي تشترط «أخضرُ في كل
+  -- دفعة». فيُعفى من فحوص **العبور** وحدها، ويبقى تحت كل فحصٍ آخر: تجاوزُ RLS،
+  -- وملكيةُ جدول، والحذف، وPUBLIC. ويسقط الإعفاء بسقوط الدور نفسه في آخر
+  -- تذكرة ترحيل.
+  conn_roles(rolname, home, legacy) as (
+    select r.rolname,
+           case when r.rolname = 'akar_app' then 'public'
+                else substring(r.rolname from 6) end,
+           r.rolname = 'akar_app'
+    from pg_roles r
+    where r.rolcanlogin and r.rolname like 'akar\_%'
   ),
-  t as (
-    select c.oid, c.relname, n.nspname, c.relrowsecurity, c.relforcerowsecurity,
-           c.relowner, coalesce(obj_description(c.oid, 'pg_class'), '') as cmt
+  -- دوالُّ الهوية مشتركةٌ بقصد: تعبيرُ كل سياسةٍ ينديها بصلاحية الدور المستعلِم
+  shared_fn(name) as (
+    values ('app_current_user'), ('app_is_admin')
+  ),
+  -- علاقاتُ المشروع في المخططات المحروسة. وعلاقاتُ الامتدادات مستثناةٌ بالتبعية
+  -- لا بنمط اسمٍ: PostGIS يملك `spatial_ref_sys` و`geometry_columns`.
+  rel as (
+    select c.oid, c.relname, n.nspname, c.relkind, c.relowner, c.relacl,
+           c.relrowsecurity, c.relforcerowsecurity,
+           coalesce(obj_description(c.oid, 'pg_class'), '') as cmt,
+           coalesce(array_to_string(c.reloptions, ','), '') as opts
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
     join guarded g on g.nspname = n.nspname
-    where c.relkind = 'r' and c.relname not like 'spatial_ref_sys%'
+    where c.relkind in ('r', 'p', 'v', 'm', 'S')
+      and not exists (
+        select 1 from pg_depend d
+        join pg_extension e on e.oid = d.refobjid
+        where d.objid = c.oid and d.deptype = 'e')
+  ),
+  -- من `pg_class.relacl` لا من `information_schema`: الأخيرةُ تُرشّح على أدوار
+  -- المنادي، فالفاحصُ المبنيُّ عليها كان يرجع **صفراً** لـ `akar_app` — وهو
+  -- المقصودُ بالمنح — على قاعدةٍ فيها ثغرتان. وفاحصٌ يُطمئن من يناديه ليس فاحصاً.
+  relgrant as (
+    select r.nspname, r.relname, r.relkind, x.grantee as grantee_oid,
+           pg_get_userbyid(x.grantee) as grantee, x.privilege_type
+    from rel r
+    cross join lateral aclexplode(
+      coalesce(r.relacl,
+               acldefault((case when r.relkind = 'S' then 's' else 'r' end)::"char",
+                          r.relowner))) x
+  ),
+  -- والصلاحيةُ على **عمود** صلاحيةٌ كاملة: `grant select (phone)` يكفي لقراءة
+  -- الهاتف، ولا يظهر في `relacl` أصلاً.
+  colgrant as (
+    select r.nspname, r.relname, a.attname, x.grantee as grantee_oid,
+           pg_get_userbyid(x.grantee) as grantee, x.privilege_type
+    from rel r
+    join pg_attribute a on a.attrelid = r.oid and a.attnum > 0 and not a.attisdropped
+    cross join lateral aclexplode(a.attacl) x
+    where a.attacl is not null
+  ),
+  fn as (
+    select p.oid, p.proname, n.nspname, p.proowner, p.proacl
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    join guarded g on g.nspname = n.nspname
+    where not exists (
+      select 1 from pg_depend d
+      join pg_extension e on e.oid = d.refobjid
+      where d.objid = p.oid and d.deptype = 'e')
+  ),
+  fngrant as (
+    select f.nspname, f.proname, x.grantee as grantee_oid,
+           pg_get_userbyid(x.grantee) as grantee, x.privilege_type
+    from fn f
+    cross join lateral aclexplode(coalesce(f.proacl, acldefault('f', f.proowner))) x
   )
 
   -- أ) دورُ اتصالٍ فائقُ الصلاحية أو يتجاوز RLS
@@ -52,83 +148,106 @@ language sql stable as $$
   where r.rolsuper or r.rolbypassrls
 
   union all
-  -- ب) دورُ اتصالٍ يملك جدولاً: مالكُ الجدول لا يخضع لسياساته
-  select 'الدور ' || cr.rolname || ' يملك الجدول ' || t.nspname || '.' || t.relname
-  from t
-  join pg_roles r on r.oid = t.relowner
+  -- ب) دورُ اتصالٍ يملك علاقة: مالكُ الجدول لا يخضع لسياساته
+  select 'الدور ' || cr.rolname || ' يملك ' || rel.nspname || '.' || rel.relname
+  from rel
+  join pg_roles r on r.oid = rel.relowner
   join conn_roles cr on cr.rolname = r.rolname
 
   union all
-  -- ج) جدولٌ محروسٌ بلا RLS مُفعَّل
-  select 'الجدول ' || t.nspname || '.' || t.relname || ' بلا RLS مُفعَّل'
-  from t where not t.relrowsecurity
+  -- ج) جدولٌ محروسٌ بلا RLS مُفعَّل. و`'p'` معه: الأبُ المقسَّم يُستعلَم عنه كجدول،
+  -- واستعلامٌ عبره يرجع كلَّ الصفوف ولو كانت كلُّ قسمةٍ بسياسةٍ نافذة.
+  select 'الجدول ' || rel.nspname || '.' || rel.relname || ' بلا RLS مُفعَّل'
+  from rel where rel.relkind in ('r', 'p') and not rel.relrowsecurity
 
   union all
   -- د) جدولٌ بـ RLS غير مُنفَّذ على المالك
-  select 'الجدول ' || t.nspname || '.' || t.relname || ' بلا force row level security'
-  from t
-  where t.relrowsecurity and not t.relforcerowsecurity
-    and t.cmt not like '%ACCESS: functions only%'
+  select 'الجدول ' || rel.nspname || '.' || rel.relname || ' بلا force row level security'
+  from rel
+  where rel.relkind in ('r', 'p')
+    and rel.relrowsecurity and not rel.relforcerowsecurity
+    and rel.cmt not like '%ACCESS: functions only%'
 
   union all
-  -- هـ) جدولٌ موثَّقٌ "functions only" ودورُ اتصالٍ يملك عليه صلاحيةً مباشرة
-  select 'الجدول ' || t.nspname || '.' || t.relname || ' موثَّق "functions only" لكن '
+  -- هـ) علاقةٌ موثَّقةٌ "functions only" ودورُ اتصالٍ يملك عليها صلاحيةً مباشرة
+  select 'الجدول ' || g.nspname || '.' || g.relname || ' موثَّق "functions only" لكن '
          || g.grantee || ' يملك ' || g.privilege_type || ' مباشرة عليه'
-  from t
-  join information_schema.role_table_grants g
-    on g.table_name = t.relname and g.table_schema = t.nspname
+  from relgrant g
+  join rel on rel.nspname = g.nspname and rel.relname = g.relname
   join conn_roles cr on cr.rolname = g.grantee
-  where t.cmt like '%ACCESS: functions only%'
+  where rel.cmt like '%ACCESS: functions only%'
 
   union all
   -- و) جدولٌ بـ RLS مُفعَّل وبلا سياسةٍ واحدة: محجوبٌ كلياً، وهو خللٌ لا تحصين
-  select 'الجدول ' || t.nspname || '.' || t.relname || ' بـ RLS مُفعَّل وبلا سياسة'
-  from t
-  where t.relrowsecurity and t.cmt not like '%ACCESS: functions only%'
-    and not exists (select 1 from pg_policy p where p.polrelid = t.oid)
+  select 'الجدول ' || rel.nspname || '.' || rel.relname || ' بـ RLS مُفعَّل وبلا سياسة'
+  from rel
+  where rel.relkind in ('r', 'p')
+    and rel.relrowsecurity and rel.cmt not like '%ACCESS: functions only%'
+    and not exists (select 1 from pg_policy p where p.polrelid = rel.oid)
 
   union all
-  -- ز) دورُ اتصالٍ يملك صلاحيةَ حذفٍ على جدول: يخالف «لا حذف»
-  select 'الدور ' || g.grantee || ' يملك delete على ' || g.table_schema || '.' || g.table_name
-  from information_schema.role_table_grants g
+  -- ز) دورُ اتصالٍ يملك حذفاً: `truncate` حذفٌ كـ `delete`، يخالف «لا حذف»
+  select 'الدور ' || g.grantee || ' يملك ' || lower(g.privilege_type) || ' على '
+         || g.nspname || '.' || g.relname
+  from relgrant g
   join conn_roles cr on cr.rolname = g.grantee
-  where g.privilege_type = 'DELETE'
+  where g.privilege_type in ('DELETE', 'TRUNCATE')
 
   union all
   -- ح) `akar_app` يملك update على سجل الأحداث: يخالف «مُضاف فقط»
   select 'الدور akar_app يملك update على event'
-  from information_schema.role_table_grants
-  where grantee = 'akar_app' and table_name = 'event' and privilege_type = 'UPDATE'
+  from relgrant g
+  where g.grantee = 'akar_app' and g.relname = 'event' and g.privilege_type = 'UPDATE'
 
   union all
-  -- ط) دورٌ يملك صلاحيةً على جدولٍ خارج مخططه: إنفاذُ MELK-0022 معلَناً
+  -- ط) دورٌ يملك صلاحيةً على علاقةٍ خارج مخططه: إنفاذُ MELK-0022 معلَناً
   select 'الدور ' || g.grantee || ' يملك ' || g.privilege_type || ' على '
-         || g.table_schema || '.' || g.table_name || ' وهو خارج مخططه'
-  from information_schema.role_table_grants g
+         || g.nspname || '.' || g.relname || ' وهو خارج مخططه'
+  from relgrant g
   join conn_roles cr on cr.rolname = g.grantee
-  join guarded gd on gd.nspname = g.table_schema
-  where g.table_schema <> cr.home
+  where g.nspname <> cr.home and not cr.legacy
+
+  union all
+  -- ط-٢) وكذلك على عمودٍ منه
+  select 'الدور ' || g.grantee || ' يملك ' || g.privilege_type || ' على العمود '
+         || g.nspname || '.' || g.relname || '.' || g.attname || ' وهو خارج مخططه'
+  from colgrant g
+  join conn_roles cr on cr.rolname = g.grantee
+  where g.nspname <> cr.home and not cr.legacy
 
   union all
   -- ي) صلاحيةٌ افتراضية في مخططٍ محروسٍ تستهدف دوراً ليس دورَه
   select 'الصلاحية الافتراضية في ' || n.nspname || ' تمنح '
-         || pg_get_userbyid(a.grantee) || ' وهو ليس دور المخطط'
+         || pg_get_userbyid(x.grantee) || ' وهو ليس دور المخطط'
   from pg_default_acl d
   join pg_namespace n on n.oid = d.defaclnamespace
   join guarded gd on gd.nspname = n.nspname
-  cross join lateral aclexplode(d.defaclacl) a
-  join conn_roles cr on cr.rolname = pg_get_userbyid(a.grantee)
+  cross join lateral aclexplode(d.defaclacl) x
+  join conn_roles cr on cr.rolname = pg_get_userbyid(x.grantee)
   where cr.home <> n.nspname
 
   union all
-  -- ك) صلاحيةٌ افتراضية تمنح `delete` على جدولٍ لم يُنشأ بعد
-  select 'الصلاحية الافتراضية في ' || n.nspname || ' تمنح delete لـ '
-         || pg_get_userbyid(a.grantee)
+  -- ك) صلاحيةٌ افتراضية تمنح حذفاً على علاقةٍ لم تُنشأ بعد
+  select 'الصلاحية الافتراضية في ' || n.nspname || ' تمنح ' || lower(x.privilege_type)
+         || ' لـ ' || pg_get_userbyid(x.grantee)
   from pg_default_acl d
   join pg_namespace n on n.oid = d.defaclnamespace
   join guarded gd on gd.nspname = n.nspname
-  cross join lateral aclexplode(d.defaclacl) a
-  where d.defaclobjtype = 'r' and a.privilege_type = 'DELETE'
+  cross join lateral aclexplode(d.defaclacl) x
+  where d.defaclobjtype = 'r' and x.privilege_type in ('DELETE', 'TRUNCATE')
+
+  union all
+  -- ق) صلاحيةٌ افتراضية **بلا مخطط**: `defaclnamespace = 0` تسري على كل مخططٍ
+  -- يُنشئه الدورُ المانح، فتفلت من كل فحصٍ يربط نفسه بمخطط. وPUBLIC معها:
+  -- منحٌ له لا يقلّ خطراً عن منحٍ لدورٍ مسمّى.
+  select 'صلاحيةٌ افتراضية بلا مخطط تمنح ' || x.privilege_type || ' لـ '
+         || case when x.grantee = 0 then 'PUBLIC' else pg_get_userbyid(x.grantee) end
+  from pg_default_acl d
+  cross join lateral aclexplode(d.defaclacl) x
+  where d.defaclnamespace = 0
+    and (x.grantee = 0
+         or exists (select 1 from conn_roles cr
+                    where cr.rolname = pg_get_userbyid(x.grantee)))
 
   union all
   -- ل) دورُ اتصالٍ يملك `create` على مخططٍ محروس: يصير مالكاً لما يُنشئ
@@ -138,24 +257,73 @@ language sql stable as $$
   where has_schema_privilege(cr.rolname, gd.nspname, 'CREATE')
 
   union all
+  -- ف) دورٌ يملك `usage` على مخططٍ ليس مخططه. و`public` مستثنىً بقصد: فيه دوالُّ
+  -- الهوية والأنواع المشتركة، فكلُّ دورٍ يحتاج `usage` عليه.
+  select 'الدور ' || cr.rolname || ' يملك usage على المخطط ' || gd.nspname
+         || ' وهو ليس مخططه'
+  from conn_roles cr
+  cross join guarded gd
+  where gd.nspname <> cr.home and gd.nspname <> 'public' and not cr.legacy
+    and has_schema_privilege(cr.rolname, gd.nspname, 'USAGE')
+
+  union all
+  -- ع) عضويةُ دورِ اتصالٍ في دورٍ آخر: `set role` تُبطل التقسيم كلَّه، و`noinherit`
+  -- تمنع الوراثةَ الضمنية لا `set role`.
+  select 'الدور ' || pg_get_userbyid(m.member) || ' عضوٌ في '
+         || pg_get_userbyid(m.roleid)
+  from pg_auth_members m
+  join conn_roles cr on cr.rolname = pg_get_userbyid(m.member)
+
+  union all
+  -- ص) منظورٌ في مخططٍ محروسٍ بلا `security_invoker`: يعمل بصلاحية مالكه، فيقرأ
+  -- عبر الحدّ بلا RLS ولا صلاحيةِ جدول — وهو أقربُ طريقٍ إلى قراءةٍ تمنعها
+  -- MELK-0022. والمنظورُ المُجسَّد `'m'` خارج هذا الفحص: Postgres لا يقبل عليه
+  -- `security_invoker` أصلاً، فلا مخرجَ له منه — ويحرسه بدلاً عنه فحصُ العبور (ط)،
+  -- إذ لا يُمنح إلا لدور مخططه.
+  select 'المنظور ' || rel.nspname || '.' || rel.relname || ' بلا security_invoker'
+  from rel
+  where rel.relkind = 'v' and rel.opts not like '%security_invoker=on%'
+    and rel.opts not like '%security_invoker=true%'
+
+  union all
   -- م) PUBLIC يملك صلاحيةً على مخططٍ محروس: أخطرُ من أي دورٍ بعينه، لأنها تسري على
-  -- كل دورٍ في العنقود فتُبطل تقسيمَ الأدوار كلَّه. و`revoke all … from public` في
-  -- كل سلسلةٍ يمنع الحال ابتداءً، وهذا يرصده لو أعادته يدٌ لاحقة.
-  -- ومخطط `public` مستثنى: USAGE عليه لـ PUBLIC حالٌ افتراضية في Postgres نفسه.
+  -- كل دورٍ في العنقود فتُبطل تقسيمَ الأدوار كلَّه. ومخطط `public` مستثنى من فحص
+  -- `usage`: هي حالٌ افتراضية في Postgres نفسه.
   select 'PUBLIC يملك usage على المخطط ' || gd.nspname
   from guarded gd
   where gd.nspname <> 'public'
     and has_schema_privilege('public', gd.nspname, 'USAGE')
 
   union all
-  select 'PUBLIC يملك ' || g.privilege_type || ' على '
-         || t.nspname || '.' || t.relname
-  from t
-  join information_schema.role_table_grants g
-    on g.table_name = t.relname and g.table_schema = t.nspname
-  where g.grantee = 'PUBLIC';
+  select 'PUBLIC يملك ' || g.privilege_type || ' على ' || g.nspname || '.' || g.relname
+  from relgrant g
+  where g.grantee_oid = 0
+
+  union all
+  select 'PUBLIC يملك ' || g.privilege_type || ' على العمود '
+         || g.nspname || '.' || g.relname || '.' || g.attname
+  from colgrant g
+  where g.grantee_oid = 0
+
+  union all
+  -- ن) PUBLIC يملك `execute` على دالةٍ يملكها المشروع: الدالةُ `SECURITY DEFINER`
+  -- تعمل بصلاحية مالكها، فالصلاحيةُ عليها هي الحدُّ الوحيد — لا RLS ولا صلاحيةُ جدول.
+  select 'PUBLIC يملك execute على الدالة ' || g.nspname || '.' || g.proname
+  from fngrant g
+  where g.grantee_oid = 0 and g.privilege_type = 'EXECUTE'
+
+  union all
+  -- س) دورٌ يملك `execute` على دالةٍ خارج مخططه، وليست من الدوالّ المشتركة
+  select 'الدور ' || g.grantee || ' يملك execute على ' || g.nspname || '.' || g.proname
+         || ' وهي خارج مخططه'
+  from fngrant g
+  join conn_roles cr on cr.rolname = g.grantee
+  where g.privilege_type = 'EXECUTE' and g.nspname <> cr.home and not cr.legacy
+    and g.proname not in (select name from shared_fn);
 $$;
 
-grant execute on function rls_enforcement_problems() to akar_app;
+-- لدور التطبيق وحده: خريطةُ مواضع الضعف ليست مما يُقرأ بأي دورٍ في العنقود
+revoke execute on function rls_enforcement_problems() from public;
+grant  execute on function rls_enforcement_problems() to akar_app;
 
 commit;

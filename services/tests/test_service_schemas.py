@@ -1,12 +1,13 @@
 """حدّ المخططات والأدوار: مخططٌ لكل خدمة، ودورُ اتصالٍ غير مالكٍ لا يكتب في مخطط غيره.
 
-المرجع: `PRODUCT-SPEC.md` §ت-2 (السلسلة الواحدة ساقطة — لكل خدمة سلسلتها) ·
+المرجع: `.scratch/00-product-spec/spec.md` §ت-2 (السلسلة الواحدة ساقطة — لكل خدمة سلسلتها) ·
 MELK-0022 (الكتابة في مخطط الآخر ممنوعةٌ بصلاحيات قاعدة البيانات لا بالاتفاق) ·
 ADR-0005 قرار 3 (دورٌ غير مالك، وإلا كان RLS معلَناً لا نافذاً).
 
 تذكرة توسيعٍ لا ترحيل: المخططات هنا فارغة، وتذاكرُ الترحيل تملؤها. فالفحوص
 المعلنة أدناه — الصلاحيةُ الافتراضية خاصةً — هي ما يُبقي الحدّ نافذاً حين تُملأ.
 """
+import io
 import os
 import psycopg2
 
@@ -137,19 +138,27 @@ finally:
         c.execute(f"drop table {PROBE}")
 
 print("\n— والصلاحية معلنةٌ كذلك، لا سلوكاً على جدولٍ واحد —")
+# من `pg_class.relacl` لا من `information_schema`: الأخيرة تُرشّح على أدوار
+# المنادي، وهي المصدر الذي يعلن رأسُ 0006 أنه غير صالح — فلا يُستعمل هنا كذلك
+# ولو كان هذا الفحصُ يتصل بدور المالك اليوم.
 crossing = q(
-    "select g.grantee, g.table_schema, g.table_name, g.privilege_type"
-    " from information_schema.role_table_grants g"
-    " where g.grantee like 'akar\\_%%'"
-    "   and g.table_schema = any(%s)"
-    "   and g.grantee <> 'akar_' || g.table_schema",
+    "select pg_get_userbyid(x.grantee), n.nspname, c.relname, x.privilege_type"
+    " from pg_class c"
+    " join pg_namespace n on n.oid = c.relnamespace"
+    " cross join lateral aclexplode(c.relacl) x"
+    " where n.nspname = any(%s)"
+    "   and pg_get_userbyid(x.grantee) like 'akar%%'"
+    "   and pg_get_userbyid(x.grantee) <> 'akar_' || n.nspname",
     (SERVICES,))
 check("لا دورَ يملك صلاحيةً على جدولٍ في مخطط غيره", not crossing, crossing)
 
-deletes = q("select grantee, table_schema, table_name"
-            " from information_schema.role_table_grants"
-            " where grantee like 'akar\\_%' and privilege_type = 'DELETE'")
-check("لا دورَ يملك delete على أي جدول", not deletes, deletes)
+deletes = q("select pg_get_userbyid(x.grantee), n.nspname, c.relname"
+            " from pg_class c"
+            " join pg_namespace n on n.oid = c.relnamespace"
+            " cross join lateral aclexplode(c.relacl) x"
+            " where pg_get_userbyid(x.grantee) like 'akar%'"
+            "   and x.privilege_type in ('DELETE', 'TRUNCATE')")
+check("لا دورَ يملك حذفاً على أي جدول", not deletes, deletes)
 
 cross_usage = [
     (f"akar_{a}", b)
@@ -286,6 +295,325 @@ try:
 finally:
     with owner.cursor() as c:
         c.execute(f"drop table {GRANTED}")
+
+print("\n— والدوالُّ حدٌّ كالجداول: لا تُترك لـ PUBLIC —")
+# الحدُّ الأول في `ARCHITECTURE.md` §4: «`verification` تملك المفاتيح وحدها، ولا تصل
+# خدمةٌ أخرى إليه بأي كود». ودوالُّ SECURITY DEFINER تعمل بصلاحية مالكها، و
+# `grant execute … to akar_app` وحدها لا تكفي: الافتراضُ في Postgres أن PUBLIC يملك
+# EXECUTE، فكلُّ دورٍ جديدٍ في العنقود يرثه — وتسعةُ أدوارٍ أُضيفت في هذه التذكرة.
+BOUNDARY_FN = [
+    "authorize_document_read(uuid)",
+    "read_verification_document(uuid, uuid)",
+    "withdraw_consent(uuid, text)",
+    "active_consent_id(uuid, consent_kind)",
+    "current_retention_policy()",
+    "rls_enforcement_problems()",
+]
+SHARED_FN = ["app_current_user()", "app_is_admin()"]
+
+
+def can_exec(role, sig):
+    return q("select has_function_privilege(%s, %s, 'EXECUTE')", (role, sig))[0][0]
+
+
+public_exec = [sig for sig in BOUNDARY_FN + SHARED_FN if can_exec("public", sig)]
+check("لا PUBLIC يملك execute على دوالّ المشروع", not public_exec, public_exec)
+
+leaky = [(f"akar_{s}", sig) for s in SERVICES for sig in BOUNDARY_FN
+         if can_exec(f"akar_{s}", sig)]
+check("ولا دورُ خدمةٍ يملك execute على دالةِ حدٍّ ليست له", not leaky, leaky[:5])
+
+check("ودورُ `public` يبقى على دوالّه",
+      all(can_exec("akar_app", sig) for sig in BOUNDARY_FN),
+      [sig for sig in BOUNDARY_FN if not can_exec("akar_app", sig)])
+check("وكلُّ دورٍ يملك دوالَّ الهوية التي تقوم عليها السياسات",
+      all(can_exec(f"akar_{s}", sig) for s in SERVICES for sig in SHARED_FN),
+      [(s, sig) for s in SERVICES for sig in SHARED_FN
+       if not can_exec(f"akar_{s}", sig)][:5])
+
+# والإثباتُ سلوكي لا إعلاني. والرفضُ المطلوب 42501 على **النداء نفسه**: لو كان
+# `execute` مملوكاً لرجع الخطأُ من جسد الدالة (P0001: «لا هوية مضبوطة» أو «مستند
+# غير موجود») — أي أن الدالة عملت، وما بقي بين الدور والمفتاح إلا معرِّفٌ صحيح.
+# ولا يلزم صفُّ بياناتٍ لذلك: الحدُّ يقع قبل الجسد، فالاختبارُ قائمٌ بنفسه.
+cat = svc_conn("catalog")
+try:
+    check("ودورُ `catalog` لا ينده بوابةَ مستندات `verification`",
+          denied(cat, "select authorize_document_read"
+                      "('00000000-0000-0000-0000-000000000000'::uuid)"))
+    check("ولا يقرأ مستنداً بإذنٍ مفتعَل",
+          denied(cat, "select * from read_verification_document"
+                      "('00000000-0000-0000-0000-000000000000'::uuid,"
+                      " '00000000-0000-0000-0000-000000000000'::uuid)"))
+finally:
+    cat.close()
+
+print("\n— والفاحصُ يرصد صلاحيةَ الدوالّ كذلك —")
+# والسحبُ في `finally` كغيره في هذا الملف: استثناءٌ بين المنح والسحب يترك PUBLIC
+# مالكاً لـ `execute` على حدّ مفاتيح المستندات — أسوأُ أثرٍ يتركه اختبارٌ فاشل هنا.
+RVD = "read_verification_document(uuid, uuid)"
+for grantee, label in (("public", "execute لـ PUBLIC على دالةِ حدٍّ يُرصد"),
+                       ("akar_catalog", "وexecute لدورٍ من مخططٍ آخر يُرصد")):
+    with owner.cursor() as c:
+        c.execute(f"grant execute on function {RVD} to {grantee}")
+    try:
+        probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+        needle = "PUBLIC" if grantee == "public" else grantee
+        check(label,
+              any(needle in p and "read_verification_document" in p for p in probs),
+              probs[:3])
+    finally:
+        with owner.cursor() as c:
+            c.execute(f"revoke execute on function {RVD} from {grantee}")
+
+check("ويسكت بعد سحبهما", not q("select * from rls_enforcement_problems()"),
+      q("select * from rls_enforcement_problems()"))
+
+print("\n— وجوابُ الفاحص واحدٌ لكل منادٍ —")
+# `information_schema.role_table_grants` مُرشَّحٌ على أدوار المنادي، فالفاحصُ المبنيُّ
+# عليها يرجع **صفر مشاكل** لـ `akar_app` على قاعدةٍ فيها ثغرتان — وهو الدورُ المقصود
+# بالمنح. وفاحصٌ يُطمئن من يناديه ليس فاحصاً.
+app = _connect("akar_app", os.environ.get("APP_DB_PASSWORD", ""))
+app.autocommit = True
+HOLE = "payments.answer_probe"
+with owner.cursor() as c:
+    c.execute(f"create table {HOLE} (id int primary key)")
+    c.execute(f"alter table {HOLE} enable row level security")
+    c.execute(f"alter table {HOLE} force row level security")
+    c.execute(f"create policy answer_probe_read on {HOLE} for select using (true)")
+    c.execute(f"grant delete on {HOLE} to akar_payments")
+    c.execute(f"grant select on {HOLE} to akar_identity")
+try:
+    as_owner = {r[0] for r in q("select * from rls_enforcement_problems()")}
+    with app.cursor() as c:
+        c.execute("select * from rls_enforcement_problems()")
+        as_app = {r[0] for r in c.fetchall()}
+    check("المنادي بدور التطبيق يرى ما يراه المالك", as_owner == as_app,
+          sorted(as_owner ^ as_app)[:3])
+    check("وكلاهما يرى الثغرتين", len(as_owner) >= 2, sorted(as_owner)[:4])
+finally:
+    app.close()
+    with owner.cursor() as c:
+        c.execute(f"drop table {HOLE}")
+
+print("\n— وطرقٌ تفلت من ترشيحٍ ساذج —")
+# جدولٌ مقسَّم: الأبُ `relkind='p'`، واستعلامٌ عبره يرجع كلَّ الصفوف ولو كانت كلُّ
+# قسمةٍ بسياسةٍ نافذة. فترشيحُ `'r'` وحده يترك أوسعَ بابٍ في المخطط.
+with owner.cursor() as c:
+    c.execute("create table listings.part_probe (id int, at date) partition by range (at)")
+    c.execute("create table listings.part_probe_a partition of listings.part_probe"
+              " for values from ('2026-01-01') to ('2027-01-01')")
+    c.execute("alter table listings.part_probe_a enable row level security")
+    c.execute("alter table listings.part_probe_a force row level security")
+    c.execute("create policy part_probe_a_read on listings.part_probe_a"
+              " for select using (true)")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("الأبُ المقسَّم بلا RLS يُرصد",
+          any("part_probe" in p and "بلا RLS" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("drop table listings.part_probe")
+
+# منظورٌ بلا security_invoker يعمل بصلاحية مالكه، فيقرأ عبر الحدّ بلا RLS
+with owner.cursor() as c:
+    c.execute("create view catalog.view_probe as select id, phone from public.app_user")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("ومنظورٌ بلا security_invoker يُرصد",
+          any("view_probe" in p for p in probs), probs[:3])
+    with owner.cursor() as c:
+        c.execute("alter view catalog.view_probe set (security_invoker = true)")
+    check("ويسكت حين يصير بصلاحية المستعلِم",
+          not [p for p in (r[0] for r in q("select * from rls_enforcement_problems()"))
+               if "view_probe" in p])
+finally:
+    with owner.cursor() as c:
+        c.execute("drop view catalog.view_probe")
+
+# عضويةٌ في دورٍ آخر: `noinherit` تمنع الوراثة الضمنية، و`set role` تتخطّاها
+with owner.cursor() as c:
+    c.execute("grant akar_payments to akar_catalog")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وعضويةُ دورٍ في دورٍ تُرصد",
+          any("akar_catalog" in p and "عضو" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("revoke akar_payments from akar_catalog")
+
+# `usage` عابرة: تبقى بعد إعادة تطبيق السلسلة، فلا يكشفها إلا فحصٌ معلن
+with owner.cursor() as c:
+    c.execute("grant usage on schema listings to akar_catalog")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وusage على مخطط خدمةٍ أخرى تُرصد",
+          any("akar_catalog" in p and "usage" in p and "listings" in p for p in probs),
+          probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("revoke usage on schema listings from akar_catalog")
+
+# صلاحيةٌ افتراضية بلا مخطط: `defaclnamespace = 0`، تسري على كل مخططٍ قادم
+with owner.cursor() as c:
+    c.execute("alter default privileges grant delete on tables to akar_catalog")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وصلاحيةٌ افتراضية بلا مخطط تُرصد",
+          any("بلا مخطط" in p and "akar_catalog" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("alter default privileges revoke delete on tables from akar_catalog")
+
+# و`truncate` حذفٌ كـ `delete`
+with owner.cursor() as c:
+    c.execute("create table moderation.trunc_probe (id int primary key)")
+    c.execute("alter table moderation.trunc_probe enable row level security")
+    c.execute("alter table moderation.trunc_probe force row level security")
+    c.execute("create policy trunc_probe_read on moderation.trunc_probe"
+              " for select using (true)")
+    c.execute("grant truncate on moderation.trunc_probe to akar_moderation")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وtruncate يُرصد كما يُرصد delete",
+          any("trunc_probe" in p and "truncate" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("drop table moderation.trunc_probe")
+
+check("ويسكت بعد إزالة الطرق كلِّها",
+      not q("select * from rls_enforcement_problems()"),
+      q("select * from rls_enforcement_problems()"))
+
+print("\n— وترتيبُ apply.sh هو نفسه الذي يُختبر —")
+# قائمتان لا أربع: `apply.sh` هي الترتيب النافذ (وكتابتُه مطلبُ التذكرة)، وهذه
+# هي التوقّع المستقل. والفاحصُ و0007 يشتقّان قائمتَيهما من الكتالوج فلا تُكتبان.
+# وبغير هذه المقابلة تنزلق الاثنتان: خدمةٌ تُضاف هنا ولا تُطبَّق هناك، أو عكسه.
+import re as _re
+_apply = io.open(os.path.join(os.path.dirname(__file__), "..", "..", "db", "apply.sh"),
+                 encoding="utf-8").read()
+_block = _re.search(r"^SERVICE_SERIES=\((.*?)\)", _apply, _re.S | _re.M)
+_listed = _block.group(1).split() if _block else []
+check("قائمةُ الخدمات في apply.sh هي نفسها المُختبَرة", _listed == SERVICES,
+      f"apply.sh={_listed}")
+
+print("\n— والصلاحيةُ الافتراضية الخطأ تُرصد داخل المخطط كذلك —")
+# الفرعان (ي) و(ك): خطأٌ مؤجَّل — لا جدولَ اليوم، والجداولُ القادمة ترثه.
+with owner.cursor() as c:
+    c.execute("alter default privileges in schema catalog"
+              " grant select on tables to akar_listings")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("صلاحيةٌ افتراضية تستهدف دورَ خدمةٍ أخرى تُرصد",
+          any("الصلاحية الافتراضية في catalog" in p and "akar_listings" in p
+              for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("alter default privileges in schema catalog"
+                  " revoke select on tables from akar_listings")
+
+with owner.cursor() as c:
+    c.execute("alter default privileges in schema catalog"
+              " grant delete on tables to akar_catalog")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وصلاحيةٌ افتراضية تمنح delete تُرصد",
+          any("الصلاحية الافتراضية في catalog" in p and "delete" in p for p in probs),
+          probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("alter default privileges in schema catalog"
+                  " revoke delete on tables from akar_catalog")
+
+check("ويسكت بعد سحبهما", not q("select * from rls_enforcement_problems()"),
+      q("select * from rls_enforcement_problems()"))
+
+print("\n— ونطاقُ الفاحص يتبع الكتالوج لا قائمةً مكتوبة —")
+# مخططٌ عاشرٌ يُضاف غداً: قائمةٌ مكتوبة تعمى عنه، فيصير أوسعَ بابٍ في القاعدة —
+# منظورٌ فيه يقرأ `public.app_user` بصلاحية مالكه، والبوابةُ تقول «صفر مشاكل».
+with owner.cursor() as c:
+    c.execute("create schema beyond_the_nine")
+try:
+    with owner.cursor() as c:
+        c.execute("create table beyond_the_nine.probe (id int primary key)")
+        c.execute("create view beyond_the_nine.leak as"
+                  " select id, phone from public.app_user")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("جدولٌ بلا RLS في مخططٍ خارج التسعة يُرصد",
+          any("beyond_the_nine.probe" in p and "بلا RLS" in p for p in probs), probs[:3])
+    check("ومنظورٌ فيه بلا security_invoker يُرصد",
+          any("beyond_the_nine.leak" in p for p in probs), probs[:3])
+
+    with owner.cursor() as c:
+        c.execute("grant usage on schema beyond_the_nine to public")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وusage لـ PUBLIC عليه يُرصد",
+          any("PUBLIC" in p and "beyond_the_nine" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("drop schema beyond_the_nine cascade")
+
+print("\n— ودورُ `public` الموروث لا يُحمِّر دفعةَ ترحيلٍ أخضر —")
+# التذكرة 02 تنقل جداول الهوية ويظلّ التطبيق يقرؤها، وتشترط «أخضرُ في كل دفعة».
+# فـ `akar_app` معفىً من فحوص العبور وحدها ما دام قائماً — ودورُ خدمةٍ لا يُعفى.
+with owner.cursor() as c:
+    c.execute("create table identity.migrated_probe (id int primary key)")
+    c.execute("alter table identity.migrated_probe enable row level security")
+    c.execute("alter table identity.migrated_probe force row level security")
+    c.execute("create policy migrated_probe_read on identity.migrated_probe"
+              " for select using (true)")
+    c.execute("grant select, insert, update on identity.migrated_probe to akar_app")
+try:
+    check("منحُ الدور الموروث على جدولٍ مُرحَّل لا يُرصد",
+          not [p for p in (r[0] for r in q("select * from rls_enforcement_problems()"))
+               if "migrated_probe" in p],
+          q("select * from rls_enforcement_problems()"))
+
+    with owner.cursor() as c:
+        c.execute("grant select on identity.migrated_probe to akar_catalog")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("ومنحُ دورِ خدمةٍ على نفس الجدول يُرصد",
+          any("akar_catalog" in p and "migrated_probe" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("drop table identity.migrated_probe")
+
+check("ويسكت بعد إزالتهما", not q("select * from rls_enforcement_problems()"),
+      q("select * from rls_enforcement_problems()"))
+
+print("\n— والصلاحيةُ على عمودٍ صلاحيةٌ كاملة —")
+# `grant select (phone)` يكفي لقراءة الهاتف ولا يظهر في `relacl` أصلاً.
+with owner.cursor() as c:
+    c.execute("grant select (phone) on public.app_user to akar_catalog")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("منحُ عمودٍ لدورٍ من مخططٍ آخر يُرصد",
+          any("العمود" in p and "app_user.phone" in p and "akar_catalog" in p
+              for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("revoke select (phone) on public.app_user from akar_catalog")
+
+print("\n— ودالةٌ تُنشأ في مخطط خدمةٍ لا تُترك لـ PUBLIC —")
+# الصلاحياتُ الافتراضية تغطّي الجداول والتسلسلات لا الدوالّ، وحلقةُ 0007 تمرّ مرةً
+# على `public` وحده. فبغير سحبٍ افتراضيٍّ لكل مخطط تكون أولُ دالةِ حدٍّ في تذكرة 13
+# مكشوفةً لكل دورٍ في العنقود.
+with owner.cursor() as c:
+    c.execute("create function listings.gate_probe() returns int"
+              " language sql security definer as $f$ select 1 $f$")
+try:
+    check("PUBLIC لا يملك execute على دالةٍ جديدة في مخطط خدمة",
+          not q("select has_function_privilege('public', 'listings.gate_probe()',"
+                " 'EXECUTE')")[0][0])
+    check("ودورُ المخطط يملك execute عليها",
+          q("select has_function_privilege('akar_listings',"
+            " 'listings.gate_probe()', 'EXECUTE')")[0][0])
+    check("ولا الفاحصُ يرصد عليها خللاً",
+          not [p for p in (r[0] for r in q("select * from rls_enforcement_problems()"))
+               if "gate_probe" in p],
+          q("select * from rls_enforcement_problems()"))
+finally:
+    with owner.cursor() as c:
+        c.execute("drop function listings.gate_probe()")
 
 print(f"\n{'=' * 48}\nنجح {ok} · فشل {fail}")
 raise SystemExit(1 if fail else 0)

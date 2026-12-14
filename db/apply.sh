@@ -22,7 +22,7 @@ done
 
 # ── ترتيب التطبيق مكتوبٌ هنا، لا مُستنتَجاً من glob على مجلد واحد ──
 # سلسلة المنصة: ما يسبق الخدمات ويُشترك فيه — الجداول القائمة في public، وRLS،
-# ودور التطبيق، والفاحص. ثم سلسلةُ كل خدمة على حدة (`PRODUCT-SPEC.md` §ت-2).
+# ودور التطبيق، والفاحص. ثم سلسلةُ كل خدمة على حدة (`.scratch/00-product-spec/spec.md` §ت-2).
 PLATFORM_SERIES=(
   db/migrations/0001_init.sql
   db/migrations/0002_rls.sql
@@ -30,6 +30,14 @@ PLATFORM_SERIES=(
   db/migrations/0004_app_role.sql
   db/migrations/0005_document_retention.sql
   db/migrations/0006_service_boundary_check.sql
+)
+
+# وما يجري **بعد** سلاسل الخدمات: هجرةٌ عابرةٌ تمسّ أدوار الخدمات التسعة، والأدوارُ
+# تُنشأ في سلاسلها. ولولا الفصلُ لفشل أولُ تطبيقٍ على عنقودٍ بِكر بـ
+# «role "akar_identity" does not exist» — ولا يظهر ذلك على عنقودٍ سبق تطبيقُه،
+# لأن أدوار Postgres عنقوديةٌ تنجو من `drop database`.
+POST_SERVICE_SERIES=(
+  db/migrations/0007_function_privileges.sql
 )
 
 # الحدود التسع (MELK-0014). وحداتُ النشر قد تكون أقل، والمخططات تسعةٌ بلا نقصان
@@ -66,13 +74,24 @@ for svc in "${SERVICE_SERIES[@]}"; do
   done
 done
 
-# كلمة مرور دور التطبيق تُضبط من .env، لا من ملف هجرة في git
-$PSQL -c "alter role ${APP_DB_USER} with password '${APP_DB_PASSWORD}';"
+# كلمات المرور تُضبط من .env، لا من ملف هجرة في git. وتُمرَّر متغيّرَ psql
+# (`:'pw'`) لا نصاً مُقحماً في SQL: سرٌّ فيه فاصلةٌ عليا يكسر الأمر، وسرٌّ مُعادٍ
+# ينفّذ ما شاء **بدور المالك** — جرّبناه، فصار الدورُ superuser والفاحصُ يرجع صفراً.
+# وعبر stdin لا `-c`: psql لا يفسّر متغيّراته في `-c` أصلاً، ويمرّرها نصاً للخادم.
+$PSQL -v role="${APP_DB_USER}" -v pw="${APP_DB_PASSWORD}" <<'SQL'
+alter role :"role" with password :'pw';
+SQL
 
-# وكذلك أدوارُ الخدمات. كلمةٌ واحدة للتطوير المحلي؛ وفي الإنتاج لكل دورٍ سرُّه
-# من مدير الأسرار، وإلا كان فصلُ الأدوار اسماً بلا أثر.
 for svc in "${SERVICE_SERIES[@]}"; do
-  $PSQL -c "alter role akar_${svc} with password '${SERVICE_DB_PASSWORD}';"
+  $PSQL -v role="akar_${svc}" -v pw="${SERVICE_DB_PASSWORD}" <<'SQL'
+alter role :"role" with password :'pw';
+SQL
+done
+
+for f in "${POST_SERVICE_SERIES[@]}"; do
+  [ -f "$f" ] || { echo "هجرةٌ مذكورةٌ في الترتيب وغير موجودة: $f"; exit 1; }
+  echo "── $(basename "$f")"
+  $PSQL -f "$f"
 done
 
 echo
