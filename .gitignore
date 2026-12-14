@@ -11,3 +11,7 @@ skills-lock.json.lock
 Claude outputs/
 venv/
 .venv/
+
+# إعدادات المحرّر: محلّيةٌ لكل مطوّر
+.vscode/
+.idea/

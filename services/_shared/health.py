@@ -14,6 +14,13 @@ deliberately different:
   not check any other service: a readiness probe that depends on a neighbour
   turns one outage into a cascade. It fails closed with 503, never with a
   traceback.
+
+A surface that owns no schema — the Gateway (ADR 0014) — has no such thing to
+check. It must not borrow its neighbours' readiness for the cascade reason
+above, and it must not report itself unready forever either, or an orchestrator
+never puts it behind the load balancer at all. So for that surface readiness is
+exactly what is left to be true: the process is up and its configuration is
+loaded.
 """
 import json
 
@@ -30,7 +37,9 @@ def _json(payload: dict, status: int = 200) -> HttpResponse:
     )
 
 
-def _readiness(service: str) -> HttpResponse:
+def _readiness(service: str, owns_schema: bool = True) -> HttpResponse:
+    if not owns_schema:
+        return _json({"status": "ready", "service": service})
     try:
         with connection.cursor() as cursor:
             cursor.execute(
@@ -57,10 +66,11 @@ class HealthMiddleware:
         from django.conf import settings
 
         self.service = getattr(settings, "APP_SERVICE_NAME", "") or ""
+        self.owns_schema = getattr(settings, "APP_OWNS_SCHEMA", True)
 
     def __call__(self, request):
         if request.path == LIVE_PATH:
             return _json({"status": "live", "service": self.service})
         if request.path == READY_PATH:
-            return _readiness(self.service)
+            return _readiness(self.service, self.owns_schema)
         return self.get_response(request)
