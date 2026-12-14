@@ -62,6 +62,15 @@ for f in "${PLATFORM_SERIES[@]}"; do
   $PSQL -f "$f"
 done
 
+# ولا مجلدَ خدمةٍ خارج الترتيب: مجلدٌ يُضاف تحت `db/` ولا يُذكر هنا لا يُطبَّق،
+# ومخططُه لا يُنشأ — والبوابةُ تقول «صفر مشاكل» لأنها لا ترى ما لم يُخلق.
+for dir in db/*/migrations; do
+  svc="${dir#db/}"; svc="${svc%/migrations}"
+  listed=no
+  for s in "${SERVICE_SERIES[@]}"; do [ "$s" = "$svc" ] && listed=yes; done
+  [ "$listed" = yes ] || { echo "مجلدُ هجراتٍ خارج الترتيب المكتوب: $dir"; exit 1; }
+done
+
 for svc in "${SERVICE_SERIES[@]}"; do
   dir="db/$svc/migrations"
   [ -d "$dir" ] || { echo "خدمةٌ مذكورةٌ في الترتيب بلا مجلد هجرات: $dir"; exit 1; }

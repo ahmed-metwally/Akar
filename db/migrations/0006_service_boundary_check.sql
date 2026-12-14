@@ -73,7 +73,8 @@ language sql stable as $$
   -- كغيره لاحمرّت البوابةُ على أول دفعةٍ من التذكرة 02، وهي تشترط «أخضرُ في كل
   -- دفعة». فيُعفى من فحوص **العبور** وحدها، ويبقى تحت كل فحصٍ آخر: تجاوزُ RLS،
   -- وملكيةُ جدول، والحذف، وPUBLIC. ويسقط الإعفاء بسقوط الدور نفسه في آخر
-  -- تذكرة ترحيل.
+  -- تذكرة ترحيل. **ولا إعفاءَ له في عبور الدوالّ** (س): نقلُ دالةٍ إلى مخططها
+  -- نقلٌ للحدّ نفسه، فبقاءُ `execute` عليه بعده خللٌ لا استثناء.
   conn_roles(rolname, home, legacy) as (
     select r.rolname,
            -- موطنُ الدور: مخططٌ باسمه إن وُجد، و`public` للدور الموروث. وما سواهما
@@ -88,13 +89,12 @@ language sql stable as $$
            r.rolname = 'akar_app'
     from pg_roles r
     where r.rolname not like 'pg\_%'
-      -- يُستثنى دورُ الهجرات وحده: هو مالكُ المخططات، وملكيتُه ليست خللاً بل
-      -- شرطُ أن يبقى دورُ الخدمة غيرَ مالك. وما سواه داخلٌ في النطاق **بما فيه
-      -- الأدوارُ فائقةُ الصلاحية**: الفرعُ (أ) موضوعٌ لها، وإسقاطُها من النطاق
-      -- كان يجعل ترقيةَ دورٍ إلى superuser **تُنقص** المشاكل بدل أن تزيدها.
-      and not exists (select 1 from pg_namespace n
-                      join guarded g on g.nspname = n.nspname
-                      where n.nspowner = r.oid)
+      -- والمستثنى **دورُ الإقلاع وحده**: `oid = 10` هو الدور الذي أنشأه `initdb`،
+      -- مالكُ العنقود ومُجري الهجرات. ولا يُستثنى أحدٌ بالملكية: جُرِّب استثناءُ
+      -- «مَن يملك مخططاً محروساً» فكان حصانةً كاملة — `alter schema catalog owner
+      -- to akar_catalog` يمحو كلَّ ملاحظات الدور، وفيها تجاوزُه RLS وحذفُه
+      -- وصلاحيتُه العابرة. فالملكيةُ **تُرصد فرعاً** (ب-٢) لا تُعفي.
+      and r.oid <> 10
   ),
   -- دوالُّ الهوية مشتركةٌ بقصد: تعبيرُ كل سياسةٍ ينديها بصلاحية الدور المستعلِم
   -- وتُطابَق **بمخططها** لا باسمها وحده: دالةٌ مسمّاة `app_is_admin` في مخطط
@@ -116,7 +116,7 @@ language sql stable as $$
     from pg_class c
     join pg_namespace n on n.oid = c.relnamespace
     join guarded g on g.nspname = n.nspname
-    where c.relkind in ('r', 'p', 'v', 'm', 'S')
+    where c.relkind in ('r', 'p', 'v', 'm', 'S', 'f')
       and not exists (
         select 1 from pg_depend d
         join pg_extension e on e.oid = d.refobjid
@@ -143,6 +143,12 @@ language sql stable as $$
     join pg_attribute a on a.attrelid = r.oid and a.attnum > 0 and not a.attisdropped
     cross join lateral aclexplode(a.attacl) x
     where a.attacl is not null
+  ),
+  -- منحُ الجدول ومنحُ العمود معاً، لقواعدَ لا تفرّق بينهما
+  anygrant as (
+    select nspname, relname, grantee_oid, grantee from relgrant
+    union
+    select nspname, relname, grantee_oid, grantee from colgrant
   ),
   fn as (
     select p.oid, p.proname, n.nspname, p.proowner, p.proacl
@@ -175,10 +181,19 @@ language sql stable as $$
   join conn_roles cr on cr.rolname = r.rolname
 
   union all
+  -- ب-٢) دورُ اتصالٍ يملك مخططاً محروساً: مالكُ المخطط يُنشئ فيه ما شاء، وما
+  -- يُنشئه يملكه — فلا تسري عليه سياساتُه. وهي ملكيةُ دورِ الهجرات وحده.
+  select 'الدور ' || cr.rolname || ' يملك المخطط ' || n.nspname
+  from pg_namespace n
+  join guarded gd on gd.nspname = n.nspname
+  join pg_roles r on r.oid = n.nspowner
+  join conn_roles cr on cr.rolname = r.rolname
+
+  union all
   -- ج) جدولٌ محروسٌ بلا RLS مُفعَّل. و`'p'` معه: الأبُ المقسَّم يُستعلَم عنه كجدول،
   -- واستعلامٌ عبره يرجع كلَّ الصفوف ولو كانت كلُّ قسمةٍ بسياسةٍ نافذة.
   select 'الجدول ' || rel.nspname || '.' || rel.relname || ' بلا RLS مُفعَّل'
-  from rel where rel.relkind in ('r', 'p', 'f') and not rel.relrowsecurity
+  from rel where rel.relkind in ('r', 'p') and not rel.relrowsecurity
 
   union all
   -- د) جدولٌ بـ RLS غير مُنفَّذ على المالك
@@ -303,8 +318,6 @@ language sql stable as $$
   -- ص) منظورٌ في مخططٍ محروسٍ بلا `security_invoker`: يعمل بصلاحية مالكه، فيقرأ
   -- عبر الحدّ بلا RLS ولا صلاحيةِ جدول — وهو أقربُ طريقٍ إلى قراءةٍ تمنعها
   -- MELK-0022. والمنظورُ المُجسَّد `'m'` خارج هذا الفحص: Postgres لا يقبل عليه
-  -- `security_invoker` أصلاً، فلا مخرجَ له منه — ويحرسه بدلاً عنه فحصُ العبور (ط)،
-  -- إذ لا يُمنح إلا لدور مخططه.
   select 'المنظور ' || rel.nspname || '.' || rel.relname || ' بلا security_invoker'
   from rel
   where rel.relkind = 'v' and rel.opts not like '%security_invoker=on%'
@@ -323,12 +336,27 @@ language sql stable as $$
   --
   -- وما تحتاجه `analytics`: تقرأ مُجسَّداتها بدالةٍ في مخططها، أو تستبدلها
   -- بمنظورٍ `security_invoker`، أو بجدولٍ تبنيه مهمةٌ مجدولة — وكلُّها تحت RLS.
-  select 'المنظور المُجسَّد ' || rel.nspname || '.' || rel.relname
+  -- والمنحُ يُقرأ من الجدول **ومن العمود**: `grant select (phone)` لا يظهر في
+  -- `relacl` أصلاً، فقاعدةٌ تقرأ الجدولَ وحده يتخطّاها منحُ عمودٍ واحد.
+  select distinct 'المنظور المُجسَّد ' || rel.nspname || '.' || rel.relname
          || ' ممنوحٌ لـ ' || g.grantee
          || ' — والمُجسَّد لا يقبل security_invoker، فلا يُمنح لأحد'
   from rel
-  join relgrant g on g.nspname = rel.nspname and g.relname = rel.relname
+  join anygrant g on g.nspname = rel.nspname and g.relname = rel.relname
   where rel.relkind = 'm'
+    and (g.grantee_oid = 0
+         or exists (select 1 from conn_roles cr where cr.rolname = g.grantee))
+
+  union all
+  -- ص-٣) والجدولُ الأجنبي **لا يُمنح لأحد**، بنفس علّة المُجسَّد: Postgres لا يقبل
+  -- عليه `enable row level security` أصلاً، فهو خارج RLS بالبناء — ومن مُنح قراءته
+  -- قرأ ما وراء الخادم البعيد بلا سياسةٍ ولا تعيينِ مستخدمٍ يراه الفاحص.
+  select distinct 'الجدول الأجنبي ' || rel.nspname || '.' || rel.relname
+         || ' ممنوحٌ لـ ' || g.grantee
+         || ' — ولا يقبل RLS أصلاً، فلا يُمنح لأحد'
+  from rel
+  join anygrant g on g.nspname = rel.nspname and g.relname = rel.relname
+  where rel.relkind = 'f'
     and (g.grantee_oid = 0
          or exists (select 1 from conn_roles cr where cr.rolname = g.grantee))
 
@@ -375,17 +403,20 @@ language sql stable as $$
   -- لأن تعبير كل سياسةٍ ينديها بصلاحية الدور المستعلِم. والخللُ **صامت**: لا
   -- يفشل التطبيق، وإنما ترجع الصفوفُ فارغة بعد النشر. وهذا ما يحرس ترتيبَ
   -- `0007` بعد سلاسل الخدمات: لو عاد قبلها لمرّت حلقتُه على `akar_app` وحده.
-  select case when sf.oid is null
-              then 'دالةُ الهوية ' || sf.label || ' غير موجودة — انتقلت ولم يتبعها الفاحص'
-              else 'الدور ' || cr.rolname || ' بلا execute على ' || sf.label end
+  select 'الدور ' || cr.rolname || ' بلا execute على ' || sf.label
   from conn_roles cr
   cross join shared_fn sf
   join pg_roles r on r.oid = to_regrole(quote_ident(cr.rolname))
   -- بنفس نطاق حلقةِ المنح في `0007`: دورٌ لا يصلح للدخول لا تمنحه تلك الحلقة،
   -- فمطالبتُه هنا تُحمِّر البوابة بما لا تُصلحه هجرة.
   where cr.rolname like 'akar\_%' and r.rolcanlogin
-    and (sf.oid is null
-         or not has_function_privilege(cr.rolname, sf.oid, 'EXECUTE'));
+    and sf.oid is not null
+    and not has_function_privilege(cr.rolname, sf.oid, 'EXECUTE')
+
+  union all
+  -- وغيابُ الدالة نفسها صفٌّ واحد، لا صفٌّ لكل دور
+  select 'دالةُ الهوية ' || sf.label || ' غير موجودة — انتقلت ولم يتبعها الفاحص'
+  from shared_fn sf where sf.oid is null;
 $$;
 
 -- لدور التطبيق وحده: خريطةُ مواضع الضعف ليست مما يُقرأ بأي دورٍ في العنقود
