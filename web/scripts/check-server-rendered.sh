@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# فحصٌ على الناتج لا على الإعداد (تذكرة 03).
+# فحصٌ على ما يُسلَّم لا على الإعداد (تذكرة 03).
 #
 # «يُفهرَس ما يُعرض من الخادم» ليس إعداداً يُقرأ بل حقيقةٌ فيما يصل المتصفح.
-# فالفحص **يشغّل البناء ويطلب الصفحة** ثم يؤكد على ما سلّمه الخادم فعلاً — لا على
-# ملفٍّ ساكنٍ في `.next`، لأن ذلك الملف لا يُنتَج أصلاً لصفحةٍ تقرأ بيانات
-# (`force-dynamic`)، وهي بالضبط صفحةُ القائمة وصفحةُ الإعلان اللتان يعنيهما
-# MELK-0029.
+# فالفحص **يبني، ثم يشغّل، ثم يطلب كلَّ مسارٍ يُراد فهرستُه**، ويؤكد على ما
+# سلّمه الخادم فعلاً — لا على ملفٍّ ساكنٍ في `.next`، لأن ذلك الملف لا يُنتَج
+# أصلاً لصفحةٍ تقرأ بيانات (`force-dynamic`)، وهي بالضبط صفحةُ القائمة وصفحةُ
+# الإعلان اللتان يعنيهما MELK-0029.
 #
-# ويفحص التسرُّب على **كل ما يصل المتصفح**: الـ HTML المُسلَّم، وحمولةُ الـ RSC،
-# وحزمةُ المتصفح — فإدراجُ قيمةٍ في مكوّنِ خادمٍ يضعها في الـ HTML ولا يضعها في
-# `.next/static` بحال.
+# ويفحص التسرُّب على الـ HTML المُسلَّم أولاً، لأن Next يُدرج حمولةَ مكوّنات الخادم
+# فيه (`self.__next_f`): فقيمةٌ في مكوّنِ خادمٍ تصل المتصفح ولا تظهر في
+# `.next/static` بحال. وحمولةُ الـ `.rsc` المُسبَقة تُفحص كذلك، وهي تخصّ الصفحات
+# الساكنة وحدها — الديناميكيةُ لا تُنتج ملفَّ `.rsc`، وتغطيتُها من المُسلَّم.
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -19,49 +20,58 @@ fail() {
   exit 1
 }
 
-[ -d ".next" ] || fail "لا ناتجَ بناء — شغّل: npm run build"
-[ -d ".next/static" ] || fail "لا حزمةَ متصفح لفحصها في .next/static"
+# المساراتُ المُراد فهرستُها. والجمعُ مقصود: البندُ في التذكرة جمعٌ، ولكلٍّ من
+# المشتري والمستأجر عنوانُه.
+ROUTES=("/" "/?purpose=rent" "/saved")
 
 # قيمةُ عنوان الـ Gateway تُقرأ من الصدفة، وإلا من ملفات البيئة التي يقرؤها Next
 # وقتَ البناء — فتشغيلُ المطوّر المكتوب في README يضعها في .env.local لا في
 # الصدفة، والفحصُ الذي يتخطّى حينها هو فحصٌ لا يحرس شيئاً.
-read_env_value() {
-  local key="$1" file
-  for file in .env.local .env.production.local .env.production .env; do
-    [ -f "$file" ] || continue
-    local line
-    line="$(grep -m1 -E "^[[:space:]]*${key}=" "$file" || true)"
-    if [ -n "$line" ]; then
-      printf '%s' "${line#*=}" | sed -e 's/^["'"'"']//' -e 's/["'"'"']$//'
-      return 0
-    fi
-  done
-  return 1
-}
-
+#
+# والقراءةُ بمحلِّلٍ مُختبَر لا بـ grep: تعليقٌ في آخر السطر يُفسد الإبرةَ فيمرّ
+# الفحصُ على تسرُّبٍ قائم.
 GATEWAY_VALUE="${GATEWAY_BASE_URL:-}"
 if [ -z "$GATEWAY_VALUE" ]; then
-  GATEWAY_VALUE="$(read_env_value GATEWAY_BASE_URL || true)"
+  GATEWAY_VALUE="$(node scripts/read-env.mjs --value GATEWAY_BASE_URL)"
 fi
 if [ -z "$GATEWAY_VALUE" ]; then
   fail "GATEWAY_BASE_URL غير مضبوط لا في الصدفة ولا في ملفات البيئة — ولا يصحّ أن يتخطّى فحصُ التسرُّب"
 fi
 
-PORT="$(python3 -c 'import socket; s=socket.socket(); s.bind(("127.0.0.1",0)); print(s.getsockname()[1]); s.close()')"
-SERVED="$(mktemp -t served-XXXXXX.html)"
+# ولا يُسمّى عنوانُ الـ Gateway بالبادئة العامة بحال: ما يحملها يُستبدَل حرفيّاً في
+# حزمة المتصفح. والفحصُ على **وجود المفتاح** لا على قيمته — فقيمةُ متغيّرٍ عامٍّ في
+# الحزمة سلوكُه المقصود لا تسرُّب.
+PUBLIC_GATEWAY_KEYS="$(node scripts/read-env.mjs --keys-matching '^NEXT_PUBLIC_.*GATEWAY')"
+if [ -n "$PUBLIC_GATEWAY_KEYS" ]; then
+  echo "$PUBLIC_GATEWAY_KEYS" >&2
+  fail "عنوانُ الـ Gateway مُسمّىً بالبادئة العامة — ما يحملها يصل المتصفح"
+fi
+
+# البناءُ من داخل الفحص: فحصٌ يقرأ بناءً قديماً يُبارك ما لم يُبنَ.
+GATEWAY_BASE_URL="$GATEWAY_VALUE" npx --no-install next build >/tmp/next-build-check.log 2>&1 || {
+  tail -30 /tmp/next-build-check.log >&2
+  fail "البناء سقط"
+}
+
+[ -d ".next/static" ] || fail "لا حزمةَ متصفح لفحصها في .next/static"
+
+PORT="$(node -e 'const s=require("node:net").createServer();s.listen(0,"127.0.0.1",()=>{process.stdout.write(String(s.address().port));s.close()})')"
+WORK="$(mktemp -d -t served-XXXXXX)"
 SERVER_PID=""
 
 cleanup() {
   [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true
-  rm -f "$SERVED"
+  rm -rf "$WORK"
 }
 trap cleanup EXIT
 
 GATEWAY_BASE_URL="$GATEWAY_VALUE" npx --no-install next start -p "$PORT" >/tmp/next-start-check.log 2>&1 &
 SERVER_PID=$!
 
+ready=0
 for _ in $(seq 1 40); do
-  if curl -fsS -o "$SERVED" --max-time 5 "http://127.0.0.1:${PORT}/" 2>/dev/null; then
+  if curl -fsS -o /dev/null --max-time 5 "http://127.0.0.1:${PORT}/" 2>/dev/null; then
+    ready=1
     break
   fi
   if ! kill -0 "$SERVER_PID" 2>/dev/null; then
@@ -70,48 +80,62 @@ for _ in $(seq 1 40); do
   fi
   sleep 0.5
 done
+[ "$ready" -eq 1 ] || { cat /tmp/next-start-check.log >&2; fail "الخادم لم يردّ"; }
 
-[ -s "$SERVED" ] || { cat /tmp/next-start-check.log >&2; fail "الخادم لم يسلّم الصفحة"; }
-
-# ما سلّمه الخادم فعلاً: اللغةُ والاتجاه ونصُّ الصفحة، بلا تشغيل جافاسكربت.
-grep -q 'lang="ar"' "$SERVED" || fail 'المُسلَّم لا يحمل lang="ar"'
-grep -q 'dir="rtl"' "$SERVED" || fail 'المُسلَّم لا يحمل dir="rtl"'
-grep -q 'لا إعلانات معروضة بعد' "$SERVED" || fail "نصُّ الصفحة غير معروضٍ من الخادم"
-grep -q 'احفظ هذا البحث' "$SERVED" || fail "مخرجُ حالة «لا نتائج» غير معروضٍ من الخادم"
-grep -q 'مِلْك' "$SERVED" || fail "اسمُ المنصة غير معروضٍ من الخادم"
-
-# ولا اسمَ خدمةٍ داخلية في نسخةٍ تُفهرَس. والقائمةُ تقتصر على ما ليس مساراً عامّاً:
-# `listings` مسارُ صفحةِ الإعلان العام (تذكرة 04)، و`gateway` يحرسه فحصُ التسرُّب.
-for internal in catalog discovery verification moderation analytics; do
-  if grep -qi -- "$internal" "$SERVED"; then
-    fail "اسمُ خدمةٍ داخلية ظهر في الصفحة المُسلَّمة: $internal"
+leak_scan() {
+  local needle="$1" what="$2" where="$3"
+  if grep -qlF -- "$needle" "$where" 2>/dev/null; then
+    fail "$what ظهر في $4"
   fi
+}
+
+index=0
+for route in "${ROUTES[@]}"; do
+  index=$((index + 1))
+  served="${WORK}/served-${index}.html"
+
+  curl -fsS -o "$served" --max-time 15 "http://127.0.0.1:${PORT}${route}" \
+    || fail "الخادم لم يسلّم المسار: $route"
+  [ -s "$served" ] || fail "المُسلَّم فارغٌ للمسار: $route"
+
+  grep -q 'lang="ar"' "$served" || fail "المسار $route لا يحمل lang=\"ar\""
+  grep -q 'dir="rtl"' "$served" || fail "المسار $route لا يحمل dir=\"rtl\""
+  grep -q 'مِلْك' "$served" || fail "اسمُ المنصة غير معروضٍ من الخادم في: $route"
+
+  # نصُّ الصفحة نفسه في المُسلَّم، بلا تشغيل جافاسكربت.
+  case "$route" in
+    "/saved")
+      grep -q 'بحثي المحفوظ' "$served" || fail "نصُّ صفحة البحث المحفوظ غير معروضٍ من الخادم" ;;
+    *)
+      grep -q 'لا إعلانات معروضة بعد' "$served" || fail "نصُّ الصفحة غير معروضٍ من الخادم في: $route"
+      grep -q 'احفظ هذا البحث' "$served" || fail "مخرجُ حالة «لا نتائج» غير معروضٍ من الخادم في: $route" ;;
+  esac
+
+  # ولا اسمَ خدمةٍ داخلية في النسخة التي يقرؤها الإنسان. والفحصُ على **النصّ
+  # المرئي** لا على الـ HTML الخام: اسمُ صِنفٍ في CSS أو `data-testid` لا يكشف
+  # شيئاً لأحد. و`listings` مسارٌ عامٌّ لصفحة الإعلان، فليست في القائمة.
+  visible="$(node scripts/visible-text.mjs "$served")"
+  for internal in catalog discovery verification moderation analytics; do
+    if printf '%s' "$visible" | grep -qiwE -- "$internal"; then
+      fail "اسمُ خدمةٍ داخلية ظهر في نصّ الصفحة المرئي ($route): $internal"
+    fi
+  done
+
+  leak_scan "$GATEWAY_VALUE" "عنوانُ الـ Gateway" "$served" "الـ HTML المُسلَّم ($route)"
+  leak_scan "GATEWAY_BASE_URL" "اسمُ متغيّر عنوان الـ Gateway" "$served" "الـ HTML المُسلَّم ($route)"
 done
 
-# التسرُّب: على كل ما يصل المتصفح.
-leak_scan() {
-  local needle="$1" what="$2"
-  if grep -qlF -- "$needle" "$SERVED" 2>/dev/null; then
-    fail "$what ظهر في الـ HTML المُسلَّم"
-  fi
+# حمولةُ الـ RSC المُسبَقة وحزمةُ المتصفح: تخصّان الصفحات الساكنة والأصولَ المشتركة.
+for needle_pair in "$GATEWAY_VALUE|عنوانُ الـ Gateway" "GATEWAY_BASE_URL|اسمُ متغيّر عنوان الـ Gateway"; do
+  needle="${needle_pair%%|*}"
+  what="${needle_pair##*|}"
   if find .next/server/app -name '*.rsc' -print0 2>/dev/null \
      | xargs -0 -r grep -qlF -- "$needle" 2>/dev/null; then
-    fail "$what ظهر في حمولة الـ RSC"
+    fail "$what ظهر في حمولة الـ RSC المُسبَقة"
   fi
   if grep -rqlF -- "$needle" .next/static 2>/dev/null; then
     fail "$what ظهر في حزمة المتصفح"
   fi
-}
+done
 
-leak_scan "$GATEWAY_VALUE" "عنوانُ الـ Gateway"
-leak_scan "GATEWAY_BASE_URL" "اسمُ متغيّر عنوان الـ Gateway"
-
-# وقيمةُ أي متغيّرٍ بالبادئة العامة تُستبدَل حرفيّاً في الحزمة، فاسمُه لا يظهر وقيمتُه تظهر.
-while IFS= read -r key; do
-  [ -n "$key" ] || continue
-  value="$(read_env_value "$key" || true)"
-  [ -n "$value" ] || continue
-  leak_scan "$value" "قيمةُ $key"
-done < <(grep -hoE '^[[:space:]]*NEXT_PUBLIC_[A-Z0-9_]+' .env.local .env.production.local .env.production .env 2>/dev/null | tr -d ' ' || true)
-
-echo "المُسلَّم من الخادم: عربيٌّ من اليمين لليسار، نصُّه فيه، ولا عنوانَ Gateway في HTML ولا RSC ولا حزمة المتصفح."
+echo "المُسلَّم من ${#ROUTES[@]} مسارات: عربيٌّ من اليمين لليسار، نصُّه فيه، ولا اسمَ خدمةٍ داخلية، ولا عنوانَ Gateway في HTML ولا RSC ولا حزمة المتصفح."

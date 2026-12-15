@@ -2,6 +2,7 @@ import { ResultsToolbar } from "@/components/ResultsToolbar";
 import { SearchFacets } from "@/components/SearchFacets";
 import { ShellBar } from "@/components/ShellBar";
 import { TabBar } from "@/components/TabBar";
+import type { Metadata } from "next";
 import type { Purpose } from "@/lib/display";
 
 // هيكلُ سطح الباحث (تذكرة 03). وصفوفُ الإعلانات وصفحةُ الإعلان في تذكرة 04،
@@ -12,6 +13,19 @@ import type { Purpose } from "@/lib/display";
 
 function readPurpose(value: string | string[] | undefined): Purpose {
   return value === "rent" ? "rent" : "sale";
+}
+
+// الغرضان عنوانان اثنان لا أكثر: أيُّ قيمةٍ أخرى في `?purpose=` تُعرض كصفحة
+// البيع، فيلزم رابطٌ قانونيٌّ كي لا تصير نسخاً مفهرسةً لنفس الصفحة.
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}): Promise<Metadata> {
+  const purpose = readPurpose((await searchParams).purpose);
+  return {
+    alternates: { canonical: purpose === "rent" ? "/?purpose=rent" : "/" },
+  };
 }
 
 export default async function BrowsePage({
