@@ -50,4 +50,12 @@ describe("attributeOrMissing", () => {
     expect(attributeOrMissing(120.5)).toBe("120.5");
     expect(attributeOrMissing(0.5)).toBe("0.5");
   });
+
+  it("يُبقي مجموعاتِ الآلاف فلا تُقرأ المساحةُ بخلاف السعر على نفس البطاقة", () => {
+    expect(attributeOrMissing(1200)).toBe("1,200");
+  });
+
+  it("لا يُخرج صيغةً أُسّية لرقمٍ كبير", () => {
+    expect(attributeOrMissing(1e21)).not.toContain("e");
+  });
 });

@@ -26,10 +26,16 @@ if [ -n "$offenders" ]; then
   report "نداءٌ شبكيٌّ مكتوبٌ بيد خارج src/lib/api/"
 fi
 
-# عنوانٌ مطلقٌ مكتوبٌ في الكود. والروابطُ الداخلية نسبية، فأيُّ http(s) هنا خطأ.
+# عنوانٌ مطلقٌ مكتوبٌ في الكود. والروابطُ الداخلية نسبية، فأيُّ http(s) هنا خطأ —
+# إلا فضاءَ أسماء SVG وXLink، فهما مُعرِّفان لا عنوانان يُنادى عليهما، وواجهةٌ
+# موبايل أولاً تحمل أيقوناتٍ مضمَّنة. وحدُّ العميل مستثنىً كما استُثني من fetch:
+# `schema.d.ts` مولَّدٌ لا يُحرَّر، فوصفٌ في العقد يحمل عنواناً لا يصحّ أن يُقفل
+# بوّابةً لا سبيلَ إلى إرضائها.
 hardcoded="$(grep -rnE 'https?://' src \
   --include='*.ts' --include='*.tsx' \
-  | grep -vE '\.test\.(ts|tsx):' || true)"
+  | grep -v '^src/lib/api/' \
+  | grep -vE '\.test\.(ts|tsx):' \
+  | grep -vE 'xmlns(:xlink)?=|xlink:href=' || true)"
 
 if [ -n "$hardcoded" ]; then
   echo "$hardcoded" >&2

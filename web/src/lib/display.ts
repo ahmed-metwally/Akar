@@ -27,9 +27,12 @@ export function attributeOrMissing(
   value: string | number | null | undefined,
 ): string {
   if (value === null || value === undefined) return MISSING_ATTRIBUTE;
-  // والرقمُ هنا خاصيةٌ لا سعر: غرفٌ وحمّاماتٌ وطابقٌ ومساحة. وتمريرُه على
-  // `formatPrice` يُدوّر المساحة (120.5 م² تصير 121)، فيُكتب كما هو.
-  if (typeof value === "number") return String(value);
+  // والرقمُ هنا خاصيةٌ لا سعر: غرفٌ وحمّاماتٌ وطابقٌ ومساحة. فلا يُدوَّر كما
+  // يُدوَّر السعر (120.5 م² ليست 121)، ولا يُترك بلا مجموعاتِ آلاف فتُقرأ مساحةٌ
+  // من أربعة أرقام بخلاف السعر على نفس البطاقة.
+  if (typeof value === "number") {
+    return new Intl.NumberFormat("ar-EG-u-nu-latn").format(value);
+  }
   const trimmed = value.trim();
   return trimmed === "" ? MISSING_ATTRIBUTE : trimmed;
 }
