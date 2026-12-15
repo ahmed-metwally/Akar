@@ -165,19 +165,72 @@ ListingLinkedToProperty    { event_id, schema_version, listing_id, property_id,
                              seller_type_at_event, markaz_at_event, linked_at }
 PaymentSettled             { event_id, schema_version, listing_id, amount, gateway_ref, at }
 ListingPublished           { event_id, schema_version, listing_id, property_id, building_id,
-                             seller_type_at_event, markaz_at_event, purpose, price, at }
+                             lister_id, seller_type_at_event, markaz_at_event, purpose, price,
+                             market_period_id, on_market_since, at }
 PriceRecorded              { event_id, schema_version, property_id, listing_id,
                              seller_type_at_event, amount, at }
-ListingArchived            { event_id, schema_version, listing_id, property_id, reason, at }
+ListingArchived            { event_id, schema_version, listing_id, property_id, reason,
+                             market_period_closed_at, at }
+ListingVisibilityChanged   { event_id, schema_version, listing_id, property_id, visible,
+                             cause, listing_seq, at }
 HeartbeatIgnored           { event_id, schema_version, listing_id, at }
+
+من catalog:
+PropertyRegistered         { event_id, schema_version, property_id, building_id, markaz,
+                             property_type, rooms, bathrooms, finishing, floor,
+                             approx_center, at }
+PropertyAttributesAmended  { event_id, schema_version, property_id, attribute,
+                             old_value, new_value, actor_id, at }
+
+من messaging — الرضا بالتواصل:
+NumberRequestAccepted      { event_id, schema_version, conversation_id, listing_id,
+                             property_id, lister_id, seeker_id, at }
+NumberSharingToggled       { event_id, schema_version, listing_id, lister_id, enabled, at }
+BrokerReported             { event_id, schema_version, conversation_id, listing_id,
+                             reported_lister_id, reporter_seeker_id, at }   ← إلى moderation
 
 أحداث تفاعل الباحث (ADR 0017 §8):
 ListingViewed              { event_id, schema_version, listing_id, property_id,
                              seller_type_at_event, markaz_at_event, at }
 ListingSaved               { ... نفس الحِمل }
 ListingDismissed           { ... نفس الحِمل }   ← أقوى إشارة سلبية
-ContactInitiated           { ... نفس الحِمل }
+ContactInitiated           { ... نفس الحِمل }   ← ناشرُه messaging
 ```
+
+**ما أُضيف إلى العقود ولماذا** — كشفته مراجعةُ سبكات `12` و`13` و`14`: كلٌّ منها افترض بياناتٍ
+تعبر الحدّ بلا حدثٍ يحملها. ولم يُنفَّذ أيُّ عقدٍ منها في الكود بعد، فتُعدَّل هنا لا بإصدارٍ ثانٍ.
+**[مشتق]** ما لم يُذكر غيره:
+
+- **`ListingVisibilityChanged`** — كان الإعلانُ المتخفّي **يخرج من `discovery` ولا يعود**: لا حدثَ
+  للرجوع. و`cause` من أربع: `heartbeat_ignored` · `restored` (الزرّ أو ردُّ «لسه معروض») ·
+  `suspended` · `reinstated` (الإدارة، §ت-4). **ولا يُعاد استعمال `ListingPublished` للرجوع**: ذلك
+  يفتح فترة سوقٍ ويُطلق تنبيهاتِ البحث المحفوظ. و**`listing_seq`** عدّادُ انتقالاتِ الإعلان في
+  `listings`، فالمستهلك يطبّق الحدثَ إن كان أكبرَ ممّا عنده ويُهمله إن كان أصغر — وصولُ حدثين بغير
+  ترتيبهما حالٌ واردة. **و`archived` نهائيةٌ عند كل مستهلك لا يتجاوزها حدثُ ظهور.**
+  و`HeartbeatIgnored` يبقى كما هو: **إشارةٌ لـ`analytics`**، لا محرّكٌ لنموذج القراءة.
+- **`lister_id` في `ListingPublished`** — `messaging` تحتاجه لعزل المحادثة على طرفيها (RLS).
+- **`market_period_id` و`on_market_since` و`market_period_closed_at`** — **`listings` مصدرُ فترة
+  السوق الوحيد** (§5: جزءٌ من المعاملة الثلاثية). فـ`discovery` يعرض «معروض من» ممّا وصله،
+  و`analytics` يقرأ الإغلاق من الحدث **ولا يُعيد حسابه بقيمة فجوةٍ نسخها** — مصدران للحقيقة يفترقان
+  عند أول تغييرٍ في الفجوة. `market_period_closed_at` فارغٌ إن بقي على العقار إعلانٌ آخر يُبقيها.
+- **`PropertyRegistered`** — الخصائصُ والموقع ملكُ `catalog`، و`listings` لا تقرأ مخططه (MELK-0022).
+  فـ`discovery` يجمع صفَّه من حدثين بـ`property_id`، **ولا يظهر الصفّ قبل وصول الاثنين**. و**
+  `approx_center` نقطةٌ مُزاحة تُحسب مرةً واحدة في `catalog` وتُخزَّن** — لا نقطةُ المبنى: دائرةٌ
+  مركزُها المبنى تكشفه أيّاً كان نصف قطرها (MELK-0011). **والإحداثيةُ الدقيقة لا تغادر `catalog`
+  في أي حدث.** ونصفُ القطر لا يُحمل: قيمةٌ مضبوطة في `catalog` (MELK-0023) تصل `discovery` نسخةً
+  مضبوطة، فإعادةُ معايرتها لا تحتاج إعادةَ بثّ.
+- **`PropertyAttributesAmended`** — كان مُسمّى في §ت-6 بلا حِمل. ويستهلكه `discovery` أيضاً، وإلا بقي
+  التشطيبُ القديم في البحث بعد تعديله. وكذلك `PriceRecorded`.
+- **`NumberRequestAccepted` و`NumberSharingToggled`** — **كلُّ مالكِ معلومةٍ حسّاسة يُنفِذ الرضا
+  بنفسه**: `identity` تملك الرقم و`catalog` يملك الدبوس، فكلٌّ يحتفظ بإسقاطٍ للموافقات ويرفض بغيرها —
+  لا يثق بالـ Gateway ولا بنداءٍ من `messaging`. **القبولُ يمنح الرقمَ والدبوسَ معاً** لذلك الباحث
+  (MELK-0011)، **والمفتاحُ يمنح الرقمَ وحده** لكل باحث (§ت-13). **والمفتاحُ يُنقل إلى `messaging`**
+  من الإعلان: هو موافقةٌ لا صفةٌ للإعلان، ومكانُه مع بقية الموافقات.
+  **[مفتوح]**: سحبُ الموافقة بعد منحها — لا حدثَ له حتى يُقرَّر هل يُسحب أصلاً (سبك `14`).
+- **`ContactInitiated` ناشرُه `messaging`**: عند أول رسالةٍ في المحادثة، أو قبولِ طلب الرقم، أو
+  **كشفِ الرقم بالمفتاح** — وإلا تواصلَ الباحثُ بلا أثر فلا يُرسل سؤالُ ما بعد التواصل ولا يُمكن
+  بلاغ. **[مفتوح]**: كشفُ الرقم بالمفتاح يقع في `identity` حيث الرقم، فإمّا أن تمرّ نقطةُ الكشف
+  بـ`messaging` أولاً فتسجّله، وإمّا أن تنشر `identity` حدثاً تستهلكه `messaging`.
 
 **ثلاث قواعد لا تُخالف:**
 
