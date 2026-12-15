@@ -1,3 +1,5 @@
+import { HeartIcon, HomeIcon, UserIcon } from "./icons";
+
 const NAV = [
   { href: "/", label: "الرئيسية" },
   { href: "/listings", label: "الإعلانات" },
@@ -8,10 +10,15 @@ export function TopBar({ current }: { current: string }) {
   return (
     <header className="topnav">
       <div className="topnav__inner">
-        <a className="topnav__brand" href="/">
-          مِلْك
+        <a className="brandmark" href="/">
+          <span className="brandmark__icon">
+            <HomeIcon size={30} />
+          </span>
+          <span className="brandmark__text">
+            <span className="brandmark__name">مِلْك</span>
+            <span className="brandmark__tag">العقار من صاحبه إلى صاحبه</span>
+          </span>
         </a>
-        <span className="topnav__tagline">العقار من صاحبه إلى صاحبه</span>
 
         <nav className="topnav__links" aria-label="التنقّل الرئيسي">
           {NAV.map((item) => (
@@ -30,10 +37,17 @@ export function TopBar({ current }: { current: string }) {
           ))}
         </nav>
 
-        <span className="topnav__spacer" />
-        <a className="btn btn--sm" href="/account">
-          انشر عقارك
-        </a>
+        <div className="topnav__aside">
+          <a className="topnav__fav" href="/saved">
+            <HeartIcon />
+            المفضّلة
+          </a>
+          <span className="topnav__rule" aria-hidden="true" />
+          <a className="btn btn--sm" href="/account">
+            <UserIcon />
+            دخول / تسجيل
+          </a>
+        </div>
       </div>
     </header>
   );

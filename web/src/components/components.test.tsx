@@ -10,15 +10,13 @@ afterEach(cleanup);
 
 const listing: ListingCardView = {
   id: "4821",
-  title: "شقة ١٢٠ م² — حي الجامعة",
+  title: "شقة في حي الجامعة",
   markaz: "الزقازيق",
+  purpose: "sale",
   price: 1450000,
   rooms: 3,
-  bathrooms: 2,
-  finishing: "نصف تشطيب",
-  floor: "الرابع",
+  areaSqm: 120,
   verifiedOwner: true,
-  onMarketLabel: "معروض منذ ١٢ يوماً",
 };
 
 describe("TopBar", () => {
@@ -91,20 +89,25 @@ describe("Sidebar", () => {
 });
 
 describe("ListingCard", () => {
-  it("يعرض السعرَ والخصائصَ الإلزامية الأربع", () => {
+  it("يعرض السعرَ والمركزَ والخصائص", () => {
     render(<ListingCard listing={listing} />);
     const text = document.body.textContent ?? "";
     expect(text).toContain("1,450,000");
+    expect(text).toContain("الزقازيق");
     expect(text).toContain("3 غرف");
-    expect(text).toContain("2 حمام");
-    expect(text).toContain("نصف تشطيب");
-    expect(text).toContain("الرابع");
+    expect(text).toContain("120 م²");
+    expect(text).toContain("للبيع");
+  });
+
+  it("يميّز الإيجارَ بالدورية في السعر", () => {
+    render(<ListingCard listing={{ ...listing, purpose: "rent", price: 45000 }} />);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("للإيجار");
+    expect(text).toContain("جنيه / شهر");
   });
 
   it("يكتب «غير متوفر» للخاصية الغائبة ولا يُخفيها", () => {
-    render(
-      <ListingCard listing={{ ...listing, finishing: null, floor: null }} />,
-    );
+    render(<ListingCard listing={{ ...listing, rooms: null, areaSqm: null }} />);
     expect((document.body.textContent ?? "").match(/غير متوفر/g)?.length).toBe(2);
   });
 
@@ -135,7 +138,7 @@ describe("ListingGrid", () => {
   it("يعرض بطاقةً لكل إعلان", () => {
     render(
       <ListingGrid
-        listings={[listing, { ...listing, id: "4822", title: "شقة ٨٥ م²" }]}
+        listings={[listing, { ...listing, id: "4822", title: "شقة أخرى" }]}
       />,
     );
     expect(screen.getAllByRole("article").length).toBe(2);

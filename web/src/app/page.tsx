@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
+import { CtaBand } from "@/components/CtaBand";
+import { Hero } from "@/components/Hero";
 import { ListingGrid } from "@/components/ListingGrid";
-import { MarkazTiles } from "@/components/MarkazTiles";
-import { SearchBand } from "@/components/SearchBand";
 import { TopBar } from "@/components/TopBar";
+import { TrustStrip } from "@/components/TrustStrip";
 import { readPurpose } from "@/lib/display";
 import { SHARQIA_MARKAZ } from "@/lib/markaz";
 
@@ -25,32 +26,26 @@ export default async function HomePage({
   return (
     <>
       <TopBar current="/" />
-      <SearchBand purpose={purpose} markazOptions={SHARQIA_MARKAZ} />
+      <Hero purpose={purpose} markazOptions={SHARQIA_MARKAZ} />
+      <TrustStrip />
 
       <main className="wrap">
         <section className="section">
           <div className="section__head">
-            <h2 className="section__title">تصفَّح بالمركز</h2>
-            <a className="section__more" href="/listings">
-              كل الإعلانات ‹
+            <h2 className="section__title">أبرزُ العقارات</h2>
+            <a className="btn btn--outline btn--sm" href="/listings">
+              مشاهدةُ المزيد
             </a>
           </div>
-          <MarkazTiles markazOptions={SHARQIA_MARKAZ} purpose={purpose} />
-        </section>
-
-        <section className="section">
-          <div className="section__head">
-            <h2 className="section__title">أحدث الإعلانات</h2>
-            <span className="section__hint">
-              مرتَّبة بالأحدث نشراً — لا ترتيبَ مدفوع ولا ترتيبَ بالاكتمال
-            </span>
-          </div>
           <ListingGrid listings={[]} />
+          <p className="section__hint" style={{ marginTop: 12 }}>
+            مرتَّبة بالأحدث نشراً — لا ترتيبَ مدفوع ولا ترتيبَ بالاكتمال.
+          </p>
         </section>
 
         <section className="section">
           <div className="section__head">
-            <h2 className="section__title">لماذا مِلْك</h2>
+            <h2 className="section__title">كيف تعمل المنصة</h2>
           </div>
           <div className="grid grid--3">
             <article className="card card--step">
@@ -79,6 +74,8 @@ export default async function HomePage({
             </article>
           </div>
         </section>
+
+        <CtaBand />
       </main>
 
       <footer className="footer footer--wide">
