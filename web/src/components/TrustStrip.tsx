@@ -3,7 +3,7 @@ import { BoltIcon, ScaleIcon, ShieldIcon, SupportIcon } from "./icons";
 const ITEMS = [
   { Icon: ShieldIcon, label: "توثيقُ الملكية\nوضمانُ الحقوق" },
   { Icon: ScaleIcon, label: "معلوماتٌ موثوقة\nوقراراتٌ أفضل" },
-  { Icon: SupportIcon, label: "تواصلٌ داخل المنصة\nبلا أرقامٍ معروضة" },
+  { Icon: SupportIcon, label: "دعمٌ ومساعدة\nعلى مدار الساعة" },
   { Icon: BoltIcon, label: "تجربةُ بحثٍ\nسهلةٌ وسريعة" },
 ] as const;
 

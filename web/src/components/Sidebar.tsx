@@ -21,7 +21,7 @@ export function Sidebar({
     { href: "/listings", label: "تصفُّح الإعلانات", ready: true },
     { href: "/saved", label: "بحثي المحفوظ", ready: true },
     { href: "/messages", label: "رسائلي", ready: false },
-    { href: "/account", label: "حسابي", ready: false },
+    { href: "/account", label: "حسابي", ready: true },
   ];
 
   return (
