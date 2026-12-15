@@ -54,6 +54,7 @@ def base_settings(
     service: str,
     installed_apps: list[str] | None = None,
     gis: bool = False,
+    stateless: bool = False,
 ) -> dict:
     """Return the settings every service shares, keyed by setting name.
 
@@ -67,6 +68,9 @@ def base_settings(
         "USE_TZ": True,
         # Written into app.service on every connection; policies read it.
         "APP_SERVICE_NAME": service,
+        # Whether this surface owns a schema. Readiness is answered differently
+        # for one that does not — see _shared.health.
+        "APP_OWNS_SCHEMA": not stateless,
         # No django.contrib.admin, ever. See point 2 above.
         "INSTALLED_APPS": [
             "django.contrib.contenttypes",
@@ -85,9 +89,15 @@ def base_settings(
             # An anonymous request is set to an explicit empty value rather than
             # left unset, so a pooled connection cannot leak the previous
             # request's identity (ADR-0005 decision 4).
-            "_shared.db_identity.DbIdentityMiddleware",
+            # A stateless surface has no connection to set it on, and installing
+            # it there would open a transaction against a database that is not
+            # configured.
+            *([] if stateless else ["_shared.db_identity.DbIdentityMiddleware"]),
         ],
-        "DATABASES": database_config(service, gis=gis),
+        # A stateless surface owns no schema and no connection role. The Gateway
+        # is the case MELK-0014 creates: it holds the security boundary and the
+        # contract, and every byte of state belongs to a service behind it.
+        "DATABASES": {} if stateless else database_config(service, gis=gis),
         "DEFAULT_AUTO_FIELD": "django.db.models.BigAutoField",
         "REST_FRAMEWORK": {
             # JSON only: the browsable API renders templates and invites session

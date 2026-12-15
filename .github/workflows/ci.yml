@@ -1,0 +1,73 @@
+# البوّابة كما تُشغَّل محليّاً، لا نسخةٌ مخفَّفة منها: قاعدةٌ حقيقية بنفس صورة
+# PostGIS، والهجرات تُطبَّق، والطقم كلُّه يجري، وعقدُ الواجهة يُقارَن بالمودع.
+#
+# ولا تُفصل خطوةُ العقد عن البقية: فرقٌ غير مودع يُفشل الوظيفة كما يُفشلها اختبارٌ
+# ساقط، لأن عميلاً مولَّداً من عقدٍ قديم يكسر شاشةً في يد مستخدم ولا يقول شيئاً قبلها.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+jobs:
+  gate:
+    name: الهجرات والطقم وعقد الواجهة
+    runs-on: ubuntu-latest
+
+    services:
+      db:
+        # نفس صورة docker-compose.yml: PostGIS شرطٌ لا إضافة، والمركز بعدٌ على
+        # العقار (MELK-0013: نطاق السوق)، فقاعدةٌ بلا PostGIS تُسقط الهجرات لا الاختبارات.
+        image: postgis/postgis:16-3.4
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-owner-password
+          POSTGRES_DB: akar
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d akar"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: services/requirements.txt
+
+      - name: عميل psql
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
+
+      - name: التبعيات
+        run: python -m pip install --upgrade pip && python -m pip install -r services/requirements.txt
+
+      - name: بيئةُ التشغيل
+        # أسرارٌ للتشغيل في عنقودٍ يُرمى بعد الوظيفة. ولا سرَّ حقيقيٌّ هنا بحال:
+        # ما يُكتب في ملف workflow مقروءٌ لكل من يقرأ المستودع.
+        run: |
+          cat > .env <<'ENV'
+          DB_HOST=localhost
+          DB_PORT=5433
+          DB_NAME=akar
+          POSTGRES_PASSWORD=ci-owner-password
+          APP_DB_USER=akar_app
+          APP_DB_PASSWORD=ci-app-password
+          SERVICE_DB_PASSWORD=ci-service-password
+          DJANGO_SECRET_KEY=ci-only-not-a-secret
+          DJANGO_ALLOWED_HOSTS=testserver,localhost
+          SESSION_TOKEN_KEY=ci-only-not-a-secret
+          IDENTITY_BASE_URL=http://127.0.0.1:59999
+          IDENTITY_TIMEOUT_SECONDS=2.0
+          ENV
+
+      - name: الهجرات، ثم التحقّق أن الحدّ نافذ
+        run: ./db/apply.sh
+
+      - name: الطقم، ومعه فحصُ العقد
+        run: ./services/run-tests.sh

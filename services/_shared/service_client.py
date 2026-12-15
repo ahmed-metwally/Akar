@@ -1,0 +1,137 @@
+"""The one module every call out of a service goes through.
+
+Why a module and not a bare `urlopen` at each call site: a neighbour can fail
+in ways that have nothing to do with the caller's intent — it can hang, refuse,
+answer 500, or answer 200 with a body that is not what the contract promised.
+Left to each call site, each of those becomes whatever exception the transport
+happened to raise, and the caller turns it into a generic 500. Routed through
+here, every one of them arrives as a DownstreamError that names the service and
+the reason, and the caller decides what the client sees.
+
+The transport is the standard library on purpose: a timeout, a status code and
+a JSON body are all this needs, and every added dependency is one more thing to
+vet and to keep current.
+"""
+import json
+import time
+import urllib.error
+import urllib.request
+
+
+# A status answer is a few dozen bytes. A megabyte is already absurd, and an
+# unbounded read lets a neighbour decide how much memory this process uses.
+MAX_BODY_BYTES = 1 << 20
+
+# Reading in chunks is what makes the deadline below checkable at all: one
+# read() of the whole body would block inside the socket layer with nothing to
+# interrupt it.
+CHUNK_BYTES = 8192
+
+
+class DownstreamError(Exception):
+    """A call out of this service did not produce a usable answer."""
+
+    def __init__(
+        self, service: str, reason: str, detail: str = "", status: int | None = None
+    ):
+        self.service = service
+        self.reason = reason
+        self.detail = detail
+        self.status = status
+        super().__init__(f"{service}: {reason}" + (f" — {detail}" if detail else ""))
+
+
+class DownstreamUnavailable(DownstreamError):
+    """The neighbour did not answer, or could not serve the request."""
+
+
+class DownstreamMalformed(DownstreamError):
+    """The neighbour answered, but not with what the contract promised."""
+
+
+class ServiceClient:
+    """Calls one neighbouring service. One instance per dependency."""
+
+    def __init__(self, service: str, base_url: str, timeout: float):
+        self.service = service
+        # No rstrip("/"): urllib normalises "host//path" to "/path" before it
+        # reaches the wire, so a trailing slash here is already harmless. Test
+        # 7 in test_service_client.py pins that.
+        self.base_url = base_url
+        self.timeout = timeout
+
+    def _read_within(self, response, deadline: float) -> bytes:
+        """Read the body under a wall-clock deadline and a size cap.
+
+        The timeout urllib takes applies to each socket operation, not to the
+        call: a neighbour that trickles one byte at a time stays inside it
+        indefinitely. Measured, a 0.5s timeout held a call 20.4s that way. Every
+        authenticated request at the Gateway pays this call, so an unbounded one
+        pins the worker pool until even liveness stops answering — the cascade
+        _shared/health.py exists to prevent.
+        """
+        chunks: list[bytes] = []
+        size = 0
+        # read1, not read: read(n) blocks until it has n bytes or the body
+        # ends, so against a trickling neighbour one call swallows the whole
+        # delay and the deadline below is never reached to be checked. read1
+        # returns with whatever has arrived.
+        read = getattr(response, "read1", None) or response.read
+        while True:
+            if time.monotonic() > deadline:
+                raise DownstreamUnavailable(
+                    self.service, "timeout", "the body was not delivered in time"
+                )
+            chunk = read(CHUNK_BYTES)
+            if not chunk:
+                return b"".join(chunks)
+            size += len(chunk)
+            if size > MAX_BODY_BYTES:
+                raise DownstreamMalformed(
+                    self.service, "too-large",
+                    f"the body passed {MAX_BODY_BYTES} bytes",
+                )
+            chunks.append(chunk)
+
+    def get_json(self, path: str) -> dict:
+        deadline = time.monotonic() + self.timeout
+        try:
+            request = urllib.request.Request(self.base_url + path, method="GET")
+            with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                body = self._read_within(response, deadline)
+        except urllib.error.HTTPError as exc:
+            # HTTPError *is* the response object, and `from exc` keeps it
+            # alive on __cause__, so closing it here is what frees the socket.
+            exc.close()
+            raise DownstreamUnavailable(
+                self.service, "status", exc.reason or "", status=exc.code
+            ) from exc
+        except TimeoutError as exc:
+            raise DownstreamUnavailable(self.service, "timeout", str(exc)) from exc
+        except ValueError as exc:
+            # urllib raises ValueError (not URLError) for a base URL with no
+            # scheme, and it raises it inside Request(), before any transport
+            # exists. Left uncaught it leaves this module as an error the
+            # caller does not handle, and reaches the client as a generic 500.
+            raise DownstreamUnavailable(
+                self.service, "unreachable", f"bad base URL: {exc}"
+            ) from exc
+        except urllib.error.URLError as exc:
+            if isinstance(exc.reason, TimeoutError):
+                raise DownstreamUnavailable(
+                    self.service, "timeout", str(exc.reason)
+                ) from exc
+            raise DownstreamUnavailable(
+                self.service, "unreachable", str(exc.reason)
+            ) from exc
+        try:
+            parsed = json.loads(body)
+        except ValueError as exc:
+            raise DownstreamMalformed(
+                self.service, "malformed", "body is not JSON"
+            ) from exc
+        if not isinstance(parsed, dict):
+            raise DownstreamMalformed(
+                self.service, "malformed", f"body is {type(parsed).__name__}, not an object"
+            )
+        return parsed

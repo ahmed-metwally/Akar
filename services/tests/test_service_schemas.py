@@ -867,6 +867,59 @@ finally:
     with owner.cursor() as c:
         c.execute("revoke update (payload) on public.event from akar_app")
 
+print("\n— مخططُ الامتداد: `usage` عليه شرطُ استعماله، والاستثناءُ ضيّقٌ بقصد —")
+# صورةُ `postgis/postgis:16-3.4` تُنشئ `postgis_topology` في سكربت تهيئتها، فيُنشأ
+# مخطط `topology` وتُمنح PUBLIC عليه `usage` — ولا هو عضوٌ في الامتداد ولا يحوي
+# كائناتِه وحدها، فلا يُمسكه استثناءُ `guarded`. ويُستثنى من فحص `usage` وحده.
+#
+# والاستثناءُ **لا يشمل مخطط خدمة** ولو صار موطنَ امتداد: سطرٌ واحد
+# (`alter extension pgcrypto set schema identity`) كان يُسكت الفرعَ عن مخططٍ
+# محروسٍ كاملاً، فيقول الفاحصُ «صفر مشاكل» وPUBLIC يملك `usage` عليه. فيُختبر
+# الطرفان: ما يُستثنى وما لا يُستثنى.
+#
+# والامتدادُ يُعاد كما كان، والإعدادُ داخل `try`: فشلٌ فيه كان يترك المخططَ خلفه،
+# ووجودُ `citext` قبلاً يجعل الإنشاءَ لا عملَ له فلا يدخل المخططُ `ext_schema`.
+citext_pre = q("select exists (select 1 from pg_extension"
+               " where extname = 'citext')")[0][0]
+try:
+    with owner.cursor() as c:
+        if citext_pre:
+            c.execute("drop extension citext cascade")
+        c.execute("create schema ext_probe")
+        c.execute("create extension citext schema ext_probe")
+        c.execute("grant usage on schema ext_probe to akar_listings")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("usage على مخطط امتدادٍ لا يُرصد: هو شرطُ استعماله",
+          not any("ext_probe" in p for p in probs), probs[:3])
+
+    # والجدولُ بـRLS مُفعَّل: بغيره يُرصد لغياب RLS (الفرع ج) فيمرّ التأكيدُ
+    # ومسارُ المنح ميت. والتأكيدُ على سطر المنح بعينه لا على ذكر الاسم.
+    with owner.cursor() as c:
+        c.execute("create table ext_probe.t_probe (id int)")
+        c.execute("alter table ext_probe.t_probe enable row level security")
+        c.execute("alter table ext_probe.t_probe force row level security")
+        c.execute("create policy p_probe on ext_probe.t_probe using (true)")
+        c.execute("grant select on ext_probe.t_probe to akar_listings")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("ومنحُ جدولٍ داخله يُرصد: الاستثناءُ على usage وحده",
+          any("t_probe" in p and "SELECT" in p.upper() for p in probs), probs[:3])
+
+    # والطرفُ الثاني: مخططُ خدمةٍ لا يصير مستثنىً بأن يُنقل إليه امتداد.
+    with owner.cursor() as c:
+        c.execute("drop table ext_probe.t_probe")
+        c.execute("grant usage on schema identity to akar_payments")
+        c.execute("alter extension citext set schema identity")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("ونقلُ امتدادٍ إلى مخطط خدمةٍ لا يُسكت الفحصَ عنه",
+          any("identity" in p and "usage" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("revoke usage on schema identity from akar_payments")
+        c.execute("drop extension if exists citext cascade")
+        c.execute("drop schema if exists ext_probe cascade")
+        if citext_pre:
+            c.execute("create extension citext")
+
 check("ويسكت بعد سحبهما", not q("select * from rls_enforcement_problems()"),
       q("select * from rls_enforcement_problems()"))
 
