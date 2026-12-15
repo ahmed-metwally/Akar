@@ -166,11 +166,11 @@ ListingLinkedToProperty    { event_id, schema_version, listing_id, property_id,
 PaymentSettled             { event_id, schema_version, listing_id, amount, gateway_ref, at }
 ListingPublished           { event_id, schema_version, listing_id, property_id, building_id,
                              lister_id, seller_type_at_event, markaz_at_event, purpose, price,
-                             market_period_id, on_market_since, at }
+                             market_period_id, on_market_since, listing_seq, at }
 PriceRecorded              { event_id, schema_version, property_id, listing_id,
                              seller_type_at_event, amount, at }
 ListingArchived            { event_id, schema_version, listing_id, property_id, reason,
-                             market_period_closed_at, at }
+                             market_period_closed_at, listing_seq, at }
 ListingVisibilityChanged   { event_id, schema_version, listing_id, property_id, visible,
                              cause, listing_seq, at }
 HeartbeatIgnored           { event_id, schema_version, listing_id, at }
@@ -206,7 +206,10 @@ ContactInitiated           { ... نفس الحِمل }   ← ناشرُه messag
   `suspended` · `reinstated` (الإدارة، §ت-4). **ولا يُعاد استعمال `ListingPublished` للرجوع**: ذلك
   يفتح فترة سوقٍ ويُطلق تنبيهاتِ البحث المحفوظ. و**`listing_seq`** عدّادُ انتقالاتِ الإعلان في
   `listings`، فالمستهلك يطبّق الحدثَ إن كان أكبرَ ممّا عنده ويُهمله إن كان أصغر — وصولُ حدثين بغير
-  ترتيبهما حالٌ واردة. **و`archived` نهائيةٌ عند كل مستهلك لا يتجاوزها حدثُ ظهور.**
+  ترتيبهما حالٌ واردة. **ولذلك يحمله `ListingPublished` و`ListingArchived` أيضاً**: العدّادُ يزيد
+  مع كل انتقال، فلو حمله حدثُ الظهور وحده لما استطاع المستهلك ترتيبَ إخفاءٍ سبق وصولُه النشرَ —
+  فيُنشئ صفّاً مخفيّاً بـ`listing_seq` الأكبر، ثم يُكمل `ListingPublished` حقولَه **ولا يُظهره**
+  لأن `listing_seq`ه أصغر. **و`archived` نهائيةٌ عند كل مستهلك لا يتجاوزها حدثُ ظهور.**
   و`HeartbeatIgnored` يبقى كما هو: **إشارةٌ لـ`analytics`**، لا محرّكٌ لنموذج القراءة.
 - **`lister_id` في `ListingPublished`** — `messaging` تحتاجه لعزل المحادثة على طرفيها (RLS).
 - **`market_period_id` و`on_market_since` و`market_period_closed_at`** — **`listings` مصدرُ فترة
