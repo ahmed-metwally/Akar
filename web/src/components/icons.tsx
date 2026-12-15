@@ -46,3 +46,7 @@ export const BoltIcon = ({ size = 30 }: P) => (
 export const ArrowIcon = ({ size = 16 }: P) => (
   <svg {...base(size)}><path d="M19 12H5" /><path d="M11 6l-6 6 6 6" /></svg>
 );
+
+export const CashIcon = ({ size = 19 }: P) => (
+  <svg {...base(size)}><rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" /></svg>
+);

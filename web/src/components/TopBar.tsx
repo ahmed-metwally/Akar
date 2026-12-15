@@ -2,8 +2,11 @@ import { HeartIcon, HomeIcon, UserIcon } from "./icons";
 
 const NAV = [
   { href: "/", label: "الرئيسية" },
-  { href: "/listings", label: "الإعلانات" },
-  { href: "/saved", label: "بحثي المحفوظ" },
+  { href: "/listings", label: "بحث متقدم" },
+  { href: "/about", label: "عن مِلْك" },
+  { href: "/services", label: "خدماتنا" },
+  { href: "/blog", label: "المدوّنة" },
+  { href: "/contact", label: "تواصل معنا" },
 ] as const;
 
 export function TopBar({ current }: { current: string }) {
@@ -16,7 +19,7 @@ export function TopBar({ current }: { current: string }) {
           </span>
           <span className="brandmark__text">
             <span className="brandmark__name">مِلْك</span>
-            <span className="brandmark__tag">العقار من صاحبه إلى صاحبه</span>
+            <span className="brandmark__tag">عقارك .. من صاحبه</span>
           </span>
         </a>
 

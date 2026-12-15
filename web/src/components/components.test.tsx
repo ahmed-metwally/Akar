@@ -23,8 +23,15 @@ describe("TopBar", () => {
   it("يسِم الصفحةَ الحالية لقارئ الشاشة", () => {
     render(<TopBar current="/listings" />);
     expect(screen.getByRole("link", { current: "page" }).textContent).toBe(
-      "الإعلانات",
+      "بحث متقدم",
     );
+  });
+
+  it("لا يربط إلى صفحةٍ غير قائمة", () => {
+    render(<TopBar current="/" />);
+    const nav = screen.getByRole("navigation", { name: "التنقّل الرئيسي" });
+    const hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
+    expect(hrefs).toEqual(["/", "/listings", "/about", "/services", "/blog", "/contact"]);
   });
 });
 
@@ -84,7 +91,7 @@ describe("Sidebar", () => {
   it("لا يربط إلى صفحةٍ غير قائمة", () => {
     render(<Sidebar current="/listings" purpose="sale" markazOptions={[]} />);
     expect(screen.getByText("رسائلي").getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByText("حسابي").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByRole("link", { name: "حسابي" }).getAttribute("href")).toBe("/account");
   });
 });
 
