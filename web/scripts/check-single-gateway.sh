@@ -18,7 +18,8 @@ report() {
 # نداءٌ شبكيٌّ خارج حدّ العميل.
 offenders="$(grep -rnE '\b(fetch|axios|XMLHttpRequest)\s*\(' src \
   --include='*.ts' --include='*.tsx' \
-  | grep -v '^src/lib/api/' \
+  | grep -v '^src/lib/api/client\.ts:' \
+  | grep -v '^src/lib/api/schema\.d\.ts:' \
   | grep -vE '\.test\.(ts|tsx):' || true)"
 
 if [ -n "$offenders" ]; then
@@ -26,16 +27,19 @@ if [ -n "$offenders" ]; then
   report "نداءٌ شبكيٌّ مكتوبٌ بيد خارج src/lib/api/"
 fi
 
-# عنوانٌ مطلقٌ مكتوبٌ في الكود. والروابطُ الداخلية نسبية، فأيُّ http(s) هنا خطأ —
-# إلا فضاءَ أسماء SVG وXLink، فهما مُعرِّفان لا عنوانان يُنادى عليهما، وواجهةٌ
-# موبايل أولاً تحمل أيقوناتٍ مضمَّنة. وحدُّ العميل مستثنىً كما استُثني من fetch:
-# `schema.d.ts` مولَّدٌ لا يُحرَّر، فوصفٌ في العقد يحمل عنواناً لا يصحّ أن يُقفل
-# بوّابةً لا سبيلَ إلى إرضائها.
+# عنوانٌ مطلقٌ مكتوبٌ في الكود. والروابطُ الداخلية نسبية، فأيُّ http(s) هنا خطأ.
+#
+# وفضاءُ أسماء SVG وXLink **يُنزَع من السطر** لا يُسقِط السطر: إسقاطُ السطر يُخفي
+# عنواناً حقيقياً يجاوره، وأيقونةٌ مضمَّنةٌ في سطرٍ واحد هي الشكلُ المعتاد في JSX.
+#
+# والمستثنى من حدّ العميل هو **الملفُّ المولَّد وحده** لا المجلد: `client.ts` مكتوبٌ
+# بيد وفيه يُضبَط `baseUrl`، فاستثناؤه يفتح الباب الذي وُضع هذا الفحص ليغلقه.
 hardcoded="$(grep -rnE 'https?://' src \
   --include='*.ts' --include='*.tsx' \
-  | grep -v '^src/lib/api/' \
+  | grep -v '^src/lib/api/schema\.d\.ts:' \
   | grep -vE '\.test\.(ts|tsx):' \
-  | grep -vE 'xmlns(:xlink)?=|xlink:href=' || true)"
+  | sed -E 's#(xmlns(:xlink)?|xlink:href)="https?://[^"]*"##g' \
+  | grep -E 'https?://' || true)"
 
 if [ -n "$hardcoded" ]; then
   echo "$hardcoded" >&2

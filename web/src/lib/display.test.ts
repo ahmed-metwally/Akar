@@ -58,4 +58,14 @@ describe("attributeOrMissing", () => {
   it("لا يُخرج صيغةً أُسّية لرقمٍ كبير", () => {
     expect(attributeOrMissing(1e21)).not.toContain("e");
   });
+
+  it("لا يفقد أرقاماً عشريةً بعد الثالث — افتراضُ ICU كان يُدوّرها بصمت", () => {
+    expect(attributeOrMissing(120.4567)).toBe("120.4567");
+    expect(attributeOrMissing(1234.56789)).toBe("1,234.56789");
+  });
+
+  it("يعرض الطابقَ السالب — البدروم طابقٌ لا غياب", () => {
+    expect(attributeOrMissing(-1)).toContain("1");
+    expect(attributeOrMissing(-1)).not.toBe(MISSING_ATTRIBUTE);
+  });
 });
