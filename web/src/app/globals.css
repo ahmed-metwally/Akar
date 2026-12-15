@@ -1,0 +1,238 @@
+/* رموزُ التصميم — نسق أودو (قرار مالك المنتج، 15 ديسمبر 2026).
+   أسطحٌ بيضاء مسطّحة، حدودٌ رفيعة، حوافُّ 4px، وبنفسجيٌّ للعلامة. */
+:root {
+  --brand: #714b67;
+  --brand-dark: #5c3d53;
+  --brand-tint: #9a6c8b;
+  --accent: #017e84;
+
+  --bg: #f7f7f7;
+  --surface: #ffffff;
+  --text: #212529;
+  --muted: #6c757d;
+  --faint: #adb5bd;
+  --border: #dee2e6;
+  --border-strong: #ced4da;
+  --chip: #f1f3f5;
+
+  --ok-bg: #d1e7dd;
+  --ok-border: #badbcc;
+  --ok-text: #0f5132;
+  --warn-text: #664d03;
+
+  --radius: 4px;
+  --radius-sm: 3px;
+
+  /* خطٌّ عربيٌّ من النظام: صفرُ بايت على اتصالٍ ضعيف، والشريحةُ الغالبة في
+     السوق أجهزةُ أندرويد المتوسطة. والخطُّ المستضاف ذاتياً متابعةٌ مسجَّلة. */
+  --font-ar: "Segoe UI", "Noto Sans Arabic", "Noto Naskh Arabic", "Geeza Pro",
+    "Arabic Typesetting", system-ui, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ar);
+  font-size: 14px;
+  line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+}
+
+a {
+  color: var(--brand);
+}
+
+a:hover {
+  color: var(--brand-dark);
+}
+
+/* موبايل أولاً: العمودُ يملأ الشاشة، ويتوسّط على سطح المكتب. */
+.app {
+  max-width: 720px;
+  margin: 0 auto;
+  min-height: 100dvh;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+}
+
+.shellbar {
+  background: var(--brand);
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  min-height: 48px;
+}
+
+.shellbar__brand {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.shellbar__crumb {
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.shellbar__avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand-tint);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+}
+
+.panel {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 10px 12px;
+}
+
+.panel__crumb {
+  font-size: 11px;
+  color: var(--muted);
+  margin: 0 0 8px;
+}
+
+.facets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.facet {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: none;
+  border-radius: var(--radius-sm);
+  padding: 4px 9px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 28px;
+}
+
+.facet--purpose {
+  background: var(--brand);
+  color: #fff;
+}
+
+.facet--markaz {
+  background: var(--accent);
+  color: #fff;
+}
+
+.facet--idle {
+  background: var(--surface);
+  color: var(--muted);
+  border: 1px solid var(--border-strong);
+  font-weight: 500;
+}
+
+.toolbar {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.toolbar__order {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.content {
+  flex: 1 1 auto;
+  padding: 12px;
+}
+
+.notice {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+
+.notice__title {
+  margin: 0 0 6px;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.notice__body {
+  margin: 0 0 12px;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--brand);
+  color: #fff;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+.btn:hover {
+  background: var(--brand-dark);
+  color: #fff;
+}
+
+.tabbar {
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  display: flex;
+}
+
+.tabbar__item {
+  flex: 1;
+  text-align: center;
+  padding: 11px 0;
+  font-size: 11px;
+  color: var(--muted);
+  text-decoration: none;
+  border-top: 2px solid transparent;
+  min-height: 44px;
+}
+
+.tabbar__item--current {
+  color: var(--brand);
+  font-weight: 600;
+  border-top-color: var(--brand);
+}

@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import {
+  MISSING_ATTRIBUTE,
+  attributeOrMissing,
+  formatPrice,
+  purposeLabel,
+} from "./display";
+
+describe("purposeLabel", () => {
+  it("يفرّق البيع عن الإيجار", () => {
+    expect(purposeLabel("sale")).toBe("للبيع");
+    expect(purposeLabel("rent")).toBe("للإيجار");
+  });
+});
+
+describe("formatPrice", () => {
+  it("يُخرج أرقاماً لاتينية بمجموعاتِ آلاف", () => {
+    expect(formatPrice(1450000)).toBe("1,450,000");
+  });
+
+  it("لا يُخرج أرقاماً هندية", () => {
+    expect(formatPrice(890000)).not.toMatch(/[٠-٩]/);
+  });
+
+  it("لا يُظهر كسوراً", () => {
+    expect(formatPrice(1450000.7)).toBe("1,450,001");
+  });
+});
+
+describe("attributeOrMissing", () => {
+  it("يكتب «غير متوفر» للخاصية الغائبة", () => {
+    expect(attributeOrMissing(null)).toBe(MISSING_ATTRIBUTE);
+    expect(attributeOrMissing(undefined)).toBe(MISSING_ATTRIBUTE);
+  });
+
+  it("يعدّ النصّ الفارغ غياباً لا قيمة", () => {
+    expect(attributeOrMissing("")).toBe(MISSING_ATTRIBUTE);
+    expect(attributeOrMissing("   ")).toBe(MISSING_ATTRIBUTE);
+  });
+
+  it("يمرّر القيمة الموجودة كما هي", () => {
+    expect(attributeOrMissing("نصف تشطيب")).toBe("نصف تشطيب");
+  });
+
+  it("لا يعدّ الصفر غياباً", () => {
+    expect(attributeOrMissing(0)).toBe("0");
+  });
+});
