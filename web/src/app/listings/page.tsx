@@ -3,6 +3,7 @@ import { AppShell } from "@/components/AppShell";
 import { ListingGrid } from "@/components/ListingGrid";
 import { ResultsToolbar } from "@/components/ResultsToolbar";
 import { readPurpose } from "@/lib/display";
+import { SHARQIA_MARKAZ } from "@/lib/markaz";
 
 export async function generateMetadata({
   searchParams,
@@ -29,7 +30,7 @@ export default async function ListingsPage({
     <AppShell
       current="/listings"
       purpose={purpose}
-      markazOptions={[]}
+      markazOptions={SHARQIA_MARKAZ}
       crumb="الإعلانات"
       toolbar={<ResultsToolbar count={null} orderLabel="الأحدث نشراً" />}
     >
