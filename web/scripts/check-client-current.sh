@@ -37,7 +37,7 @@ if [ ! -s "$FRESH" ]; then
   exit 1
 fi
 
-if ! diff -u "$DEPOSITED" "$FRESH"; then
+if ! diff -u --strip-trailing-cr "$DEPOSITED" "$FRESH"; then
   echo "" >&2
   echo "العميل المودَع يفترق عن العقد. أعِد التوليد: npm run generate:client" >&2
   exit 1
