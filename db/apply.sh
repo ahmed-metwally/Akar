@@ -9,23 +9,116 @@ set -a; . ./.env; set +a
 
 : "${DB_PORT:=5433}"; : "${DB_HOST:=localhost}"; : "${DB_NAME:=akar}"
 : "${APP_DB_USER:=akar_app}"
-export PGPASSWORD="$POSTGRES_PASSWORD"
-PSQL="psql -h $DB_HOST -p $DB_PORT -U postgres -d $DB_NAME -v ON_ERROR_STOP=1 -q"
+: "${SERVICE_DB_PASSWORD:?set SERVICE_DB_PASSWORD in .env}"
+# وسرُّه كذلك: `POSTGRES_PASSWORD` اسمٌ موروث من العنقود المحلي، ويبقى الافتراض
+export PGPASSWORD="${MIGRATION_DB_PASSWORD:-$POSTGRES_PASSWORD}"
+# دورُ الهجرات قابلٌ للضبط: على عنقودٍ محلي هو `postgres`، وعلى خدمةٍ مُدارة
+# (RDS · Cloud SQL · Azure) هو الدورُ المفوَّض الذي تُعطيك إياه الخدمة — و`postgres`
+# هناك إمّا غيرُ موجود أو دورُ المزوّد. و`0007` يسجّل مَن طبّق فعلاً، فيستثنيه الفاحص.
+: "${MIGRATION_DB_USER:=postgres}"
+PSQL="psql -h $DB_HOST -p $DB_PORT -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
 
 echo "في انتظار قاعدة البيانات…"
 for i in $(seq 1 30); do
-  psql -h "$DB_HOST" -p "$DB_PORT" -U postgres -d "$DB_NAME" -c 'select 1' >/dev/null 2>&1 && break
+  psql -h "$DB_HOST" -p "$DB_PORT" -U "$MIGRATION_DB_USER" -d "$DB_NAME" -c 'select 1' >/dev/null 2>&1 && break
   [ "$i" = 30 ] && { echo "القاعدة لم تستجب. هل docker compose up شغّال؟"; exit 1; }
   sleep 2
 done
 
-for f in db/migrations/*.sql; do
+# ── ترتيب التطبيق مكتوبٌ هنا، لا مُستنتَجاً من glob على مجلد واحد ──
+# سلسلة المنصة: ما يسبق الخدمات ويُشترك فيه — الجداول القائمة في public، وRLS،
+# ودور التطبيق، والفاحص. ثم سلسلةُ كل خدمة على حدة (`.scratch/00-product-spec/spec.md` §ت-2).
+PLATFORM_SERIES=(
+  db/migrations/0001_init.sql
+  db/migrations/0002_rls.sql
+  db/migrations/0003_schema_gaps.sql
+  db/migrations/0004_app_role.sql
+  db/migrations/0005_document_retention.sql
+  db/migrations/0006_service_boundary_check.sql
+)
+
+# وما يجري **بعد** سلاسل الخدمات: هجرةٌ عابرةٌ تمسّ أدوارها، وهي تُنشأ في سلاسلها.
+# ولولا الفصلُ لمرّت حلقتُه على `akar_app` وحده، فتبقى أدوارُ الخدمات التسعة بلا
+# `execute` على دوالّ الهوية — ولا يفشل التطبيق، بل **ترجع صفوفُها فارغةً بعد
+# النشر**، لأن تعبير كل سياسةٍ ينديها بصلاحية الدور المستعلِم. والفرعُ (ر) في
+# الفاحص يحرس هذا الترتيب، فإعادتُه إلى موضعه الأول تُحمِّر البوابة بدل أن تمرّ
+# صامتة.
+POST_SERVICE_SERIES=(
+  db/migrations/0007_function_privileges.sql
+)
+
+# الحدود التسع (MELK-0014). وحداتُ النشر قد تكون أقل، والمخططات تسعةٌ بلا نقصان
+# (MELK-0022): `catalog` و`listings` وحدةُ نشرٍ واحدة بمخططين منفصلين.
+SERVICE_SERIES=(
+  identity
+  verification
+  catalog
+  listings
+  payments
+  messaging
+  discovery
+  moderation
+  analytics
+)
+
+# ولا مجلدَ خدمةٍ خارج الترتيب المكتوب، ولا ملفَ هجرةٍ بلا بادئةٍ رقمية داخله:
+# كلاهما لا يُطبَّق، ومخططُه لا يُنشأ — والبوابةُ تقول «صفر مشاكل» لأنها لا ترى ما
+# لم يُخلق. والفحصُ **قبل** تطبيق أي شيء: فشلٌ بعده يترك قاعدةً نصفَ مطبَّقة، وهي
+# غيرُ قابلةٍ لإعادة التطبيق.
+for dir in db/*/migrations; do
+  svc="${dir#db/}"; svc="${svc%/migrations}"
+  listed=no
+  for s in "${SERVICE_SERIES[@]}"; do [ "$s" = "$svc" ] && listed=yes; done
+  [ "$listed" = yes ] || { echo "مجلدُ هجراتٍ خارج الترتيب المكتوب: $dir"; exit 1; }
+  shopt -s nullglob
+  stray=()
+  for f in "$dir"/*.sql; do
+    case "$(basename "$f")" in [0-9]*) ;; *) stray+=("$f");; esac
+  done
+  shopt -u nullglob
+  [ ${#stray[@]} -eq 0 ] || {
+    echo "ملفُ هجرةٍ بلا بادئةٍ رقمية لا يُطبَّق: ${stray[*]}"; exit 1; }
+done
+
+for f in "${PLATFORM_SERIES[@]}"; do
+  [ -f "$f" ] || { echo "هجرةٌ مذكورةٌ في الترتيب وغير موجودة: $f"; exit 1; }
   echo "── $(basename "$f")"
   $PSQL -f "$f"
 done
 
-# كلمة مرور دور التطبيق تُضبط من .env، لا من ملف هجرة في git
-$PSQL -c "alter role ${APP_DB_USER} with password '${APP_DB_PASSWORD}';"
+for svc in "${SERVICE_SERIES[@]}"; do
+  dir="db/$svc/migrations"
+  [ -d "$dir" ] || { echo "خدمةٌ مذكورةٌ في الترتيب بلا مجلد هجرات: $dir"; exit 1; }
+  # الترتيب داخل السلسلة بالبادئة الرقمية — وهذا معنى «سلسلة»
+  shopt -s nullglob
+  files=("$dir"/[0-9]*.sql)
+  shopt -u nullglob
+  [ ${#files[@]} -gt 0 ] || { echo "سلسلةُ $svc فارغة: $dir"; exit 1; }
+  for f in "${files[@]}"; do
+    echo "── $svc/$(basename "$f")"
+    $PSQL -f "$f"
+  done
+done
+
+# كلمات المرور تُضبط من .env، لا من ملف هجرة في git. وتُمرَّر متغيّرَ psql
+# (`:'pw'`) لا نصاً مُقحماً في SQL: سرٌّ فيه فاصلةٌ عليا يكسر الأمر، وسرٌّ مُعادٍ
+# ينفّذ ما شاء **بدور المالك** — جرّبناه، فصار الدورُ superuser والفاحصُ يرجع صفراً.
+# وعبر stdin لا `-c`: psql لا يفسّر متغيّراته في `-c` أصلاً، ويمرّرها نصاً للخادم.
+$PSQL -v role="${APP_DB_USER}" -v pw="${APP_DB_PASSWORD}" <<'SQL'
+alter role :"role" with password :'pw';
+SQL
+
+for svc in "${SERVICE_SERIES[@]}"; do
+  $PSQL -v role="akar_${svc}" -v pw="${SERVICE_DB_PASSWORD}" <<'SQL'
+alter role :"role" with password :'pw';
+SQL
+done
+
+for f in "${POST_SERVICE_SERIES[@]}"; do
+  [ -f "$f" ] || { echo "هجرةٌ مذكورةٌ في الترتيب وغير موجودة: $f"; exit 1; }
+  echo "── $(basename "$f")"
+  $PSQL -f "$f"
+done
 
 echo
 echo "── التحقق أن RLS نافذ"
