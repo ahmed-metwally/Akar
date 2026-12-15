@@ -1,5 +1,6 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
-import { afterEach, describe, expect, it } from "vitest";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { HeroVideo } from "./HeroVideo";
 import { ListingCard, type ListingCardView } from "./ListingCard";
 import { ListingGrid } from "./ListingGrid";
 import { ResultsToolbar } from "./ResultsToolbar";
@@ -166,5 +167,25 @@ describe("ResultsToolbar", () => {
     expect(text).toContain("الأحدث نشراً");
     expect(text).toContain("—");
     expect(text).not.toMatch(/\d/);
+  });
+});
+
+describe("HeroVideo", () => {
+  it("يبدأ صامتاً ثم يُشغّل الصوتَ بنقرةٍ واحدة", async () => {
+    // jsdom لا ينفّذ play، فنمنعه من رمي خطأٍ غير ذي صلة بما نختبره.
+    HTMLMediaElement.prototype.play = vi.fn().mockResolvedValue(undefined);
+    const { container } = render(<HeroVideo />);
+    const video = container.querySelector("video")!;
+    const button = screen.getByRole("button");
+
+    expect(video.muted).toBe(true);
+    expect(button.getAttribute("aria-pressed")).toBe("false");
+
+    await act(async () => {
+      fireEvent.click(button);
+    });
+
+    expect(video.muted).toBe(false);
+    expect(button.getAttribute("aria-pressed")).toBe("true");
   });
 });

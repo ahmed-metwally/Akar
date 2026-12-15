@@ -1,5 +1,6 @@
 import type { Purpose } from "@/lib/display";
 import { BUDGET_BANDS, PROPERTY_TYPES } from "@/lib/search-filters";
+import { HeroVideo } from "./HeroVideo";
 import { CashIcon, HomeIcon, PinIcon, SearchIcon } from "./icons";
 
 /**
@@ -34,6 +35,9 @@ export function Hero({
           width={1920}
           height={720}
         />
+        {/* التناوبُ نفسُه بالـ CSS وحده، فالواجهةُ تبقى معروضةً من الخادم.
+            ويُخفى الفيديو كاملاً لمن طلب تقليلَ الحركة. */}
+        <HeroVideo />
       </section>
 
       <form className="searchbar" action="/listings" method="get">
