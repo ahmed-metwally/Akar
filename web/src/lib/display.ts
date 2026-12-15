@@ -30,8 +30,13 @@ export function attributeOrMissing(
   // والرقمُ هنا خاصيةٌ لا سعر: غرفٌ وحمّاماتٌ وطابقٌ ومساحة. فلا يُدوَّر كما
   // يُدوَّر السعر (120.5 م² ليست 121)، ولا يُترك بلا مجموعاتِ آلاف فتُقرأ مساحةٌ
   // من أربعة أرقام بخلاف السعر على نفس البطاقة.
+  //
+  // والسقفُ مرفوعٌ صراحةً: افتراضُ ICU ثلاثةُ أرقامٍ عشرية، فمساحةٌ من أربعة تُدوَّر
+  // بصمت — وهو نفسُ الفقدان الذي رُفع التدويرُ لأجله.
   if (typeof value === "number") {
-    return new Intl.NumberFormat("ar-EG-u-nu-latn").format(value);
+    return new Intl.NumberFormat("ar-EG-u-nu-latn", {
+      maximumFractionDigits: 20,
+    }).format(value);
   }
   const trimmed = value.trim();
   return trimmed === "" ? MISSING_ATTRIBUTE : trimmed;

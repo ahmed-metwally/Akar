@@ -13,6 +13,10 @@
 # الساكنة وحدها — الديناميكيةُ لا تُنتج ملفَّ `.rsc`، وتغطيتُها من المُسلَّم.
 set -euo pipefail
 
+# دلالاتُ بايت: حدودُ الكلمات وصنفُ المَحارف تختلف بين C و UTF-8، فكان الحكمُ
+# يختلف بين CI وجهاز المطوّر على نفس الصفحة.
+export LC_ALL=C
+
 cd "$(dirname "$0")/.."
 
 fail() {
@@ -23,6 +27,7 @@ fail() {
 # المساراتُ المُراد فهرستُها. والجمعُ مقصود: البندُ في التذكرة جمعٌ، ولكلٍّ من
 # المشتري والمستأجر عنوانُه.
 ROUTES=("/" "/?purpose=rent" "/saved")
+
 
 # قيمةُ عنوان الـ Gateway تُقرأ من الصدفة، وإلا من ملفات البيئة التي يقرؤها Next
 # وقتَ البناء — فتشغيلُ المطوّر المكتوب في README يضعها في .env.local لا في
@@ -38,6 +43,12 @@ if [ -z "$GATEWAY_VALUE" ]; then
   fail "GATEWAY_BASE_URL غير مضبوط لا في الصدفة ولا في ملفات البيئة — ولا يصحّ أن يتخطّى فحصُ التسرُّب"
 fi
 
+# إبَرُ التسرُّب في موضعٍ واحد: نسختان تعني أن إضافةً لإحداهما تفقد التغطيةَ في الأخرى.
+NEEDLES=(
+  "${GATEWAY_VALUE}|عنوانُ الـ Gateway"
+  "GATEWAY_BASE_URL|اسمُ متغيّر عنوان الـ Gateway"
+)
+
 # ولا يُسمّى عنوانُ الـ Gateway بالبادئة العامة بحال: ما يحملها يُستبدَل حرفيّاً في
 # حزمة المتصفح. والفحصُ على **وجود المفتاح** لا على قيمته — فقيمةُ متغيّرٍ عامٍّ في
 # الحزمة سلوكُه المقصود لا تسرُّب.
@@ -47,15 +58,6 @@ if [ -n "$PUBLIC_GATEWAY_KEYS" ]; then
   fail "عنوانُ الـ Gateway مُسمّىً بالبادئة العامة — ما يحملها يصل المتصفح"
 fi
 
-# البناءُ من داخل الفحص: فحصٌ يقرأ بناءً قديماً يُبارك ما لم يُبنَ.
-GATEWAY_BASE_URL="$GATEWAY_VALUE" npx --no-install next build >/tmp/next-build-check.log 2>&1 || {
-  tail -30 /tmp/next-build-check.log >&2
-  fail "البناء سقط"
-}
-
-[ -d ".next/static" ] || fail "لا حزمةَ متصفح لفحصها في .next/static"
-
-PORT="$(node -e 'const s=require("node:net").createServer();s.listen(0,"127.0.0.1",()=>{process.stdout.write(String(s.address().port));s.close()})')"
 WORK="$(mktemp -d -t served-XXXXXX)"
 SERVER_PID=""
 
@@ -65,7 +67,20 @@ cleanup() {
 }
 trap cleanup EXIT
 
-GATEWAY_BASE_URL="$GATEWAY_VALUE" npx --no-install next start -p "$PORT" >/tmp/next-start-check.log 2>&1 &
+# البناءُ من داخل الفحص: فحصٌ يقرأ بناءً قديماً يُبارك ما لم يُبنَ. وسجلُّه في
+# المجلد المؤقت لا في مسارٍ مشترك ثابت.
+BUILD_LOG="${WORK}/build.log"
+GATEWAY_BASE_URL="$GATEWAY_VALUE" npx --no-install next build >"$BUILD_LOG" 2>&1 || {
+  tail -30 "$BUILD_LOG" >&2
+  fail "البناء سقط"
+}
+
+[ -d ".next/static" ] || fail "لا حزمةَ متصفح لفحصها في .next/static"
+
+PORT="$(node -e 'const s=require("node:net").createServer();s.listen(0,"127.0.0.1",()=>{process.stdout.write(String(s.address().port));s.close()})')"
+
+START_LOG="${WORK}/start.log"
+GATEWAY_BASE_URL="$GATEWAY_VALUE" npx --no-install next start -p "$PORT" >"$START_LOG" 2>&1 &
 SERVER_PID=$!
 
 ready=0
@@ -75,17 +90,17 @@ for _ in $(seq 1 40); do
     break
   fi
   if ! kill -0 "$SERVER_PID" 2>/dev/null; then
-    cat /tmp/next-start-check.log >&2
+    cat "$START_LOG" >&2
     fail "الخادم توقّف قبل أن يردّ"
   fi
   sleep 0.5
 done
-[ "$ready" -eq 1 ] || { cat /tmp/next-start-check.log >&2; fail "الخادم لم يردّ"; }
+[ "$ready" -eq 1 ] || { cat "$START_LOG" >&2; fail "الخادم لم يردّ"; }
 
 leak_scan() {
-  local needle="$1" what="$2" where="$3"
+  local needle="$1" what="$2" where="$3" label="$4"
   if grep -qlF -- "$needle" "$where" 2>/dev/null; then
-    fail "$what ظهر في $4"
+    fail "$what ظهر في $label"
   fi
 }
 
@@ -116,19 +131,20 @@ for route in "${ROUTES[@]}"; do
   # شيئاً لأحد. و`listings` مسارٌ عامٌّ لصفحة الإعلان، فليست في القائمة.
   visible="$(node scripts/visible-text.mjs "$served")"
   for internal in catalog discovery verification moderation analytics; do
-    if printf '%s' "$visible" | grep -qiwE -- "$internal"; then
+    if printf '%s' "$visible" | grep -qiE -- "$internal"; then
       fail "اسمُ خدمةٍ داخلية ظهر في نصّ الصفحة المرئي ($route): $internal"
     fi
   done
 
-  leak_scan "$GATEWAY_VALUE" "عنوانُ الـ Gateway" "$served" "الـ HTML المُسلَّم ($route)"
-  leak_scan "GATEWAY_BASE_URL" "اسمُ متغيّر عنوان الـ Gateway" "$served" "الـ HTML المُسلَّم ($route)"
+  for pair in "${NEEDLES[@]}"; do
+    leak_scan "${pair%%|*}" "${pair##*|}" "$served" "الـ HTML المُسلَّم ($route)"
+  done
 done
 
 # حمولةُ الـ RSC المُسبَقة وحزمةُ المتصفح: تخصّان الصفحات الساكنة والأصولَ المشتركة.
-for needle_pair in "$GATEWAY_VALUE|عنوانُ الـ Gateway" "GATEWAY_BASE_URL|اسمُ متغيّر عنوان الـ Gateway"; do
-  needle="${needle_pair%%|*}"
-  what="${needle_pair##*|}"
+for pair in "${NEEDLES[@]}"; do
+  needle="${pair%%|*}"
+  what="${pair##*|}"
   if find .next/server/app -name '*.rsc' -print0 2>/dev/null \
      | xargs -0 -r grep -qlF -- "$needle" 2>/dev/null; then
     fail "$what ظهر في حمولة الـ RSC المُسبَقة"
