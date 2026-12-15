@@ -1,34 +1,21 @@
-import { ResultsToolbar } from "@/components/ResultsToolbar";
-import { SearchFacets } from "@/components/SearchFacets";
-import { ShellBar } from "@/components/ShellBar";
-import { TabBar } from "@/components/TabBar";
 import type { Metadata } from "next";
-import type { Purpose } from "@/lib/display";
+import { AppShell } from "@/components/AppShell";
+import { ListingGrid } from "@/components/ListingGrid";
+import { purposeLabel, readPurpose } from "@/lib/display";
 
-// هيكلُ سطح الباحث (تذكرة 03). وصفوفُ الإعلانات وصفحةُ الإعلان في تذكرة 04،
-// وهي تقف على تذكرة 01: الـ Gateway اليوم فيه `/api/v1/me` وحده، فلا نقطةَ
-// تُقرأ منها إعلانات. وحتى تُبنى، الصفحةُ تعرض حالةَ «لا نتائج» الحقيقية.
-//
-// وحالةُ «لا نتائج» تقود إلى حفظ بحثٍ لا إلى طريقٍ مسدود (MELK-0011).
+// الواجهة. وصفوفُ الإعلانات تأتي من تذكرة 01 (نقاط قراءة الإعلانات على الـ
+// Gateway)، وحتى تُبنى تُعرض حالةُ «لا نتائج» الحقيقية لا إعلاناتٌ مُلفَّقة.
 
-function readPurpose(value: string | string[] | undefined): Purpose {
-  return value === "rent" ? "rent" : "sale";
-}
-
-// الغرضان عنوانان اثنان لا أكثر: أيُّ قيمةٍ أخرى في `?purpose=` تُعرض كصفحة
-// البيع، فيلزم رابطٌ قانونيٌّ كي لا تصير نسخاً مفهرسةً لنفس الصفحة.
 export async function generateMetadata({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const purpose = readPurpose((await searchParams).purpose);
-  return {
-    alternates: { canonical: purpose === "rent" ? "/?purpose=rent" : "/" },
-  };
+  return { alternates: { canonical: purpose === "rent" ? "/?purpose=rent" : "/" } };
 }
 
-export default async function BrowsePage({
+export default async function HomePage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
@@ -36,26 +23,95 @@ export default async function BrowsePage({
   const purpose = readPurpose((await searchParams).purpose);
 
   return (
-    <div className="app">
-      <ShellBar crumb="الإعلانات" />
+    <AppShell current="/" purpose={purpose} markazOptions={[]} crumb="الواجهة">
+      <section className="hero">
+        <h1 className="hero__title">
+          العقار <em>من صاحبه</em> إلى صاحبه
+        </h1>
+        <p className="hero__lead">
+          إعلاناتٌ ينشرها ملّاكُها في محافظة الشرقية، كلٌّ منها مرّ ببوّابة إثبات
+          ملكيةٍ يراجعها إنسان. والتواصلُ داخل المنصة، بلا سمسارٍ وبلا عمولة.
+        </p>
 
-      <SearchFacets purpose={purpose} markaz={null} markazOptions={[]} />
+        <form className="searchcard" action="/listings" method="get">
+          <div className="searchcard__row">
+            <div className="field">
+              <span className="field__label">الغرض</span>
+              <div className="segmented">
+                {(["sale", "rent"] as const).map((option) => (
+                  <a
+                    key={option}
+                    href={`/?purpose=${option}`}
+                    className={
+                      option === purpose
+                        ? "segmented__option segmented__option--current"
+                        : "segmented__option"
+                    }
+                    aria-current={option === purpose ? "true" : undefined}
+                  >
+                    {purposeLabel(option)}
+                  </a>
+                ))}
+              </div>
+              <input type="hidden" name="purpose" value={purpose} />
+            </div>
 
-      <ResultsToolbar count={null} orderLabel="الأحدث نشراً" />
+            <div className="field" style={{ flex: "1 1 240px" }}>
+              <label className="field__label" htmlFor="home-markaz">
+                المركز
+              </label>
+              <select id="home-markaz" name="markaz" className="select" disabled defaultValue="">
+                <option value="">كل مراكز الشرقية</option>
+              </select>
+            </div>
 
-      <main className="content">
-        <section className="notice">
-          <h1 className="notice__title">لا إعلانات معروضة بعد</h1>
-          <p className="notice__body">
-            احفظ بحثك، ونُنبّهك عند أول إعلانٍ مطابق — فلا تحتاج أن تعود تتفقّد.
-          </p>
-          <a className="btn" href="/saved">
-            احفظ هذا البحث
-          </a>
-        </section>
-      </main>
+            <button type="submit" className="btn">
+              اعرض الإعلانات
+            </button>
+          </div>
+        </form>
+      </section>
 
-      <TabBar current="/" />
-    </div>
+      <section className="section">
+        <div className="section__head">
+          <h2 className="section__title">كيف تعمل المنصة</h2>
+          <p className="section__hint">بوّابةٌ واحدة قبل أي إعلان منشور</p>
+        </div>
+        <div className="grid grid--3">
+          <article className="card card--step">
+            <div className="card__step-num">١</div>
+            <h3 className="card__title">المالك يثبت هويته</h3>
+            <p className="card__body">
+              بطاقةٌ وتحقّقٌ حيّ. والمستنداتُ محفوظةٌ مشفّرة، لا يراها إلا المراجِع
+              المسمّى، وكلُّ قراءةٍ لها تُسجَّل.
+            </p>
+          </article>
+          <article className="card card--step">
+            <div className="card__step-num">٢</div>
+            <h3 className="card__title">إثباتُ الملكية يُراجَع</h3>
+            <p className="card__body">
+              مستندٌ أساسيٌّ وملكيةُ عدّاد، يُطابَق اسمُهما آلياً حيث يَصحّ، ويحكم
+              فيما عداه إنسانٌ يكتب القاعدة التي حكم بها.
+            </p>
+          </article>
+          <article className="card card--step">
+            <div className="card__step-num">٣</div>
+            <h3 className="card__title">الإعلان يُنشر</h3>
+            <p className="card__body">
+              وتاريخُ سعر العقار يُفتح ويبقى: وقائعُ مُلاحَظة بتواريخها، تُقرأ عبر
+              إعلاناتٍ متعاقبة على نفس الوحدة.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <section className="section">
+        <div className="section__head">
+          <h2 className="section__title">أحدث الإعلانات</h2>
+          <p className="section__hint">مرتَّبة بالأحدث نشراً — لا ترتيبَ مدفوع</p>
+        </div>
+        <ListingGrid listings={[]} />
+      </section>
+    </AppShell>
   );
 }
