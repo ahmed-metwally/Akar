@@ -71,3 +71,32 @@ jobs:
 
       - name: الطقم، ومعه فحصُ العقد
         run: ./services/run-tests.sh
+
+  web:
+    name: عميلُ الويب — العقد والأنواع والطقم والعرض من الخادم
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: التبعيات
+        working-directory: web
+        run: npm ci
+
+      # العميلُ مولَّدٌ من العقد لا مكتوبٌ بيد، والبوّابةُ واحدة: فرقٌ غير مودع بين
+      # العميل والعقد يُفشل الوظيفة كما يُفشلها اختبارٌ ساقط، لأن عميلاً مولَّداً من
+      # عقدٍ قديم يكسر شاشةً في يد مستخدم ولا يقول شيئاً قبلها.
+      #
+      # و`verify` يجري الخمسة بالترتيب: تطابقُ العميل مع العقد، والأنواع، والطقم،
+      # والبناء، ثم العرضُ من الخادم مفحوصاً على الناتج لا على الإعداد.
+      - name: الفحوص الخمسة
+        working-directory: web
+        env:
+          GATEWAY_BASE_URL: http://127.0.0.1:59998
+        run: npm run verify
