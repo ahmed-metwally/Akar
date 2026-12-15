@@ -107,6 +107,33 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 .hero { position: relative; background: var(--brand); line-height: 0; }
 .hero__banner { display: block; width: 100%; height: auto; }
 
+/* البانرُ والفيديو يتناوبان: دورةٌ واحدة، البانرُ ثم الفيديو ثم البانر.
+   والفيديو فوق البانر لا بدلَه، فارتفاعُ القسم يبقى ارتفاعَ الصورة. */
+.hero__video {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%; object-fit: cover;
+  opacity: 0;
+}
+.hero__banner { animation: hero-banner 44s linear infinite; }
+.hero__video { animation: hero-video 44s linear infinite; }
+
+/* ٤٤ ثانية: البانر ١٢.٣ ثانية، ثم الفيديو ٢٨ ثانية — أوسعُ من طوله (٢٦) فلا يُقطع. */
+@keyframes hero-banner {
+  0%, 28% { opacity: 1; }
+  33%, 97% { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes hero-video {
+  0%, 28% { opacity: 0; }
+  33%, 97% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero__video { display: none; }
+  .hero__banner { animation: none; opacity: 1; }
+}
+
 .searchbar {
   position: relative; z-index: 2;
   max-width: 1280px; margin: -46px auto 0; padding: 0 28px;
