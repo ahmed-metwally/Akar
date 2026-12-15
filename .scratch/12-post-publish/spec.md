@@ -210,17 +210,18 @@
 كما في `docs/ARCHITECTURE.md` §6 حرفاً:
 
 ```
-ListingPublished          { ..., market_period_id, on_market_since, at }
+ListingPublished          { ..., market_period_id, on_market_since, listing_seq, at }
 ListingArchived           { event_id, schema_version, listing_id, property_id, reason,
-                            market_period_closed_at, at }
+                            market_period_closed_at, listing_seq, at }
 ListingVisibilityChanged  { event_id, schema_version, listing_id, property_id, visible,
                             cause, listing_seq, at }
 HeartbeatIgnored          { event_id, schema_version, listing_id, at }
 ```
 
 **و`listing_seq`** عدّادُ انتقالاتِ الإعلان، يزيد مع كل دالة انتقال في نفس معاملتها: المستهلك
-يطبّق حدثَ الظهور إن كان أكبرَ ممّا عنده ويُهمله إن كان أصغر. **و`archived` نهائيةٌ عند كل مستهلك
-لا يتجاوزها حدثُ ظهور.**
+يطبّق حدثَ الظهور إن كان أكبرَ ممّا عنده ويُهمله إن كان أصغر. **ويحمله حدثُ النشر والأرشفة أيضاً**،
+وإلا فإخفاءٌ سبق وصولُه النشرَ يُسقَط — لا صفَّ له بعد — ثم يصل النشرُ فيُنشئ صفّاً ظاهراً لإعلانٍ
+موقوف. **و`archived` نهائيةٌ عند كل مستهلك لا يتجاوزها حدثُ ظهور.**
 
 وثلاثةٌ تنطبق هنا بلا استثناء:
 
@@ -320,7 +321,7 @@ HeartbeatIgnored          { event_id, schema_version, listing_id, at }
 `analytics` فتُقرأ المدةُ من `market_period_closed_at` **لا تُحسب** · متخفٍّ يرجع ⇒
 `ListingVisibilityChanged{restored}` يُعيده إلى `discovery` **ولا تنبيهَ بحثٍ محفوظ** · حدثا إخفاءٍ
 ورجوعٍ يصلان معكوسَين ⇒ `listing_seq` يحسم والنتيجة ظاهر · ظهورٌ يصل بعد `ListingArchived` ⇒ يبقى
-مؤرشفاً — **واللاترتيب محتمَل**، فلا يُبنى منطقٌ على ترتيب الوصول.
+مؤرشفاً · **إخفاءٌ يصل قبل `ListingPublished` ⇒ الصفُّ مخفيٌّ لا ظاهر** — **واللاترتيب محتمَل**، فلا يُبنى منطقٌ على ترتيب الوصول.
 
 ## خارج النطاق
 
