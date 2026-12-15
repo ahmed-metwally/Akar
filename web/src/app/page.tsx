@@ -3,7 +3,6 @@ import { CtaBand } from "@/components/CtaBand";
 import { Hero } from "@/components/Hero";
 import { ListingGrid } from "@/components/ListingGrid";
 import { TopBar } from "@/components/TopBar";
-import { TrustStrip } from "@/components/TrustStrip";
 import { readPurpose } from "@/lib/display";
 import { SHARQIA_MARKAZ } from "@/lib/markaz";
 
@@ -27,7 +26,6 @@ export default async function HomePage({
     <>
       <TopBar current="/" />
       <Hero purpose={purpose} markazOptions={SHARQIA_MARKAZ} />
-      <TrustStrip />
 
       <main className="wrap">
         <section className="section">
