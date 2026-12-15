@@ -12,7 +12,8 @@
     "generate:client": "openapi-typescript ../contracts/openapi.yaml -o src/lib/api/schema.d.ts",
     "check:client": "bash scripts/check-client-current.sh",
     "check:ssr": "bash scripts/check-server-rendered.sh",
-    "verify": "npm run check:client && npm run typecheck && npm run test && npm run build && npm run check:ssr"
+    "verify": "npm run check:client && npm run check:gateway && npm run typecheck && npm run test && npm run build && npm run check:ssr",
+    "check:gateway": "bash scripts/check-single-gateway.sh"
   },
   "dependencies": {
     "next": "^16.5.1",
