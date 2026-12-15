@@ -5,42 +5,14 @@ import { CashIcon, HomeIcon, PinIcon, SearchIcon } from "./icons";
 /**
  * واجهةُ الصفحة.
  *
- * والخلفيةُ **مرسومةٌ هنا** لا صورةٌ منسوخة: لا صورةَ عقارٍ تُدّعى قبل أن تصل
- * صورُ الملّاك، ولا صورةَ من الإنترنت تُوضع مكانها.
+ * والبانرُ صورةٌ ولّدها مالكُ المنتج بالذكاء الاصطناعي لهذا الغرض (15 ديسمبر
+ * 2026) — لا صورةَ منسوخةٌ من الإنترنت، ولا صورةَ عقارٍ تُدّعى أنها لوحدةٍ معروضة.
+ *
+ * **ونصُّ البانر مطبوعٌ داخل الصورة**، فلا يقرؤه قارئُ الشاشة ولا محرّكُ البحث.
+ * ولأن MELK-0029 يبني حجّتَه على الفهرسة، يبقى العنوانُ نصّاً حيّاً مخفيّاً
+ * بصريّاً، ويحمل `alt` نفسَ ما في الصورة. وهذا تعويضٌ لا بديل: نصٌّ معروضٌ
+ * بالفعل أفضل، ويُعاد النظرُ فيه إن صار البانرُ نصّاً فوق صورة.
  */
-function Skyline() {
-  return (
-    <svg viewBox="0 0 1440 420" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-      <defs>
-        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#24395f" />
-          <stop offset="100%" stopColor="#16233e" />
-        </linearGradient>
-        <linearGradient id="glow" x1="1" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#c6a04a" stopOpacity="0.30" />
-          <stop offset="60%" stopColor="#c6a04a" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <rect width="1440" height="420" fill="url(#sky)" />
-      <rect width="1440" height="420" fill="url(#glow)" />
-      <g fill="#1d2f52" stroke="#c6a04a" strokeWidth="1.2" strokeOpacity="0.55">
-        <path d="M60 420V250h86v170M78 272h20M114 272h20M78 306h20M114 306h20M78 340h20M114 340h20" />
-        <path d="M180 420V178l46-32 46 32v242M204 212h36M204 252h36M204 292h36M204 332h36" />
-        <path d="M310 420V286h104v134M332 310h24M374 310h24M332 350h24M374 350h24" />
-        <path d="M452 420V150h74v270M472 184h34M472 226h34M472 268h34M472 310h34M489 150v-26" />
-        <path d="M566 420V230h96v190M588 256h24M630 256h24M588 300h24M630 300h24M588 344h24M630 344h24" />
-        <path d="M702 420V300q0-52 52-52t52 52v120" />
-        <path d="M846 420V196h66v224M866 228h28M866 268h28M866 308h28M866 348h28" />
-        <path d="M952 420V262h86v158M974 288h20M1010 288h20M974 330h20M1010 330h20" />
-        <path d="M1078 420V130l32-40 32 40v290M1100 176h34M1100 220h34M1100 264h34M1100 308h34" />
-        <path d="M1182 420V296h70v124M1202 322h24" />
-        <path d="M1292 420V214h74v206M1312 244h34M1312 288h34M1312 332h34" />
-      </g>
-      <path d="M0 418h1440" stroke="#c6a04a" strokeOpacity="0.5" strokeWidth="1.4" />
-    </svg>
-  );
-}
-
 export function Hero({
   purpose,
   markazOptions,
@@ -51,17 +23,17 @@ export function Hero({
   return (
     <>
       <section className="hero">
-        <div className="hero__art">
-          <Skyline />
-        </div>
-        <div className="hero__scrim" />
-        <div className="hero__inner">
-          <h1 className="hero__title">مِلْك .. بوّابتك للعقار في الشرقية</h1>
-          <p className="hero__lead">
-            ابحث، قارن، واحصل على أفضل فرصة لامتلاك أو إيجار أو بيع عقارك
-            بدون وسيط نهائياً.
-          </p>
-        </div>
+        <h1 className="visually-hidden">
+          مِلْك .. بوّابتك للعقار في مصر — ابحث، قارن، واحصل على أفضل فرصة
+          لامتلاك أو إيجار أو بيع عقارك بدون وسيط نهائياً
+        </h1>
+        <img
+          className="hero__banner"
+          src="/banner.jpg"
+          alt="مِلْك .. بوّابتك للعقار في مصر. ابحث، قارن، واحصل على فرصة لامتلاك عقارك المثالي. توثيقُ الملكية وضمانُ الحقوق · معلوماتٌ موثوقة وقراراتٌ أفضل · تجربةُ بحثٍ سهلةٌ وسريعة."
+          width={1920}
+          height={720}
+        />
       </section>
 
       <form className="searchbar" action="/listings" method="get">
