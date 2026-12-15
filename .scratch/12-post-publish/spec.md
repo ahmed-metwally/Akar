@@ -121,10 +121,15 @@
 
 | الردّ | الحالة بعده | الحدث | فترةُ السوق |
 |---|---|---|---|
-| **لسه معروض** | `منشور` (ومن `متخفّي` يرجع) | — | تبقى مفتوحة |
-| **اتباعت** | `مؤرشف (اتباع)` | `ListingArchived{reason: sold}` | تُغلق — بالشرط أدناه |
-| **سحبتها** | `مؤرشف (اتسحب)` | `ListingArchived{reason: withdrawn}` | تُغلق — بالشرط أدناه |
-| **بلا ردّ** | `متخفّي` (ومن `متخفّي` لا تتغيّر) | `HeartbeatIgnored` | **تبقى مفتوحة** |
+| **لسه معروض** | `منشور` (ومن `متخفّي` يرجع) | من `منشور`: — · ومن `متخفّي`: `ListingVisibilityChanged{visible: true, cause: restored}` | تبقى مفتوحة |
+| **اتباعت** | `مؤرشف (اتباع)` | `ListingArchived{reason: sold, market_period_closed_at}` | تُغلق — بالشرط أدناه |
+| **سحبتها** | `مؤرشف (اتسحب)` | `ListingArchived{reason: withdrawn, market_period_closed_at}` | تُغلق — بالشرط أدناه |
+| **بلا ردّ** | `متخفّي` (ومن `متخفّي` لا تتغيّر) | `HeartbeatIgnored` دائماً · ومن `منشور` معه `ListingVisibilityChanged{visible: false, cause: heartbeat_ignored}` | **تبقى مفتوحة** |
+
+**وزرُّ «رجّع الإعلان» ينشر نفسَ `ListingVisibilityChanged{visible: true, cause: restored}`** — فالرجوع
+بطريقيه حدثٌ واحد، و**هو وحده ما يُعيد الإعلان إلى نموذج قراءة `discovery`**: لا `ListingPublished`
+ثانٍ، لأنه يفتح فترة سوق ويُطلق تنبيهاتِ البحث المحفوظ (`ARCHITECTURE.md` §6). و`HeartbeatIgnored`
+إشارةٌ لـ`analytics` لا محرّكٌ لنموذج القراءة.
 
 **ونبضةٌ تُتجاهَل وهو `متخفّي` أصلاً**: يُكتب الصفُّ ويُنشر `HeartbeatIgnored` — فهو واقعةُ تلك
 الدورة — **ولا تتغيّر الحالة**. والتجاهلُ المتكرّر إشارةٌ تستهلكها `analytics`، فلا يُكتم.
@@ -157,7 +162,9 @@
 ### الفترةُ تُغلق على العقار لا على الإعلان
 
 **[مشتق]** عقارٌ له إعلانان، أُرشف أحدهما وبقي الآخر منشوراً، **ما زال معروضاً**. فالفترة تُغلق
-حين **يُؤرشف آخرُ إعلانٍ غيرِ مؤرشفٍ على العقار**، لا عند أول أرشفة. وبغير هذا الشرط يُنتج
+حين **يُؤرشف آخرُ إعلانٍ في `published` أو `hidden` على العقار**، لا عند أول أرشفة — و«غير مؤرشف»
+وحدها لا تكفي: `rejected` نهائيةٌ غير مؤرشفة، وكذلك المسوّدة والمعلَّق، فإعلانٌ مرفوضٌ واحد كان
+سيُبقي الفترة مفتوحةً للأبد. **[مفتوح]** `suspended`: هل يُبقي الفترة مفتوحة؟ وبغير هذا الشرط يُنتج
 إعلانان على وحدةٍ واحدة فترتين متداخلتين، فتُحسب المدةُ مرتين ويُعدّ العرضُ وحدتين — وهو ما ينقض
 «العرض منزوع التكرار» (`GLOSSARY.md`).
 
@@ -173,8 +180,13 @@
 **والتهريبُ بانتظار ستة أشهر خارج العرض يكلّف صاحبه ستة أشهر من التعطيل، فهو يهزم نفسه**
 (MELK-0007).
 
-**والاستئنافُ يعدّل صفّاً، وهذا لا ينقض «لا حذف»**: فترةُ السوق **إسقاطٌ محليٌّ قابل لإعادة
-البناء** من `ListingPublished` و`ListingArchived` (§ت-12)، والأحداثُ هي السجلُّ الذي لا يُمسّ.
+**والاستئنافُ يعدّل صفّاً، وهذا لا ينقض «لا حذف»**: «لا حذف» تخصّ الإعلانات وأحداث السعر
+(`ARCHITECTURE.md` §10). **وفترةُ السوق ليست إسقاطاً بل هي الحقيقة** — جزءٌ من المعاملة المحلية
+الثلاثية (§ت-3)، و`listings` **مصدرُها الوحيد**. فتسافر في الأحداث ولا يُعيد أحدٌ حسابها:
+`ListingPublished` يحمل `market_period_id` و`on_market_since` (بعد الاستئناف: بدايةُ الفترة
+الأصلية)، و`ListingArchived` يحمل `market_period_closed_at` — فارغاً إن بقي على العقار إعلانٌ
+يُبقيها. **فلا تنسخ `analytics` قيمةَ الفجوة ولا تحسب الإغلاق بنفسها**: مصدران للحقيقة يفترقان عند
+أول تغييرٍ في الفجوة.
 
 ### أين تعيش فترة العرض
 
@@ -198,9 +210,17 @@
 كما في `docs/ARCHITECTURE.md` §6 حرفاً:
 
 ```
-ListingArchived    { event_id, schema_version, listing_id, property_id, reason, at }
-HeartbeatIgnored   { event_id, schema_version, listing_id, at }
+ListingPublished          { ..., market_period_id, on_market_since, at }
+ListingArchived           { event_id, schema_version, listing_id, property_id, reason,
+                            market_period_closed_at, at }
+ListingVisibilityChanged  { event_id, schema_version, listing_id, property_id, visible,
+                            cause, listing_seq, at }
+HeartbeatIgnored          { event_id, schema_version, listing_id, at }
 ```
+
+**و`listing_seq`** عدّادُ انتقالاتِ الإعلان، يزيد مع كل دالة انتقال في نفس معاملتها: المستهلك
+يطبّق حدثَ الظهور إن كان أكبرَ ممّا عنده ويُهمله إن كان أصغر. **و`archived` نهائيةٌ عند كل مستهلك
+لا يتجاوزها حدثُ ظهور.**
 
 وثلاثةٌ تنطبق هنا بلا استثناء:
 
@@ -292,11 +312,15 @@ HeartbeatIgnored   { event_id, schema_version, listing_id, at }
 بصلاحية القاعدة لا بالتطبيق (`ARCHITECTURE.md` §10) · ومالكٌ يقرأ نبضاتِ إعلانِ مالكٍ آخر ⇒ صفر
 صفوف.
 
-**واختبارُ عقد**: `ListingArchived` و`HeartbeatIgnored` بحِملهما كما في §6 حرفاً، وحِملٌ بإصدارٍ
+**واختبارُ عقد**: `ListingArchived` و`ListingVisibilityChanged` و`HeartbeatIgnored` وحقولُ الفترة في
+`ListingPublished` بحِملها كما في §6 حرفاً، وحِملٌ بإصدارٍ
 غير مدعوم **يُرفض بصوتٍ لا يُتجاهَل بهدوء** (§الحدّ).
 
 **واختبار saga**: `ListingArchived` يصل `discovery` فيخرج الإعلان من نموذج القراءة · ويصل
-`analytics` فتُغلق المدة — **واللاترتيب محتمَل**، فلا يُبنى منطقٌ على ترتيب الوصول.
+`analytics` فتُقرأ المدةُ من `market_period_closed_at` **لا تُحسب** · متخفٍّ يرجع ⇒
+`ListingVisibilityChanged{restored}` يُعيده إلى `discovery` **ولا تنبيهَ بحثٍ محفوظ** · حدثا إخفاءٍ
+ورجوعٍ يصلان معكوسَين ⇒ `listing_seq` يحسم والنتيجة ظاهر · ظهورٌ يصل بعد `ListingArchived` ⇒ يبقى
+مؤرشفاً — **واللاترتيب محتمَل**، فلا يُبنى منطقٌ على ترتيب الوصول.
 
 ## خارج النطاق
 
