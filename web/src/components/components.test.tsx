@@ -1,22 +1,48 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
+import { ListingCard, type ListingCardView } from "./ListingCard";
+import { ListingGrid } from "./ListingGrid";
 import { ResultsToolbar } from "./ResultsToolbar";
-import { SearchFacets } from "./SearchFacets";
-import { TabBar } from "./TabBar";
+import { Sidebar } from "./Sidebar";
+import { TopBar } from "./TopBar";
 
 afterEach(cleanup);
 
-describe("SearchFacets", () => {
+const listing: ListingCardView = {
+  id: "4821",
+  title: "شقة ١٢٠ م² — حي الجامعة",
+  markaz: "الزقازيق",
+  price: 1450000,
+  rooms: 3,
+  bathrooms: 2,
+  finishing: "نصف تشطيب",
+  floor: "الرابع",
+  verifiedOwner: true,
+  onMarketLabel: "معروض منذ ١٢ يوماً",
+};
+
+describe("TopBar", () => {
+  it("يسِم الصفحةَ الحالية لقارئ الشاشة", () => {
+    render(<TopBar current="/listings" />);
+    expect(screen.getByRole("link", { current: "page" }).textContent).toBe(
+      "الإعلانات",
+    );
+  });
+});
+
+describe("Sidebar", () => {
   it("يعطي كلاً من البيع والإيجار رابطاً خاصاً به", () => {
-    render(<SearchFacets purpose="sale" markaz={null} markazOptions={[]} />);
-    const sale = screen.getByRole("link", { name: "للبيع" });
-    const rent = screen.getByRole("link", { name: "للإيجار" });
-    expect(sale.getAttribute("href")).toBe("/?purpose=sale");
-    expect(rent.getAttribute("href")).toBe("/?purpose=rent");
+    render(<Sidebar current="/listings" purpose="sale" markazOptions={[]} />);
+    expect(
+      screen.getByRole("link", { name: "للبيع" }).getAttribute("href"),
+    ).toBe("/listings?purpose=sale");
+    expect(
+      screen.getByRole("link", { name: "للإيجار" }).getAttribute("href"),
+    ).toBe("/listings?purpose=rent");
   });
 
   it("يسِم الغرضَ القائم ويترك الآخر طريقاً مفتوحاً", () => {
-    render(<SearchFacets purpose="rent" markaz={null} markazOptions={[]} />);
+    render(<Sidebar current="/listings" purpose="rent" markazOptions={[]} />);
     expect(
       screen.getByRole("link", { name: "للإيجار" }).getAttribute("aria-current"),
     ).toBe("true");
@@ -26,31 +52,94 @@ describe("SearchFacets", () => {
   });
 
   it("يعرض مرشِّحَي الغرض والمركز، ولا يعرض نوعاً ولا سعراً", () => {
-    render(
-      <SearchFacets purpose="sale" markaz="الزقازيق" markazOptions={["الزقازيق"]} />,
-    );
-    // تأكيدٌ موجب أولاً: لو اختفت الشرائح سقط الاختبار بدل أن يمرّ على الغياب.
+    render(<Sidebar current="/listings" purpose="sale" markazOptions={[]} />);
+    // تأكيدٌ موجب أولاً: لو اختفت المرشِّحات سقط الاختبار بدل أن يمرّ على الغياب.
     expect(screen.getByRole("link", { name: "للبيع" })).toBeDefined();
-    expect(screen.getByText(/مركز الزقازيق/)).toBeDefined();
+    expect(screen.getByRole("combobox", { name: "اختر المركز" })).toBeDefined();
 
     const text = document.body.textContent ?? "";
-    expect(text).not.toContain("النوع");
-    expect(text).not.toContain("السعر");
-  });
-
-  it("يجعل المركزَ المختار قابلاً للإزالة برابطٍ لا بزرٍّ صامت", () => {
-    render(
-      <SearchFacets purpose="sale" markaz="الزقازيق" markazOptions={["الزقازيق"]} />,
-    );
-    const remove = screen.getByRole("link", { name: /أزل مرشِّح المركز/ });
-    expect(remove.getAttribute("href")).toBe("/");
+    expect(text).not.toContain("نوع العقار");
+    expect(text).not.toContain("نطاق السعر");
   });
 
   it("يعطّل اختيارَ المركز حين لا مصدرَ لقائمته، بنصٍّ للمستخدم لا باسم خدمة", () => {
-    render(<SearchFacets purpose="sale" markaz={null} markazOptions={[]} />);
-    const button = screen.getByRole("button", { name: "كل المراكز" });
-    expect((button as HTMLButtonElement).disabled).toBe(true);
-    expect(document.body.textContent).not.toMatch(/catalog|listings|discovery/i);
+    render(<Sidebar current="/listings" purpose="sale" markazOptions={[]} />);
+    const select = screen.getByRole("combobox", { name: "اختر المركز" });
+    expect((select as HTMLSelectElement).disabled).toBe(true);
+    expect(select.textContent).toContain("كل المراكز");
+    expect(document.body.textContent).not.toMatch(/catalog|discovery/i);
+  });
+
+  it("يفتح المرشِّح حين تأتي قائمةُ المراكز", () => {
+    render(
+      <Sidebar
+        current="/listings"
+        purpose="sale"
+        markazOptions={["الزقازيق", "أبوكبير"]}
+      />,
+    );
+    const select = screen.getByRole("combobox", { name: "اختر المركز" });
+    expect((select as HTMLSelectElement).disabled).toBe(false);
+    expect(within(select).getByText("أبوكبير")).toBeDefined();
+  });
+
+  it("لا يربط إلى صفحةٍ غير قائمة", () => {
+    render(<Sidebar current="/listings" purpose="sale" markazOptions={[]} />);
+    expect(screen.getByText("رسائلي").getAttribute("aria-disabled")).toBe("true");
+    expect(screen.getByText("حسابي").getAttribute("aria-disabled")).toBe("true");
+  });
+});
+
+describe("ListingCard", () => {
+  it("يعرض السعرَ والخصائصَ الإلزامية الأربع", () => {
+    render(<ListingCard listing={listing} />);
+    const text = document.body.textContent ?? "";
+    expect(text).toContain("1,450,000");
+    expect(text).toContain("3 غرف");
+    expect(text).toContain("2 حمام");
+    expect(text).toContain("نصف تشطيب");
+    expect(text).toContain("الرابع");
+  });
+
+  it("يكتب «غير متوفر» للخاصية الغائبة ولا يُخفيها", () => {
+    render(
+      <ListingCard listing={{ ...listing, finishing: null, floor: null }} />,
+    );
+    expect((document.body.textContent ?? "").match(/غير متوفر/g)?.length).toBe(2);
+  });
+
+  it("لا يعرض رقمَ تليفون ولا نسبةَ توافق", () => {
+    render(<ListingCard listing={listing} />);
+    const text = document.body.textContent ?? "";
+    expect(text).not.toMatch(/01\d{9}/);
+    expect(text).not.toMatch(/%/);
+    expect(text).not.toContain("توافق");
+  });
+
+  it("يقود عنوانُه إلى صفحة الإعلان", () => {
+    render(<ListingCard listing={listing} />);
+    expect(
+      screen.getByRole("link", { name: listing.title }).getAttribute("href"),
+    ).toBe("/listings/4821");
+  });
+});
+
+describe("ListingGrid", () => {
+  it("يقود الفراغُ إلى حفظ بحثٍ لا إلى طريقٍ مسدود", () => {
+    render(<ListingGrid listings={[]} />);
+    expect(
+      screen.getByRole("link", { name: "احفظ هذا البحث" }).getAttribute("href"),
+    ).toBe("/saved");
+  });
+
+  it("يعرض بطاقةً لكل إعلان", () => {
+    render(
+      <ListingGrid
+        listings={[listing, { ...listing, id: "4822", title: "شقة ٨٥ م²" }]}
+      />,
+    );
+    expect(screen.getAllByRole("article").length).toBe(2);
+    expect(screen.queryByText("احفظ هذا البحث")).toBeNull();
   });
 });
 
@@ -67,25 +156,5 @@ describe("ResultsToolbar", () => {
     expect(text).toContain("الأحدث نشراً");
     expect(text).toContain("—");
     expect(text).not.toMatch(/\d/);
-  });
-});
-
-describe("TabBar", () => {
-  it("يسِم الصفحةَ الحالية لقارئ الشاشة", () => {
-    render(<TabBar current="/" />);
-    expect(screen.getByRole("link", { current: "page" }).textContent).toBe(
-      "تصفُّح",
-    );
-  });
-
-  it("لا يربط إلى صفحةٍ غير قائمة", () => {
-    render(<TabBar current="/" />);
-    const hrefs = screen
-      .getAllByRole("link")
-      .map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/saved"]);
-    // والبنودُ المؤجَّلة ظاهرةٌ ومعطَّلة، لا غائبة.
-    expect(screen.getByText("رسائلي").getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByText("حسابي").getAttribute("aria-disabled")).toBe("true");
   });
 });

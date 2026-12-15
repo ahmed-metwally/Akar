@@ -7,6 +7,11 @@ export function purposeLabel(purpose: Purpose): string {
   return purpose === "sale" ? "للبيع" : "للإيجار";
 }
 
+/** الغرضان عنوانان اثنان لا أكثر: أيُّ قيمةٍ أخرى تُقرأ بيعاً. */
+export function readPurpose(value: string | string[] | undefined): Purpose {
+  return value === "rent" ? "rent" : "sale";
+}
+
 /**
  * السعرُ بأرقامٍ لاتينية ومجموعاتِ آلاف، على نسق الأنظمة الإدارية.
  * و`ar-EG` وحدها تُخرج أرقاماً هندية، فيُثبَّت نظامُ الأرقام صراحةً.
