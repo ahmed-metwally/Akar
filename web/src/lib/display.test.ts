@@ -45,4 +45,9 @@ describe("attributeOrMissing", () => {
   it("لا يعدّ الصفر غياباً", () => {
     expect(attributeOrMissing(0)).toBe("0");
   });
+
+  it("لا يُدوّر الخاصيةَ الرقمية — المساحةُ ليست سعراً", () => {
+    expect(attributeOrMissing(120.5)).toBe("120.5");
+    expect(attributeOrMissing(0.5)).toBe("0.5");
+  });
 });
