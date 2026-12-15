@@ -114,13 +114,13 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   width: 100%; height: 100%; object-fit: cover;
   opacity: 0;
 }
-.hero__banner { animation: hero-banner 52s linear infinite; }
-.hero__video { animation: hero-video 52s linear infinite; }
+.hero__banner { animation: hero-banner 60s linear infinite; }
+.hero__video { animation: hero-video 60s linear infinite; }
 
-/* ٥٢ ثانية: البانر ١١ ثانية، ثم الفيديو ٣٧ ثانية — أوسعُ من طوله (٣٢.٤) فلا يُقطع. */
+/* ٦٠ ثانية: البانر ١٠.٨ ثانية، ثم الفيديو ٤٤ ثانية — أوسعُ من طوله (٣٩.٢) فلا يُقطع. */
 @keyframes hero-banner {
-  0%, 21% { opacity: 1; }
-  26%, 97% { opacity: 0; }
+  0%, 18% { opacity: 1; }
+  23%, 97% { opacity: 0; }
   100% { opacity: 1; }
 }
 /* زرُّ الصوت يظهر مع الفيديو ويغيب معه؛ visibility يمنع نقرةً على زرٍّ شفّاف. */
@@ -142,19 +142,19 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
-  animation: hero-chrome 52s linear infinite;
+  animation: hero-chrome 60s linear infinite;
 }
 .hero__sound:hover { background: rgba(10, 18, 35, 0.78); border-color: var(--accent); }
 .hero__sound:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 
 @keyframes hero-chrome {
-  0%, 21% { opacity: 0; visibility: hidden; }
-  26%, 97% { opacity: 1; visibility: visible; }
+  0%, 18% { opacity: 0; visibility: hidden; }
+  23%, 97% { opacity: 1; visibility: visible; }
   100% { opacity: 0; visibility: hidden; }
 }
 @keyframes hero-video {
-  0%, 21% { opacity: 0; }
-  26%, 97% { opacity: 1; }
+  0%, 18% { opacity: 0; }
+  23%, 97% { opacity: 1; }
   100% { opacity: 0; }
 }
 
