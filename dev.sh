@@ -19,7 +19,11 @@ set -a; . ./.env; set +a
 # The migrations carry Arabic comments in UTF-8. psql on Windows otherwise reads
 # them in the console codepage and stops at the first one it cannot map.
 export PGCLIENTENCODING=UTF8
-export PGPASSWORD="${MIGRATION_DB_PASSWORD:-$POSTGRES_PASSWORD}"
+
+# Without the :? form, `set -u` kills the script with "POSTGRES_PASSWORD:
+# unbound variable" — a message about bash, not about what is missing. The
+# default only needs it when MIGRATION_DB_PASSWORD is absent.
+export PGPASSWORD="${MIGRATION_DB_PASSWORD:-${POSTGRES_PASSWORD:?غير معرَّف في .env — انسخه من .env.example واضبط قيمته}}"
 
 # The tests print their names in Arabic. Python on Windows picks the console
 # codepage for stdout, which is cp1252 the moment the output goes anywhere but
@@ -50,6 +54,13 @@ fi
 
 : "${DB_HOST:=localhost}"; : "${DB_PORT:=5433}"; : "${DB_NAME:=akar}"
 : "${MIGRATION_DB_USER:=postgres}"
+
+# A database that is simply not running is the most common first failure, and
+# psql's own message does not mention the container that should be serving it.
+psql -h "$DB_HOST" -p "$DB_PORT" -U "$MIGRATION_DB_USER" -d postgres -q -c "select 1" >/dev/null 2>&1 || {
+  echo "لا اتصال بقاعدة البيانات على $DB_HOST:$DB_PORT — شغّلها أولاً:"
+  echo "    docker compose up -d"
+  exit 1; }
 
 reset_db() {
   echo "── قاعدة نظيفة"
