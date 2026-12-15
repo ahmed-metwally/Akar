@@ -18,7 +18,7 @@ export function formatPrice(amount: number): string {
 }
 
 /**
- * الاكتمالُ يُعرض ولا يُرتِّب (ADR 0016): الخاصيةُ الغائبة تُكتب «غير متوفر»
+ * الاكتمالُ يُعرض ولا يُرتِّب (MELK-0016): الخاصيةُ الغائبة تُكتب «غير متوفر»
  * صريحةً، ولا يُخصم بها من أي ترتيب.
  */
 export const MISSING_ATTRIBUTE = "غير متوفر";
@@ -27,7 +27,9 @@ export function attributeOrMissing(
   value: string | number | null | undefined,
 ): string {
   if (value === null || value === undefined) return MISSING_ATTRIBUTE;
-  if (typeof value === "number") return formatPrice(value);
+  // والرقمُ هنا خاصيةٌ لا سعر: غرفٌ وحمّاماتٌ وطابقٌ ومساحة. وتمريرُه على
+  // `formatPrice` يُدوّر المساحة (120.5 م² تصير 121)، فيُكتب كما هو.
+  if (typeof value === "number") return String(value);
   const trimmed = value.trim();
   return trimmed === "" ? MISSING_ATTRIBUTE : trimmed;
 }

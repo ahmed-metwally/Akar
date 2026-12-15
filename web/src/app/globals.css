@@ -236,3 +236,48 @@ a:hover {
   font-weight: 600;
   border-top-color: var(--brand);
 }
+
+/* مفتاحُ الغرض: نصفان، كلٌّ برابطه — فلكلٍّ من المشتري والمستأجر عنوانٌ يُفهرَس. */
+.facets__purpose {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.facet--purpose-idle {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.facet--purpose-idle:hover {
+  color: var(--brand-dark);
+}
+
+a.facet--purpose,
+a.facet--markaz {
+  text-decoration: none;
+}
+
+a.facet--purpose:hover,
+a.facet--markaz:hover {
+  color: #fff;
+}
+
+.tabbar__item--pending {
+  color: var(--faint);
+  cursor: default;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}

@@ -1,7 +1,7 @@
 import createClient from "openapi-fetch";
 import type { paths } from "./schema";
 
-// الـ Gateway هو السطحُ الوحيد (MELK-0029 · ADR 0014): لا ينادي هذا التطبيق
+// الـ Gateway هو السطحُ الوحيد (MELK-0029 · MELK-0014): لا ينادي هذا التطبيق
 // خدمةً خلفه بحال، وعددُ الخدمات وحدودُها ليست جزءاً من العقد.
 //
 // والعميلُ مولَّدٌ من `contracts/openapi.yaml` لا مكتوبٌ بيد: الأنواع في
