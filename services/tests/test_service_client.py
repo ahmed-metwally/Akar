@@ -82,17 +82,37 @@ class _Handler(BaseHTTPRequestHandler):
                        % self.path.encode())
 
     def _body(self, status, payload):
-        self.send_response(status)
-        self.send_header("Content-Type", "application/json")
-        self.send_header("Content-Length", str(len(payload)))
-        self.end_headers()
-        self.wfile.write(payload)
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        except ConnectionError:  # the caller gave up first, as the test asked
+            return
 
     def log_message(self, *args):
         pass  # keep the suite's output readable
 
 
-server = ThreadingHTTPServer(("127.0.0.1", 0), _Handler)
+class _QuietServer(ThreadingHTTPServer):
+    """A client that gives up mid-answer is the point of several tests here.
+
+    The stand-in then writes to a socket the caller has already closed. On
+    Windows that raises ConnectionAbortedError (WinError 10053) and
+    socketserver prints a full traceback — into a run where every single check
+    passed. The traceback is not a failure, and a green run that prints one
+    teaches its reader to ignore tracebacks, which is how a real one gets
+    missed. Any other error still prints.
+    """
+
+    def handle_error(self, request, client_address):
+        if issubclass(sys.exc_info()[0] or Exception, ConnectionError):
+            return
+        super().handle_error(request, client_address)
+
+
+server = _QuietServer(("127.0.0.1", 0), _Handler)
 threading.Thread(target=server.serve_forever, daemon=True).start()
 base_url = f"http://127.0.0.1:{server.server_address[1]}"
 
