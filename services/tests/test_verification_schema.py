@@ -259,11 +259,19 @@ check(
     str(q("select * from rls_enforcement_problems()")),
 )
 
-# و`app_is_admin()` لم تُستبدل هنا — استبدالُها بصلاحية المراجِع تذكرةٌ أخرى (14).
+# **وصلاحيةُ المراجِع حلّت محلَّ `app_is_admin()` على المستند وحده** (#40 · تذكرة
+# 14). وكانت هذه الحالةُ تثبّت العكسَ حين كُتبت: «لا تلمس `app_is_admin()`، فذاك
+# تذكرةٌ أخرى». نُفِّذت تلك التذكرة، فصارت تثبّت ما بعدها — وتبقى لأن **بقاءَ
+# `app_is_admin()` لما ليس مستنداً** شرطٌ في كلتيهما.
 check(
-    "app_is_admin() لم تُستبدل في هذه التذكرة",
-    val("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace"
-        " where p.proname = 'app_is_reviewer'") == 0,
+    "صلاحيةُ المراجِع موجودةٌ في verification",
+    val("""select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'verification' and p.proname = 'app_is_reviewer'""") == 1,
+)
+check(
+    "وapp_is_admin() باقيةٌ لما ليس مستنداً",
+    val("""select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+           where n.nspname = 'public' and p.proname = 'app_is_admin'""") == 1,
 )
 
 print("\n" + "=" * 48)

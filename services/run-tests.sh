@@ -13,6 +13,7 @@ python tests/test_identity_schema.py
 python tests/test_verification_schema.py
 python tests/test_markaz_lexicon.py
 python tests/test_tunable_values.py
+python tests/test_reviewer_identity.py
 
 # مسارُ قراءة الإعلانات: يحتاج القاعدةَ ومشروعَ الوحدة على المسار.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_read.py
