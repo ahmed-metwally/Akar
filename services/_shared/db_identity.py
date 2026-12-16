@@ -26,7 +26,7 @@ def _set_local(name: str, value: str, using: str = "default") -> None:
 
 
 @contextmanager
-def db_identity(user_id=None, service=None):
+def db_identity(user_id=None, service=None, aliases=None):
     """يفتح معاملة ويضبط الهوية داخلها. يُستخدم في الطلبات وفي الأوامر الإدارية.
 
     **وعلى كل اتصالٍ تملكه الوحدة، لا على الافتراضي وحده.** وحدةُ نشرٍ بمخططين
@@ -36,9 +36,17 @@ def db_identity(user_id=None, service=None):
 
     والمعاملةُ لكل اتصالٍ على حدة: `transaction.atomic()` بلا `using` تلتفّ حول
     الافتراضي وحده، و`SET LOCAL` خارج معاملةٍ يسقط فوراً.
+
+    **و`aliases` تحصر الفتحَ في اتصالاتٍ بعينها.** والافتراضُ كلُّها، وهو ما
+    يلزم طلبَ قراءةٍ يمسّ المخططين. أمّا الكتابةُ عبر الحدّ فتحتاج العكس:
+    صفٌّ في `catalog` يُشير إليه صفٌّ في `listings` **يجب أن يُودَع أولاً**،
+    وإلا لم يره المفتاحُ الأجنبيّ من الاتصال الآخر — ومعاملتان متوازيتان لا
+    تريان بعضهما. وليس هذا نقضاً لـMELK-0022: الثابتُ الذرّي الذي قصده —
+    الحالةُ ومدةُ العرض وأولُ حدث سعر — **داخل `listings` كلُّه**، وما يعبر
+    الحدَّ إسقاطٌ لا معاملة.
     """
     with ExitStack() as stack:
-        for alias in connections:
+        for alias in (aliases if aliases is not None else connections):
             stack.enter_context(transaction.atomic(using=alias))
             _set_local(APP_USER, str(user_id) if user_id else "", using=alias)
             _set_local(APP_SERVICE, service or "", using=alias)
