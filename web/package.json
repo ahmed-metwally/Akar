@@ -1,0 +1,25 @@
+{
+  "name": "melk-web",
+  "private": true,
+  "description": "عميلُ الويب — MELK-0029. العميلُ مولَّدٌ من contracts/openapi.yaml لا مكتوبٌ بيد.",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "generate:client": "openapi-typescript ../contracts/openapi.yaml -o src/api/schema.d.ts",
+    "check:client": "node scripts/check-generated-client.mjs",
+    "check:boundary": "node scripts/check-gateway-is-the-only-surface.mjs"
+  },
+  "dependencies": {
+    "next": "16.5.2",
+    "openapi-fetch": "0.17.0",
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.2",
+    "@types/react": "19.2.2",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

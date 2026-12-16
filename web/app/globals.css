@@ -1,0 +1,61 @@
+/* الموبايل أولاً: العرضُ الأساسي هو عرضُ الهاتف، وسطحُ المكتب توسعةٌ له.
+   والخطُّ عربيٌّ مقروء: `system-ui` على أندرويد يسقط إلى خطٍّ لاتينيٍّ يرسم
+   العربية بأشكالٍ منفصلة، فتُسمّى الخطوطُ العربية صراحةً قبله. */
+:root {
+  --ink: #16202a;
+  --muted: #5b6b7a;
+  --line: #dfe5ea;
+  --bg: #ffffff;
+  --accent: #0f5c4a;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: "Noto Kufi Arabic", "Cairo", "Tajawal", "Segoe UI", system-ui, sans-serif;
+  font-size: 17px;
+  line-height: 1.75;
+  -webkit-text-size-adjust: 100%;
+}
+
+main {
+  max-width: 44rem;
+  margin: 0 auto;
+  padding: 1.25rem 1.1rem 3rem;
+}
+
+h1 { font-size: 1.6rem; line-height: 1.4; margin: 0 0 0.4rem; }
+h2 { font-size: 1.15rem; margin: 2rem 0 0.5rem; }
+p  { margin: 0 0 0.9rem; }
+
+.lede { color: var(--muted); }
+
+.card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 1rem 1.1rem;
+  margin: 0 0 0.9rem;
+}
+
+.card h3 { margin: 0 0 0.35rem; font-size: 1rem; }
+.card p  { margin: 0; color: var(--muted); font-size: 0.95rem; }
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 2.5rem;
+  padding-top: 1rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+/* الأرقامُ في النصِّ العربي تبقى بالاتجاه الصحيح داخل فقرةٍ مختلطة */
+bdi { unicode-bidi: isolate; }
+
+@media (min-width: 48rem) {
+  html, body { font-size: 18px; }
+  main { padding-inline: 2rem; }
+}

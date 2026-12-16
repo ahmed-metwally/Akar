@@ -71,3 +71,36 @@ jobs:
 
       - name: الطقم، ومعه فحصُ العقد
         run: ./services/run-tests.sh
+
+  web:
+    name: عميلُ الويب — التوليد والحدّ والعرضُ من الخادم
+    runs-on: ubuntu-latest
+    # لا قاعدةَ هنا: هذا التطبيق لا يمسّ Postgres بحال، والبوابةُ هي سطحُه
+    # الوحيد. ووظيفةٌ مستقلةٌ تعني أن عطبَ العميل لا يُخفي عطبَ القاعدة.
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: التبعيات
+        run: npm --prefix web ci
+
+      - name: العميلُ المولَّد مطابقٌ للعقد المودع
+        # الفحصُ قبل البناء: عقدٌ تغيّر بلا توليدٍ يُفشل هنا برسالةٍ تقول ما
+        # يُفعل، بدل أن يظهر خطأَ أنواعٍ في البناء لا يدلّ على سببه.
+        run: npm --prefix web run check:client
+
+      - name: البوابةُ هي السطحُ الوحيد
+        run: npm --prefix web run check:boundary
+
+      - name: البناء
+        run: npm --prefix web run build
+
+      - name: العرضُ من الخادم — على الناتج لا على الإعداد
+        run: node scripts/check-server-rendered.mjs
+        working-directory: web
