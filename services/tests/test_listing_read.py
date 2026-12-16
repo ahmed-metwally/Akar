@@ -83,8 +83,8 @@ def seed():
         # تعاقبٌ حقيقي لا ترتيبُ أسطرٍ في اختبار.
         c.execute(
             "insert into listings.listing (id, property_id, owner_id, purpose, price,"
-            " status, published_at, seller_type) values"
-            " (%s,%s,%s,'sale',1600000,'published', now() - interval '200 day','owner')",
+            " status, published_at, seller_type, ownership_proven) values"
+            " (%s,%s,%s,'sale',1600000,'published', now() - interval '200 day','owner',true)",
             (str(L_OLD), str(P_FULL), str(OWNER)),
         )
         c.execute(
@@ -104,9 +104,9 @@ def seed():
         for lid, pid, owner, purpose, price, status, days, seller in listings:
             c.execute(
                 "insert into listings.listing (id, property_id, owner_id, purpose, price,"
-                " status, published_at, seller_type) values (%s,%s,%s,%s,%s,%s,"
+                " status, published_at, seller_type, ownership_proven) values (%s,%s,%s,%s,%s,%s,"
                 + ("now() - make_interval(days => %s)" if days is not None else "null")
-                + ",%s)",
+                + ",%s, true)",
                 (str(lid), str(pid), str(owner), purpose, price, status,
                  *( (days,) if days is not None else () ), seller),
             )
