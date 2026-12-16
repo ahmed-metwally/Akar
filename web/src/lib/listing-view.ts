@@ -36,6 +36,7 @@ export function toCardView(listing: ListingSummary): ListingCardView {
   const rooms = listing.attributes?.rooms;
   return {
     id: String(listing.listing_id),
+    reference: listing.reference,
     title: listingTitle(listing),
     markaz: listing.markaz,
     purpose: (listing.purpose === "rent" ? "rent" : "sale") as Purpose,

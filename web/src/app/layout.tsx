@@ -2,11 +2,12 @@ import type { Metadata, Viewport } from "next";
 
 // خطٌّ عربيٌّ مستضافٌ ذاتياً من حزمةٍ على npm: لا نداءَ لطرفٍ ثالث وقتَ العرض،
 // ولا اعتمادَ على الشبكة وقتَ البناء.
-import "@fontsource/ibm-plex-sans-arabic/400.css";
-import "@fontsource/ibm-plex-sans-arabic/500.css";
-import "@fontsource/ibm-plex-sans-arabic/600.css";
-import "@fontsource/cairo/600.css";
-import "@fontsource/cairo/700.css";
+// Noto Kufi Arabic: مفتوحُ المصدر برخصة SIL، مستضافٌ عندنا لا من شبكة خطوطٍ
+// خارجية — فلا طلبٌ إلى نطاقٍ ثالث على كل زيارة، ولا يسقط النصُّ إن سقط ذلك
+// النطاق. وأوزانُه الثلاثة هي ما تستعمله الصفحات، ولا رابعَ يُحمَّل بلا داعٍ.
+import "@fontsource/noto-kufi-arabic/400.css";
+import "@fontsource/noto-kufi-arabic/500.css";
+import "@fontsource/noto-kufi-arabic/700.css";
 import "./globals.css";
 
 // عربيٌّ من اليمين لليسار أصلاً لا إضافةً لاحقة (تذكرة 03).

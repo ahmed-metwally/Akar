@@ -18,6 +18,8 @@ class ListingFeedView(APIView):
         section = request.query_params.get("section")
         return Response(
             read.feed(
+                q=request.query_params.get("q"),
+                sort=request.query_params.get("sort"),
                 purpose=request.query_params.get("purpose"),
                 markaz=request.query_params.get("markaz"),
                 property_type=request.query_params.get("property_type"),

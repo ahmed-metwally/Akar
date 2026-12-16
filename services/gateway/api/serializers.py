@@ -50,6 +50,9 @@ class ListingSummarySerializer(serializers.Serializer):
     """
 
     listing_id = serializers.UUIDField(help_text="معرّفُ الإعلان.")
+    reference = serializers.CharField(
+        help_text="رقمُ الإعلان المعلن — ستُّ خانات. يُقال في التليفون ويُبحث به.",
+    )
     property_id = serializers.UUIDField(help_text="معرّفُ العقار — يثبت عبر إعلاناته.")
     purpose = serializers.CharField(help_text="بيعٌ أم إيجار.")
     price = serializers.DecimalField(max_digits=14, decimal_places=2,

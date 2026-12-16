@@ -132,6 +132,17 @@ paths:
         schema:
           type: string
         description: '`sale` أو `rent`.'
+      - in: query
+        name: q
+        schema:
+          type: string
+        description: رقمُ إعلانٍ من ستِّ خانات، أو اسمُ مركز.
+      - in: query
+        name: sort
+        schema:
+          type: string
+        description: '`newest` (الافتراض) · `price_asc` · `price_desc`. ولا ترتيبَ
+          بالمساحة: صفةُ عقارٍ خلف الحدّ.'
       tags:
       - listings
       security:
@@ -217,6 +228,10 @@ components:
           type: string
           format: uuid
           description: معرّفُ الإعلان.
+        reference:
+          type: string
+          description: رقمُ الإعلان المعلن — ستُّ خانات. يُقال في التليفون ويُبحث
+            به.
         property_id:
           type: string
           format: uuid
@@ -280,6 +295,7 @@ components:
       - property_type
       - published_at
       - purpose
+      - reference
     ListingPage:
       type: object
       description: صفحةٌ من الإعلانات، مرتَّبةٌ بالأحدث نشراً ولا شيءَ غيرُه.
@@ -320,6 +336,10 @@ components:
           type: string
           format: uuid
           description: معرّفُ الإعلان.
+        reference:
+          type: string
+          description: رقمُ الإعلان المعلن — ستُّ خانات. يُقال في التليفون ويُبحث
+            به.
         property_id:
           type: string
           format: uuid
@@ -372,6 +392,7 @@ components:
       - property_type
       - published_at
       - purpose
+      - reference
     PricePoint:
       type: object
       description: واقعةُ سعرٍ مُلاحَظة بتاريخها — لا سعرَ بيعٍ مُبلَّغ (MELK-0007).

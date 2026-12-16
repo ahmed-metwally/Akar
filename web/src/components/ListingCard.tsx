@@ -19,6 +19,7 @@ import { AreaIcon, BedIcon, PinIcon } from "./icons";
  */
 export type ListingCardView = {
   id: string;
+  reference: string;
   title: string;
   markaz: string;
   purpose: Purpose;
@@ -38,6 +39,12 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
         <a className="listing__title" href={`/listings/${listing.id}`}>
           {listing.title}
         </a>
+
+        {/*
+          رقمُ الإعلان: ستُّ خاناتٍ تُقال في التليفون ويُبحث بها. والمعرّفُ
+          الطويل في الرابط لا يُملى ولا يُحفظ.
+        */}
+        <p className="listing__ref">رقم الإعلان {listing.reference}</p>
 
         <div className="listing__meta">
           <span className="listing__metaitem">

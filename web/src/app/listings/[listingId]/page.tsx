@@ -56,8 +56,6 @@ export default async function ListingPage({ params }: Props) {
   return (
     <AppShell
       current="/listings"
-      purpose={purpose}
-      markazOptions={SHARQIA_MARKAZ}
       crumb={listingTitle(listing)}
     >
       <article className="detail">
@@ -66,6 +64,8 @@ export default async function ListingPage({ params }: Props) {
             {purposeLabel(purpose)}
           </span>
           <h1 className="detail__title">{listingTitle(listing)}</h1>
+          {/* ما يُقال في التليفون ويُلصَق في صندوق البحث. */}
+          <p className="detail__ref">رقم الإعلان {listing.reference}</p>
           <p className="detail__price">
             {formatPrice(Number(listing.price))}{" "}
             <span>{purpose === "rent" ? "جنيه / شهر" : "جنيه"}</span>

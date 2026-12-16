@@ -17,6 +17,25 @@ export function Hero({
       <form className="searchbar" action="/listings" method="get">
         <input type="hidden" name="purpose" value={purpose} />
         <div className="searchbar__card">
+          {/*
+            الصندوقُ الحرُّ أولاً، وهو نفسُه صندوقُ `FilterBar` في صفحة النتائج:
+            **سؤالٌ واحد في الموضعين**. وكان الباحثُ يأتي برقم إعلانٍ سمعه في
+            التليفون فلا يجد أين يلصقه.
+          */}
+          <div className="searchbar__field searchbar__field--text">
+            <span className="searchbar__icon"><SearchIcon /></span>
+            <label className="visually-hidden" htmlFor="hero-q">
+              ابحث برقم الإعلان أو باسم المركز
+            </label>
+            <input
+              id="hero-q"
+              name="q"
+              type="search"
+              className="searchbar__text"
+              placeholder="رقم الإعلان أو اسم المركز"
+            />
+          </div>
+
           <div className="searchbar__field">
             <span className="searchbar__icon"><PinIcon /></span>
             <label className="visually-hidden" htmlFor="hero-markaz">المركز</label>

@@ -55,8 +55,8 @@ class MeView(APIView):
 # المرشِّحاتُ الأربعة. §ت-11 أجّل الأخيرَين، **ونقض مالكُ المنتج التأجيل**
 # (15 ديسمبر 2026) مع اعتماد تصميم الواجهة — والنقضُ مسجَّلٌ في تذكرة 04.
 SEARCH_PARAMS = frozenset({
-    "purpose", "markaz", "property_type", "min_price", "max_price",
-    "page", "page_size",
+    "q", "purpose", "markaz", "property_type", "min_price", "max_price",
+    "sort", "page", "page_size",
 })
 
 _DOWNSTREAM = OpenApiResponse(
@@ -132,8 +132,14 @@ class ListingSearchView(APIView):
         operation_id="searchListings",
         summary="بحثٌ بالغرض والمركز والنوع ونطاق السعر",
         parameters=[
+            OpenApiParameter("q", str,
+                             description="رقمُ إعلانٍ من ستِّ خانات، أو اسمُ مركز."),
             OpenApiParameter("purpose", str, description="`sale` أو `rent`."),
             OpenApiParameter("markaz", str, description="مركزُ المحافظة."),
+            OpenApiParameter("sort", str,
+                             description="`newest` (الافتراض) · `price_asc` · "
+                                         "`price_desc`. ولا ترتيبَ بالمساحة: "
+                                         "صفةُ عقارٍ خلف الحدّ."),
             OpenApiParameter("property_type", str,
                              description="من معجم `catalog`: apartment · house · "
                                          "villa · building_land · farm_land · shop."),
@@ -157,11 +163,13 @@ class ListingSearchView(APIView):
             )
         payload, failure = _from_unit(
             catalog_listings.listing_feed,
+            q=request.query_params.get("q"),
             purpose=request.query_params.get("purpose"),
             markaz=request.query_params.get("markaz"),
             property_type=request.query_params.get("property_type"),
             min_price=request.query_params.get("min_price"),
             max_price=request.query_params.get("max_price"),
+            sort=request.query_params.get("sort"),
             page=request.query_params.get("page"),
             page_size=request.query_params.get("page_size"),
         )

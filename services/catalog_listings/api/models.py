@@ -54,6 +54,9 @@ class Listing(models.Model):
     DB_ALIAS = "listings"
 
     id = models.UUIDField(primary_key=True)
+    # رقمُ الإعلان المعلن: ستُّ خاناتٍ تُقال في التليفون. وهو غيرُ المعرّف —
+    # هذا للناس وذاك للنظام.
+    reference = models.TextField()
     property_id = models.UUIDField()
     owner_id = models.UUIDField()
     purpose = models.TextField()

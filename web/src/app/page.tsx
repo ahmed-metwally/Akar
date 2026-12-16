@@ -5,6 +5,7 @@ import { ListingGrid } from "@/components/ListingGrid";
 import { searchListings } from "@/lib/api/listings";
 import { toCardView } from "@/lib/listing-view";
 import { Sidebar } from "@/components/Sidebar";
+import { SiteFooter } from "@/components/SiteFooter";
 import { TopBar } from "@/components/TopBar";
 import { readPurpose } from "@/lib/display";
 import { SHARQIA_MARKAZ } from "@/lib/markaz";
@@ -35,7 +36,7 @@ export default async function HomePage({
 
       {/* القائمةُ الجانبية تحت الواجهة لا بجوارها: الواجهةُ بعرض الشاشة. */}
       <div className="shell">
-        <Sidebar current="/" purpose={purpose} markazOptions={SHARQIA_MARKAZ} />
+        <Sidebar current="/" />
         <main className="main">
           <div className="page">
             <section className="section">
@@ -89,12 +90,14 @@ export default async function HomePage({
             <CtaBand />
           </div>
 
-          <footer className="footer">
-            <span>مِلْك — سوق عقارات محافظة الشرقية</span>
-            <span>التواصلُ داخل المنصة: لا يُعرض رقمُ تليفونٍ على أي صفحة.</span>
-          </footer>
         </main>
       </div>
+
+      {/*
+        الذيلُ خارج `.shell` لا داخل عمود المحتوى: يمتدّ تحت الصفحة كلِّها بما
+        فيها القائمة الجانبية، وإلا بقي بجانبه فراغٌ بعرض القائمة.
+      */}
+      <SiteFooter />
     </>
   );
 }

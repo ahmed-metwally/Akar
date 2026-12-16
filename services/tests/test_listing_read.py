@@ -140,13 +140,21 @@ check("ولا حقلَ اكتمالٍ أو دفعٍ في النموذج أصلا
 print("\n=== 3. المرشِّحاتُ أربعة، ولا خامسَ لها ===")
 # §ت-11 أجّل النوعَ والسعر، **ونقض مالكُ المنتج التأجيل** (15 ديسمبر 2026)
 # والنقضُ مسجَّلٌ في تذكرة 04. فالاختبارُ يحرس الأربعةَ ويحرس ألّا تزيد.
+#
+# ثم أُضيف `q` و`sort` (16 ديسمبر 2026)، **وكان الحارسُ يمنع `sort` نصّاً
+# فأمسكهما** — وهذا عملُه. والقرارُ أن يُسمح بهما لأن ما كان يحرسه الحارسُ شيءٌ
+# آخر: أن لا يُرتَّب بالاكتمال ولا بالدفع (MELK-0016 §4 · MELK-0017). و`sort`
+# هنا اختيارُ الباحثِ نفسِه من بين «الأحدث» و«الأقلّ سعراً» و«الأعلى سعراً»،
+# ولا واحدٌ منها اكتمالٌ ولا دفع — فحراستُها تنتقل إلى **قيم** `ORDERINGS` في
+# الفقرة 11، لا إلى منع الاسم. و`q` صندوقُ بحثٍ لا مرشِّحُ صفة: يقبل رقمَ
+# إعلانٍ أو اسمَ مركز، وكلاهما داخلَ الأربعة أصلاً.
 import inspect  # noqa: E402
 params = set(inspect.signature(read.feed).parameters)
 check("الأربعةُ مرشِّحات",
       {"purpose", "markaz", "property_type", "min_price", "max_price"} <= params)
-check("ولا خامسَ بالانجراف",
+check("ولا مرشِّحَ صفةٍ بالانجراف",
       not params & {"rooms", "bathrooms", "finishing", "floor", "area_size",
-                    "completeness", "sort", "boost"},
+                    "completeness", "boost"},
       f"params={sorted(params)}")
 
 with db_identity():
@@ -194,7 +202,15 @@ print("\n=== 5. القائمةُ الافتراضية ملّاكٌ وحدهم ==
 check("وحدةُ المطوّر المنشورة لا تظهر في الافتراضي", str(L_DEV) not in ids)
 with db_identity():
     devs = {i["listing_id"] for i in read.feed(seller_type="developer", page_size=50)["items"]}
-check("وتظهر في فهرسها الثاني وحدَها", devs == {str(L_DEV)}, f"devs={devs}")
+# وحدةُ هذا التشغيل حاضرة، وكلُّ ما في الفهرس من صنف المطوّر. **ولا يُشترط أن
+# يكون وحدَه**: الفحصُ كان يقول `== {L_DEV}` فيُحمِّر على قاعدةٍ فيها صفوفُ
+# تشغيلٍ سابق — وهو خطأٌ في الفحص لا في النظام. والمعنى المقصود: لا مالكَ
+# يتسرّب إلى فهرس المطوّرين.
+check("ووحدةُ هذا التشغيل حاضرةٌ في فهرسها الثاني", str(L_DEV) in devs, f"devs={devs}")
+with db_identity():
+    owners = {i["listing_id"] for i in read.feed(page_size=50)["items"]}
+check("ولا إعلانَ مالكٍ واحدٍ يتسرّب إلى فهرس المطوّرين",
+      not (devs & owners), f"overlap={devs & owners}")
 
 print("\n=== 6. لا رقمَ تليفونٍ في أيِّ جسمِ جواب ===")
 with db_identity():
@@ -241,6 +257,56 @@ check("وفيه سعرُ الإعلان السابق",
       any(h.startswith("1600000") for h in history), f"history={history}")
 check("وسعرُ الإعلان القائم",
       any(h.startswith("1450000") for h in history), f"history={history}")
+
+print("\n=== 10. رقمُ الإعلان المعلن، والصندوقُ الحرّ ===")
+with db_identity():
+    everything = read.feed(page_size=50)
+refs = [row["reference"] for row in everything["items"]]
+check("كلُّ رقمٍ ستُّ خاناتٍ عشرية",
+      all(isinstance(r, str) and r.isdigit() and len(r) == 6 for r in refs), f"refs={refs}")
+check("ولا رقمَ مكرَّراً", len(set(refs)) == len(refs), f"refs={refs}")
+
+with db_identity():
+    by_number = read.feed(q=refs[0])
+check("البحثُ بالرقم يُرجع إعلانَه وحدَه",
+      by_number["total"] == 1 and by_number["items"][0]["reference"] == refs[0],
+      f"total={by_number['total']}")
+
+# رقمٌ لا وجودَ له نتائجُه صفر، **لا كلُّ السوق**: لو سقط المرشِّحُ صامتاً لرأى
+# الباحثُ خلاصةً كاملةً وظنّ أن إعلانه بينها.
+with db_identity():
+    absent = read.feed(q="999999")
+check("ورقمٌ غيرُ موجودٍ لا يُرجع شيئاً", absent["total"] == 0, f"total={absent['total']}")
+
+# اسمُ مركزٍ ناقصٌ يوافق: الباحثُ يكتب «زقازيق» لا «الزقازيق».
+whole = everything["items"][0]["markaz"]
+part = whole[2:] if whole.startswith("ال") else whole[1:]
+with db_identity():
+    by_name = read.feed(q=part, page_size=50)
+check(f"والبحثُ بجزءٍ من الاسم «{part}» يوافق {whole}",
+      by_name["total"] >= 1 and all(i["markaz"] == whole for i in by_name["items"]),
+      f"total={by_name['total']}")
+
+# المرشِّحُ الصريحُ يغلب الصندوقَ الحرّ، فلا يُوسِّع الحرُّ بحثاً ضُيِّق.
+with db_identity():
+    both = read.feed(q="قنا", markaz=whole, page_size=50)
+check("والمركزُ المختار يغلب نصَّ الصندوق الحرّ",
+      all(i["markaz"] == whole for i in both["items"]),
+      f"markaz={[i['markaz'] for i in both['items']]}")
+
+print("\n=== 11. الترتيبُ الذي يختاره الباحث ===")
+with db_identity():
+    asc = [float(i["price"]) for i in read.feed(sort="price_asc", purpose="sale", page_size=50)["items"]]
+    desc = [float(i["price"]) for i in read.feed(sort="price_desc", purpose="sale", page_size=50)["items"]]
+    unknown = read.feed(sort="area", page_size=50)["items"]
+check("الأقلُّ سعراً تصاعديّ", asc == sorted(asc), f"asc={asc}")
+check("والأعلى سعراً تنازليّ", desc == sorted(desc, reverse=True), f"desc={desc}")
+check("وترتيبٌ مجهولٌ يسقط على الأحدث نشراً ولا يرمي",
+      [i["listing_id"] for i in unknown] == [i["listing_id"] for i in everything["items"]])
+# **ولا ترتيبَ بالمساحة**: صفةُ عقارٍ خلف الحدّ، وفرزُها يستلزم قراءةَ كلِّ
+# المطابق من المخططين في كل طلب — فيسقط الترقيم. وهذا الفحصُ يمنع تسلُّلَها.
+check("والمساحةُ ليست في الترتيبات",
+      not {"area", "area_size"} & set(read.ORDERINGS), f"orderings={sorted(read.ORDERINGS)}")
 
 print("\n" + "=" * 48)
 print(f"نجح {ok} · فشل {fail}")

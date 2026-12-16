@@ -1,19 +1,15 @@
 import type { ReactNode } from "react";
-import type { Purpose } from "@/lib/display";
 import { Sidebar } from "./Sidebar";
+import { SiteFooter } from "./SiteFooter";
 import { TopBar } from "./TopBar";
 
 export function AppShell({
   current,
-  purpose,
-  markazOptions,
   crumb,
   toolbar,
   children,
 }: {
   current: string;
-  purpose: Purpose;
-  markazOptions: readonly string[];
   crumb: string;
   toolbar?: ReactNode;
   children: ReactNode;
@@ -22,11 +18,7 @@ export function AppShell({
     <>
       <TopBar current={current} />
       <div className="shell">
-        <Sidebar
-          current={current}
-          purpose={purpose}
-          markazOptions={markazOptions}
-        />
+        <Sidebar current={current} />
         <div className="main">
           <div className="crumbbar">
             <p className="crumbbar__path">
@@ -36,12 +28,14 @@ export function AppShell({
             {toolbar}
           </div>
           <div className="page">{children}</div>
-          <footer className="footer">
-            <span>مِلْك — سوق عقارات محافظة الشرقية</span>
-            <span>التواصلُ داخل المنصة: لا يُعرض رقمُ تليفونٍ على أي صفحة.</span>
-          </footer>
         </div>
       </div>
+
+      {/*
+        الذيلُ خارج `.shell` لا داخل عمود المحتوى: يمتدّ تحت الصفحة كلِّها
+        بما فيها القائمة الجانبية، وإلا بقي بجانبه فراغٌ بعرض القائمة.
+      */}
+      <SiteFooter />
     </>
   );
 }

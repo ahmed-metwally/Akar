@@ -19,6 +19,7 @@
 import uuid
 
 from django.db import models
+from django.db.models import Func, Value
 
 
 class ListingDraft(models.Model):
@@ -32,6 +33,17 @@ class ListingDraft(models.Model):
     DB_ALIAS = "listings"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4)
+    # **تملؤه القاعدةُ بتسلسلها**، و`db_default` هو الذي يقول ذلك لـ Django:
+    # بدونه يُدرج Django عموداً صريحاً بقيمة NULL فيكسر قيدَ `not null` — وهو
+    # ما حدث فعلاً، وأمسكه اختبارُ الإدخال الإداري. ومعه يُحذف العمودُ من جملة
+    # الإدراج ويُستردّ في `returning`، فيعرف الأمرُ الرقمَ فورَ الحفظ.
+    reference = models.TextField(
+        db_default=Func(
+            Value("listings.listing_reference_seq"),
+            function="nextval",
+            output_field=models.TextField(),
+        ),
+    )
     property_id = models.UUIDField()
     owner_id = models.UUIDField()
     purpose = models.TextField()

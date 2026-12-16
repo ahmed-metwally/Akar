@@ -32,8 +32,13 @@
   --topbar-h: 72px;
   --sidebar-w: 248px;
 
-  --font-ui: "IBM Plex Sans Arabic", system-ui, sans-serif;
-  --font-display: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  /* Noto Kufi Arabic للعربية، وهو خطُّ المنصة الرسمية المصرية — فالقارئُ
+     المصريّ يقرأ العقارَ بهذا الشكل أصلاً. وهو كوفيٌّ هندسيّ، أعرضُ من نسخيّ
+     وأبطأُ قراءةً في الفقرات الطويلة، فالمتنُ يأخذ ارتفاعَ سطرٍ أوسع.
+     ولا حرفَ لاتينياً فيه، فالأرقامُ والكلماتُ الإنجليزية تسقط على بديلٍ
+     مذكورٍ بعده — وهذا مقصودٌ لا نقص. */
+  --font-ui: "Noto Kufi Arabic", system-ui, sans-serif;
+  --font-display: "Noto Kufi Arabic", system-ui, sans-serif;
 }
 
 * { box-sizing: border-box; }
@@ -45,7 +50,9 @@ body {
   color: var(--text);
   font-family: var(--font-ui);
   font-size: 14px;
-  line-height: 1.6;
+  /* الكوفيُّ أعرضُ من النسخيّ وأبطأُ قراءةً في المتن، فالسطرُ يأخذ تنفّساً
+     أوسع — 1.6 كانت مضبوطةً على خطٍّ أضيق. */
+  line-height: 1.75;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -451,3 +458,113 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   .detail__title { font-size: 23px; }
   .detail__price { font-size: 21px; }
 }
+
+/* ═══ شريطُ التصفية — سطحُ التصفية الوحيد في صفحة النتائج ═══ */
+.filterbar {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  display: grid;
+  gap: 12px;
+}
+.filterbar__row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.filterbar__row--fields > .field { flex: 1 1 150px; min-width: 130px; }
+.filterbar__search {
+  position: relative;
+  flex: 1 1 320px;
+  display: flex;
+  align-items: center;
+}
+.filterbar__icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  display: flex;
+  color: var(--faint);
+  pointer-events: none;
+}
+.filterbar__input {
+  width: 100%;
+  padding: 11px 38px 11px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.filterbar__input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.filterbar__go { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; }
+.filterbar__reset {
+  flex: 0 0 auto;
+  align-self: flex-end;
+  padding-bottom: 11px;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.filterbar__reset:hover { color: var(--navy); }
+.seg--inline { flex: 0 0 auto; align-self: flex-end; }
+
+/* رقمُ الإعلان المعلن */
+.listing__ref, .detail__ref {
+  margin: 0;
+  font-size: 12px;
+  color: var(--faint);
+  letter-spacing: 0.02em;
+}
+.detail__ref { margin-top: 4px; font-size: 13px; }
+
+/* ═══ ذيلُ الموقع ═══ */
+.sitefoot {
+  margin-top: 0;
+  clear: both;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.sitefoot__cols {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 26px 32px;
+  padding: 32px 28px 26px;
+  max-width: 1180px;
+  margin-inline: auto;
+}
+.sitefoot__head {
+  margin: 0 0 12px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--navy);
+}
+.sitefoot__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.sitefoot__list a { font-size: 13px; color: var(--muted); }
+.sitefoot__list a:hover { color: var(--navy); text-decoration: underline; text-underline-offset: 3px; }
+.sitefoot__bar {
+  border-top: 1px solid var(--line);
+  padding: 16px 28px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--faint);
+}
+.sitefoot__brand { font-family: var(--font-display); font-weight: 700; color: var(--navy); }
+
+/* الصندوقُ الحرُّ في شريط الواجهة — أوسعُ من حقول الاختيار بجانبه */
+.searchbar__field--text { flex: 1.7 1 240px; }
+.searchbar__text {
+  width: 100%;
+  padding: 0 4px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+}
+.searchbar__text::placeholder { color: var(--faint); }
+.searchbar__text:focus-visible { outline: none; }
+.searchbar__field--text:focus-within { box-shadow: inset 0 0 0 2px var(--gold); border-radius: 10px; }

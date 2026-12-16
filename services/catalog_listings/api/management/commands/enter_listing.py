@@ -103,7 +103,10 @@ class Command(BaseCommand):
                 f"(المُدخِل {admin_id} أو المالك {owner_id}).\n{exc}"
             ) from exc
         self.stdout.write(
-            f"أُدخل بالأثر: العقار {property_id} · الإعلان {listing.id} · الحالة draft.\n"
+            f"أُدخل بالأثر: العقار {property_id} · الإعلان {listing.id}\n"
+            # الرقمُ المعلن يُطبع هنا لأنه ما يُقال للمالك في التليفون — والمعرّفُ
+            # أعلاه للنظام. وتملؤه القاعدةُ، فيُستردّ في `returning` عند الحفظ.
+            f"رقمُ الإعلان المعلن: {listing.reference} · الحالة draft.\n"
             "ولا يُنشر قبل أن يُقبل دليلُ الملكية في مساره."
         )
 

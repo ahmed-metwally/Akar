@@ -7,10 +7,12 @@ export type ListingPage = components["schemas"]["ListingPage"];
 
 /** ما يصل من عنوان الصفحة. أسماؤه أسماءُ الواجهة لا أسماءُ العقد. */
 export type SeekerQuery = {
+  q?: string;
   purpose?: string;
   markaz?: string;
   type?: string;
   budget?: string;
+  sort?: string;
   page?: string;
 };
 
@@ -30,6 +32,13 @@ export function priceRange(budget?: string) {
   if (high && Number.isFinite(Number(high))) range.max_price = high;
   return range;
 }
+
+/**
+ * الترتيباتُ التي تقبلها الخدمة. وما سواها يُحذف من الطلب بدل إرساله:
+ * `?sort=مساحة` يصل الخدمةَ فتسقط على الافتراض، لكن إرسالَه يجعل الرابطَ
+ * يَعِد بما لا يحدث.
+ */
+const SORTS = new Set(["newest", "price_asc", "price_desc"]);
 
 /** الصفحةُ الأولى حين يكون الرقم غائباً أو غيرَ رقم. والعقدُ يأخذ عدداً لا نصّاً. */
 function pageNumber(raw?: string): number {
@@ -68,6 +77,9 @@ export async function searchListings(query: SeekerQuery): Promise<ListingPage | 
     const { data, error } = await createGatewayClient().GET("/api/v1/listings/search", {
       params: {
         query: {
+          // الفراغُ يُحذف: `?q=` في الرابط ليس بحثاً عن لا شيء.
+          ...(query.q?.trim() ? { q: query.q.trim() } : {}),
+          ...(query.sort && SORTS.has(query.sort) ? { sort: query.sort } : {}),
           purpose: query.purpose,
           markaz: query.markaz,
           property_type: query.type,

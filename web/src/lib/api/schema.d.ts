@@ -135,6 +135,8 @@ export interface components {
              * @description معرّفُ الإعلان.
              */
             listing_id: string;
+            /** @description رقمُ الإعلان المعلن — ستُّ خانات. يُقال في التليفون ويُبحث به. */
+            reference: string;
             /**
              * Format: uuid
              * @description معرّفُ العقار — يثبت عبر إعلاناته.
@@ -196,6 +198,8 @@ export interface components {
              * @description معرّفُ الإعلان.
              */
             listing_id: string;
+            /** @description رقمُ الإعلان المعلن — ستُّ خانات. يُقال في التليفون ويُبحث به. */
+            reference: string;
             /**
              * Format: uuid
              * @description معرّفُ العقار — يثبت عبر إعلاناته.
@@ -356,6 +360,10 @@ export interface operations {
                 property_type?: string;
                 /** @description `sale` أو `rent`. */
                 purpose?: string;
+                /** @description رقمُ إعلانٍ من ستِّ خانات، أو اسمُ مركز. */
+                q?: string;
+                /** @description `newest` (الافتراض) · `price_asc` · `price_desc`. ولا ترتيبَ بالمساحة: صفةُ عقارٍ خلف الحدّ. */
+                sort?: string;
             };
             header?: never;
             path?: never;

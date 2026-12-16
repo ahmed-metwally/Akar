@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
+import { FilterBar } from "@/components/FilterBar";
 import { ListingGrid } from "@/components/ListingGrid";
 import { ResultsToolbar } from "@/components/ResultsToolbar";
 import { searchListings } from "@/lib/api/listings";
@@ -8,6 +9,13 @@ import { toCardView } from "@/lib/listing-view";
 import { SHARQIA_MARKAZ } from "@/lib/markaz";
 
 type Params = Record<string, string | string[] | undefined>;
+
+/** ما يُقرأ على شريط النتائج مقابلَ ما يُرسَل في الرابط. */
+const ORDER_LABEL: Record<string, string> = {
+  newest: "الأحدث نشراً",
+  price_asc: "الأقلّ سعراً",
+  price_desc: "الأعلى سعراً",
+};
 
 /** أولُ قيمةٍ فقط: `?markaz=أ&markaz=ب` لا يُوسِّع البحثَ من خلف المرشِّح. */
 function one(value: string | string[] | undefined) {
@@ -35,11 +43,18 @@ export default async function ListingsPage({
 }) {
   const params = await searchParams;
   const purpose = readPurpose(params.purpose);
+  const q = one(params.q);
+  const markaz = one(params.markaz);
+  const type = one(params.type);
+  const budget = one(params.budget);
+  const sort = one(params.sort);
   const page = await searchListings({
+    q,
     purpose,
-    markaz: one(params.markaz),
-    type: one(params.type),
-    budget: one(params.budget),
+    markaz,
+    type,
+    budget,
+    sort,
     page: one(params.page),
   });
 
@@ -60,18 +75,31 @@ export default async function ListingsPage({
   return (
     <AppShell
       current="/listings"
-      purpose={purpose}
-      markazOptions={SHARQIA_MARKAZ}
       crumb="الإعلانات"
       toolbar={
         <ResultsToolbar
           // العددُ الكلّي لا طولُ الصفحة: «20 إعلاناً» على صفحةٍ من خمسين
           // يُقرأ أن هذا كلُّ السوق، فينصرف الباحث وهو يظنّ أن لا شيءَ هنا.
           count={page?.total ?? null}
-          orderLabel="الأحدث نشراً"
+          orderLabel={ORDER_LABEL[sort ?? "newest"] ?? ORDER_LABEL.newest!}
         />
       }
     >
+      {/*
+        **سطحُ التصفية الوحيد.** وكان معه نموذجٌ في القائمة الجانبية يسأل
+        الأسئلةَ نفسَها، فحُذف من هناك: سطحان على شاشةٍ واحدة لا يعرف الزائرُ
+        أيَّهما يعمل.
+      */}
+      <FilterBar
+        q={q}
+        purpose={purpose}
+        markaz={markaz}
+        type={type}
+        budget={budget}
+        sort={sort}
+        markazOptions={SHARQIA_MARKAZ}
+      />
+
       {/*
         السطرُ الثابت من MELK-0017: يُعرض مرةً على الصفحة، **لا وسماً على كل
         بطاقة**. ووسمٌ على بطاقةٍ دون أخرى يُعيد بناء سلّم الثقة الذي هُدم.

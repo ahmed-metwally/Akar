@@ -8,8 +8,6 @@ export default function SavedSearchesPage() {
   return (
     <AppShell
       current="/saved"
-      purpose="sale"
-      markazOptions={SHARQIA_MARKAZ}
       crumb="بحثي المحفوظ"
     >
       <section className="empty">
