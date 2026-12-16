@@ -53,9 +53,12 @@ def q(sql, params=None):
 
 print("\n=== 1. المعجمُ في القاعدة ===")
 
-rows = q("select name from catalog.markaz order by name")
+# **والمقارنةُ على محافظةٍ بعينها منذ #136**: الجدولُ صار وطنياً (27 محافظة)،
+# و`markaz.ts` قائمةُ الشرقية وحدها — فمقارنتُه بالجدول كلِّه تقارن قائمةً
+# بمحافظةٍ واحدة بشجرةِ الجمهورية، وتحمرّ على 159 مركزاً صحيحاً.
+rows = q("select name from catalog.markaz where governorate = 'الشرقية' order by name")
 names = [r[0] for r in rows]
-check("جدولُ catalog.markaz موجودٌ ومزروع", len(names) >= 16, str(len(names)))
+check("معجمُ الشرقية مزروع", len(names) >= 16, str(len(names)))
 check("ولا اسمَ مكرَّرٌ فيه", len(names) == len(set(names)))
 
 check(
