@@ -55,9 +55,25 @@ with owner.cursor() as c:
     c.execute("""insert into identity.app_user (id, phone, display_name, is_admin) values
         (%s, %s, 'مالك', false), (%s, %s, 'آخر', false), (%s, %s, 'إدارة', true)""",
         (U_OWNER, f"+2010{SUF}1", U_OTHER, f"+2010{SUF}2", U_ADMIN, f"+2010{SUF}3"))
+    # **والمراجِعُ يُسمّى، ولا يكفي أن يكون إدارياً** (#40 · MELK-0002): بعد تذكرة
+    # 40 صار `app_is_admin()` لا يفتح مستنداً، فمن يقرأ هنا هو من سمّته قيمةُ
+    # `reviewer_user_id` في مخطط `verification` — ولو تُركت فارغةً لسقط كلُّ
+    # نداءِ غيرِ مالكٍ بـ«لا قيمة مضبوطة» بدل «لا صلاحية»، وهو الصوابُ: لا مراجِعَ
+    # معيَّنٌ يعني لا قراءةَ أصلاً، لا قراءةً للجميع.
+    c.execute("select set_config('app.user_id', %s, false)", (U_ADMIN,))
+    c.execute("""insert into verification.setting (key, value, updated_by)
+                 values ('reviewer_user_id', %s, %s)
+                 on conflict (key) do update set value = excluded.value""",
+              (U_ADMIN, U_ADMIN))
     c.execute("""insert into verification.verification (id, user_id, level, document_hash)
                  values (%s, %s, 'utility_bill', %s)""",
               (V_ID, U_OWNER, f"h-{SUF}"))
+    # **ويَنسخ ما هو سارٍ قبل أن يُنشئ نسختَه.** الفهرسُ يسمح بساريةٍ واحدةٍ في
+    # القاعدة كلّها، وطقمٌ آخر قد يكون أنشأ نسخته قبلنا — وترتيبُ التشغيل ليس
+    # عقداً. والنسخُ هنا ليس حيلةَ اختبار: هو عينُ ما تفعله سياسةُ احتفاظٍ جديدة،
+    # وهذا الطقمُ هو مالكُ دورة النسخ أصلاً.
+    c.execute("""update verification.retention_policy set superseded_at = now()
+                 where superseded_at is null""")
     c.execute("insert into verification.retention_policy (version, policy_hash) values (%s, %s)",
               (f"v1-{SUF}", f"hash-v1-{SUF}"))
 
@@ -171,19 +187,19 @@ check("حساب آخر لا يُصدر إذناً على مستند غيره",
       raises(lambda: cur.execute("select verification.authorize_document_read(%s)", (DOC,)), "لا صلاحية"))
 svc.rollback()
 
-cur = as_user(U_ADMIN)
+cur = as_user(U_ADMIN)   # ← وهو المراجِعُ المسمّى أعلاه
 cur.execute("select verification.authorize_document_read(%s)", (DOC,))
 GA = cur.fetchone()[0]
 svc.commit()
 cur = as_user(U_ADMIN)
 cur.execute("select id from verification.read_verification_document(%s,%s)", (DOC, GA))
-check("الإدارة تقرأ المستند", cur.fetchone() is not None)
+check("المراجِعُ المسمّى يقرأ المستند", cur.fetchone() is not None)
 svc.commit()
 with owner.cursor() as c:
     c.execute("""select payload->>'as_admin' from event
                  where type='document.read_authorized' and actor_id = %s
                  order by occurred_at desc limit 1""", (U_ADMIN,))
-    check("الحدث يميّز قراءة الإدارة", c.fetchone()[0] == "true")
+    check("الحدث يميّز قراءةَ غيرِ المالك", c.fetchone()[0] == "true")
 
 print("\n— السحب —")
 
