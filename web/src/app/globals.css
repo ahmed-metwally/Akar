@@ -236,7 +236,14 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 .footer--wide { max-width: 1280px; margin: 46px auto 0; }
 
 @media (max-width: 1000px) {
-  .topnav__links { display: none; }
+  /* شريطٌ يُمرَّر أفقياً لا شريطٌ يختفي: الإخفاءُ بلا بديلٍ يترك صفحاتِ
+     التعريف والتواصل بلا تنقُّلٍ على الموبايل — وهو العرضُ الأول. */
+  .topnav__links {
+    margin: 0; gap: 2px; overflow-x: auto; flex-wrap: nowrap;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  }
+  .topnav__links::-webkit-scrollbar { display: none; }
+  .topnav__link { white-space: nowrap; }
   .brandmark__tag { display: none; }
   .hero__inner { padding: 54px 18px 86px; }
   .hero__title { font-size: 29px; }

@@ -24,8 +24,16 @@ type Props = { params: Promise<{ listingId: string }> };
  * الفتح: النوعُ والمركزُ والسعرُ والمساحة — ولا رقمَ تليفون (MELK-0008).
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const listing = await getListing((await params).listingId);
-  if (!listing) return { title: "إعلانٌ غيرُ متاح — مِلْك" };
+  const fetched = await getListing((await params).listingId);
+  if (fetched.state !== "ok") {
+    // وانقطاعُ البوّابة **لا يُفهرَس**: الصفحةُ تُسلَّم 200 كي لا يقرأها الزاحفُ
+    // غياباً، و`noindex` يمنع أن يُفهرَس نصُّ الانقطاع مكانَ الإعلان.
+    return {
+      title: "إعلانٌ غيرُ متاح — مِلْك",
+      robots: { index: false, follow: true },
+    };
+  }
+  const listing = fetched.data;
 
   const title = `${listingTitle(listing)} — ${formatPrice(Number(listing.price))} جنيه`;
   const description =
@@ -40,14 +48,48 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/listings/${listing.listing_id}` },
-    openGraph: { title, description, type: "article" },
+    // صورةُ المعاينة: بلا `images` تظهر بطاقةُ عنوانٍ ووصفٍ بلا صورة، واللينكُ
+    // **قناةُ الاكتساب** (MELK-0029). وصورُ الإعلان نفسِها مؤجَّلةٌ إلى تذكرة
+    // النشر، فالمعاينةُ على صورةٍ ثابتةٍ للمنصة حتى تأتي.
+    openGraph: {
+      title,
+      description,
+      type: "article",
+      images: [{ url: "/og.png", width: 1200, height: 630, alt: "مِلْك" }],
+    },
   };
 }
 
 export default async function ListingPage({ params }: Props) {
-  const listing = await getListing((await params).listingId);
+  const fetched = await getListing((await params).listingId);
+
   // وغيرُ المنشور لا يُفرَّق عن غير الموجود: الفرقُ نفسُه معلومة.
-  if (!listing) notFound();
+  if (fetched.state === "absent") notFound();
+
+  // **وانقطاعُ البوّابة ليس غياباً.** كان الاثنان `null` فيُجيبان 404: رابطُ
+  // إعلانٍ حيٍّ يُقرأ «ذهب» أثناء انقطاعٍ عابر، والزاحفُ يُسقط الأصلَ الذي
+  // لأجله اختير الويب أولاً (MELK-0029 §2). والـ200 هنا مع `noindex` ثمنٌ
+  // مُقَرٌّ به: 503 أصحُّ دلالةً، ولا تملك صفحةُ App Router ضبطَ حالتها.
+  if (fetched.state !== "ok") {
+    return (
+      <AppShell
+        current="/listings"
+        purpose={readPurpose(undefined)}
+        markazOptions={SHARQIA_MARKAZ}
+        crumb="إعلان"
+      >
+        <section className="empty">
+          <h1 className="empty__title">تعذّر عرضُ هذا الإعلان الآن</h1>
+          <p className="empty__body">
+            الخللُ عندنا لا في الرابط. الإعلانُ لم يُحذف، وصفحتُه تعود حين تعود
+            الخدمة — أعِد المحاولة بعد قليل.
+          </p>
+        </section>
+      </AppShell>
+    );
+  }
+
+  const listing = fetched.data;
 
   const purpose = readPurpose(listing.purpose);
   const rooms = listing.attributes?.rooms ?? null;

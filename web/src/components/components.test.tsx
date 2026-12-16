@@ -1,3 +1,6 @@
+import { existsSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HeroVideo } from "./HeroVideo";
@@ -8,6 +11,8 @@ import { Sidebar } from "./Sidebar";
 import { TopBar } from "./TopBar";
 
 afterEach(cleanup);
+
+const APP_DIR = resolve(dirname(fileURLToPath(import.meta.url)), "..", "app");
 
 const listing: ListingCardView = {
   id: "4821",
@@ -27,11 +32,25 @@ describe("TopBar", () => {
     );
   });
 
+  /**
+   * **والمقارنةُ بالقرص لا بنسخةٍ في الاختبار.** كان الاختبار يقارن الروابطَ
+   * بقائمةٍ مكتوبةٍ فيه، فيمرّ أخضر على رابطٍ مكسور ما دامت القائمتان تتفقان —
+   * اسمُه يَعِد بما لا يفحصه. فصار كلُّ رابطٍ يُطابَق بملفِّ صفحةٍ قائم.
+   */
   it("لا يربط إلى صفحةٍ غير قائمة", () => {
     render(<TopBar current="/" />);
     const nav = screen.getByRole("navigation", { name: "التنقّل الرئيسي" });
-    const hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/listings", "/about", "/services", "/blog", "/contact"]);
+    const hrefs = Array.from(nav.querySelectorAll("a")).map(
+      (a) => a.getAttribute("href") ?? "",
+    );
+
+    expect(hrefs.length).toBeGreaterThan(0);
+    for (const href of hrefs) {
+      expect(href, "رابطٌ داخليٌّ نسبيّ").toMatch(/^\//);
+      const segment = href === "/" ? "" : href.replace(/^\/|\/$/g, "");
+      const page = resolve(APP_DIR, segment, "page.tsx");
+      expect(existsSync(page), `لا صفحةَ على القرص للرابط ${href}: ${page}`).toBe(true);
+    }
   });
 });
 
@@ -172,8 +191,17 @@ describe("ResultsToolbar", () => {
 });
 
 describe("HeroVideo", () => {
+  // jsdom لا ينفّذ play، فنمنعه من رمي خطأٍ غير ذي صلة بما نختبره.
+  //
+  // **ويُعاد الأصلُ بعد كل حالة**: بديلٌ يبقى على النموذج الأولي يسري على كلِّ ما
+  // يجري بعده في نفس العامل، فيصير الحكمُ تابعاً لترتيب التشغيل — يمرّ اليوم
+  // لأن هذه آخرُ مجموعة، ويسقط حين تُضاف واحدةٌ بعدها.
+  const realPlay = HTMLMediaElement.prototype.play;
+  afterEach(() => {
+    HTMLMediaElement.prototype.play = realPlay;
+  });
+
   it("يبدأ صامتاً ثم يُشغّل الصوتَ بنقرةٍ واحدة", async () => {
-    // jsdom لا ينفّذ play، فنمنعه من رمي خطأٍ غير ذي صلة بما نختبره.
     HTMLMediaElement.prototype.play = vi.fn().mockResolvedValue(undefined);
     const { container } = render(<HeroVideo />);
     const video = container.querySelector("video")!;

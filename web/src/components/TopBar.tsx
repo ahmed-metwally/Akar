@@ -43,7 +43,7 @@ export function TopBar({ current }: { current: string }) {
         <div className="topnav__aside">
           <a className="topnav__fav" href="/saved">
             <HeartIcon />
-            المفضّلة
+            البحثُ المحفوظ
           </a>
           <span className="topnav__rule" aria-hidden="true" />
           <a className="btn btn--sm" href="/account">

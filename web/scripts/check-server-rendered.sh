@@ -11,6 +11,17 @@
 # فيه (`self.__next_f`): فقيمةٌ في مكوّنِ خادمٍ تصل المتصفح ولا تظهر في
 # `.next/static` بحال. وحمولةُ الـ `.rsc` المُسبَقة تُفحص كذلك، وهي تخصّ الصفحات
 # الساكنة وحدها — الديناميكيةُ لا تُنتج ملفَّ `.rsc`، وتغطيتُها من المُسلَّم.
+#
+# ═════ ولمَ جولتان لا جولة ═════
+#
+# كان الفحصُ يُشغَّل على **منفذٍ ميتٍ وحده** ويؤكّد حالةَ الانقطاع. فكان:
+#
+#   - يمرّ أخضر على انحدارٍ يُرجع `null` دائماً — لا شيءَ يُثبت أن إعلاناً يُعرض،
+#   - ويُحمِّر البوابةَ على مكدَّسٍ **سليم**: جُرِّب ببوّابةٍ قائمة فخرج `exit 1`.
+#
+# فصار يُجري الجولتين: **بوّابةٌ قائمة** (بديلةٌ تُجيب على شكل العقد) تُثبت أن
+# الإعلانَ وسعرَه وتاريخَ سعره تخرج من الخادم في الـHTML، و**بوّابةٌ ميتة** تُثبت
+# أن الانقطاع يُعرض انقطاعاً لا «لا نتائج».
 set -euo pipefail
 
 # دلالاتُ بايت: حدودُ الكلمات وصنفُ المَحارف تختلف بين C و UTF-8، فكان الحكمُ
@@ -25,9 +36,10 @@ fail() {
 }
 
 # المساراتُ المُراد فهرستُها. والجمعُ مقصود: البندُ في التذكرة جمعٌ، ولكلٍّ من
-# المشتري والمستأجر عنوانُه.
-ROUTES=("/" "/listings" "/listings?purpose=rent" "/saved" "/about" "/contact")
-
+# المشتري والمستأجر عنوانُه. **وصفحةُ الإعلان منها**: هي أولُ ما يُلصق في محادثة،
+# وكانت خارج القائمة فلا يُفحص عرضُها من الخادم ولا تسرُّبُها.
+FIXTURE_ID="$(node -e 'import("./scripts/stub-gateway.mjs").then(m=>process.stdout.write(m.FIXTURE_LISTING_ID))')"
+ROUTES=("/" "/listings" "/listings?purpose=rent" "/listings/${FIXTURE_ID}" "/saved" "/about" "/contact")
 
 # قيمةُ عنوان الـ Gateway تُقرأ من الصدفة، وإلا من ملفات البيئة التي يقرؤها Next
 # وقتَ البناء — فتشغيلُ المطوّر المكتوب في README يضعها في .env.local لا في
@@ -43,12 +55,6 @@ if [ -z "$GATEWAY_VALUE" ]; then
   fail "GATEWAY_BASE_URL غير مضبوط لا في الصدفة ولا في ملفات البيئة — ولا يصحّ أن يتخطّى فحصُ التسرُّب"
 fi
 
-# إبَرُ التسرُّب في موضعٍ واحد: نسختان تعني أن إضافةً لإحداهما تفقد التغطيةَ في الأخرى.
-NEEDLES=(
-  "${GATEWAY_VALUE}|عنوانُ الـ Gateway"
-  "GATEWAY_BASE_URL|اسمُ متغيّر عنوان الـ Gateway"
-)
-
 # ولا يُسمّى عنوانُ الـ Gateway بالبادئة العامة بحال: ما يحملها يُستبدَل حرفيّاً في
 # حزمة المتصفح. والفحصُ على **وجود المفتاح** لا على قيمته — فقيمةُ متغيّرٍ عامٍّ في
 # الحزمة سلوكُه المقصود لا تسرُّب.
@@ -60,42 +66,55 @@ fi
 
 WORK="$(mktemp -d -t served-XXXXXX)"
 SERVER_PID=""
+STUB_PID=""
 
 cleanup() {
   [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true
+  [ -n "$STUB_PID" ] && kill "$STUB_PID" 2>/dev/null || true
   rm -rf "$WORK"
 }
 trap cleanup EXIT
 
+free_port() {
+  node -e 'const s=require("node:net").createServer();s.listen(0,"127.0.0.1",()=>{process.stdout.write(String(s.address().port));s.close()})'
+}
+
+# البوّابةُ البديلة أولاً: عنوانُها يدخل البناءَ فيكون إبرةَ تسرُّبٍ حقيقية.
+STUB_PORT="$(free_port)"
+STUB_LOG="${WORK}/stub.log"
+STUB_PORT="$STUB_PORT" node scripts/stub-gateway.mjs >"$STUB_LOG" 2>&1 &
+STUB_PID=$!
+STUB_URL="http://127.0.0.1:${STUB_PORT}"
+
+for _ in $(seq 1 40); do
+  curl -fsS -o /dev/null --max-time 2 "${STUB_URL}/api/v1/listings/${FIXTURE_ID}" 2>/dev/null && break
+  sleep 0.25
+done
+curl -fsS -o /dev/null --max-time 2 "${STUB_URL}/api/v1/listings/${FIXTURE_ID}" \
+  || { cat "$STUB_LOG" >&2; fail "البوّابةُ البديلة لم تردّ"; }
+
+# ومنفذٌ لا أحدَ عليه: جولةُ الانقطاع.
+DEAD_PORT="$(free_port)"
+DEAD_URL="http://127.0.0.1:${DEAD_PORT}"
+
+# إبَرُ التسرُّب في موضعٍ واحد: نسختان تعني أن إضافةً لإحداهما تفقد التغطيةَ في
+# الأخرى. والعناوينُ الثلاثة: ما في البيئة، والبديلة، والميت.
+NEEDLES=(
+  "${GATEWAY_VALUE}|عنوانُ الـ Gateway"
+  "${STUB_URL}|عنوانُ البوّابة البديلة"
+  "${DEAD_URL}|عنوانُ البوّابة الميتة"
+  "GATEWAY_BASE_URL|اسمُ متغيّر عنوان الـ Gateway"
+)
+
 # البناءُ من داخل الفحص: فحصٌ يقرأ بناءً قديماً يُبارك ما لم يُبنَ. وسجلُّه في
 # المجلد المؤقت لا في مسارٍ مشترك ثابت.
 BUILD_LOG="${WORK}/build.log"
-GATEWAY_BASE_URL="$GATEWAY_VALUE" npx --no-install next build >"$BUILD_LOG" 2>&1 || {
+GATEWAY_BASE_URL="$STUB_URL" npx --no-install next build >"$BUILD_LOG" 2>&1 || {
   tail -30 "$BUILD_LOG" >&2
   fail "البناء سقط"
 }
 
 [ -d ".next/static" ] || fail "لا حزمةَ متصفح لفحصها في .next/static"
-
-PORT="$(node -e 'const s=require("node:net").createServer();s.listen(0,"127.0.0.1",()=>{process.stdout.write(String(s.address().port));s.close()})')"
-
-START_LOG="${WORK}/start.log"
-GATEWAY_BASE_URL="$GATEWAY_VALUE" npx --no-install next start -p "$PORT" >"$START_LOG" 2>&1 &
-SERVER_PID=$!
-
-ready=0
-for _ in $(seq 1 40); do
-  if curl -fsS -o /dev/null --max-time 5 "http://127.0.0.1:${PORT}/" 2>/dev/null; then
-    ready=1
-    break
-  fi
-  if ! kill -0 "$SERVER_PID" 2>/dev/null; then
-    cat "$START_LOG" >&2
-    fail "الخادم توقّف قبل أن يردّ"
-  fi
-  sleep 0.5
-done
-[ "$ready" -eq 1 ] || { cat "$START_LOG" >&2; fail "الخادم لم يردّ"; }
 
 leak_scan() {
   local needle="$1" what="$2" where="$3" label="$4"
@@ -104,60 +123,142 @@ leak_scan() {
   fi
 }
 
-index=0
-for route in "${ROUTES[@]}"; do
-  index=$((index + 1))
-  served="${WORK}/served-${index}.html"
+start_server() {
+  local base="$1"
+  PORT="$(free_port)"
+  START_LOG="${WORK}/start.log"
+  GATEWAY_BASE_URL="$base" npx --no-install next start -p "$PORT" >"$START_LOG" 2>&1 &
+  SERVER_PID=$!
 
-  curl -fsS -o "$served" --max-time 15 "http://127.0.0.1:${PORT}${route}" \
-    || fail "الخادم لم يسلّم المسار: $route"
-  [ -s "$served" ] || fail "المُسلَّم فارغٌ للمسار: $route"
+  local ready=0
+  for _ in $(seq 1 40); do
+    if curl -fsS -o /dev/null --max-time 5 "http://127.0.0.1:${PORT}/" 2>/dev/null; then
+      ready=1
+      break
+    fi
+    if ! kill -0 "$SERVER_PID" 2>/dev/null; then
+      cat "$START_LOG" >&2
+      fail "الخادم توقّف قبل أن يردّ"
+    fi
+    sleep 0.5
+  done
+  [ "$ready" -eq 1 ] || { cat "$START_LOG" >&2; fail "الخادم لم يردّ"; }
+}
+
+stop_server() {
+  [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true
+  wait "$SERVER_PID" 2>/dev/null || true
+  SERVER_PID=""
+}
+
+# كلُّ ما يصحّ في الجولتين: اللغةُ والاتجاهُ والاسمُ، ولا اسمَ خدمةٍ داخلية، ولا
+# عنوانَ بوّابة.
+common_checks() {
+  local route="$1" served="$2"
 
   grep -q 'lang="ar"' "$served" || fail "المسار $route لا يحمل lang=\"ar\""
   grep -q 'dir="rtl"' "$served" || fail "المسار $route لا يحمل dir=\"rtl\""
   grep -q 'مِلْك' "$served" || fail "اسمُ المنصة غير معروضٍ من الخادم في: $route"
 
-  # نصُّ الصفحة نفسه في المُسلَّم، بلا تشغيل جافاسكربت.
-  case "$route" in
-    "/saved")
-      grep -q 'بحثي المحفوظ' "$served" || fail "نصُّ صفحة البحث المحفوظ غير معروضٍ من الخادم" ;;
-    "/about")
-      grep -q 'عن مِلْك' "$served" || fail "نصُّ صفحة التعريف غير معروضٍ من الخادم" ;;
-    "/contact")
-      grep -q 'تواصل معنا' "$served" || fail "نصُّ صفحة التواصل غير معروضٍ من الخادم" ;;
-    "/")
-      grep -q 'بوّابتك للعقار' "$served" || fail "عنوانُ الواجهة غير معروضٍ من الخادم"
-      grep -q 'أبرزُ العقارات' "$served" || fail "أقسامُ الواجهة غير معروضةٍ من الخادم"
-      grep -q 'الزقازيق' "$served" || fail "أسماءُ المراكز غير معروضةٍ من الخادم" ;;
-    *)
-      # البوّابةُ غيرُ موجودةٍ في هذا الفحص بقصد، فالمتوقَّعُ حالةُ الانقطاع —
-      # **ويُثبَت أنها ليست حالةَ «لا نتائج»**. وخلطُهما يجعل عطباً عابراً يبدو
-      # سوقاً خالياً: يحفظ الباحثُ بحثاً لن يُنبَّه عليه، أو ينصرف وهو يظنّ أن
-      # لا شيءَ هنا. والصفحتان متشابهتان بالعين، فلا يُمسك الخلطَ إلا فحص.
-      grep -q 'تعذّر عرضُ الإعلانات' "$served" \
-        || fail "حالةُ انقطاع البوّابة غير معروضةٍ من الخادم في: $route"
-      if grep -q 'لا إعلانات معروضة بعد' "$served"; then
-        fail "انقطاعُ البوّابة يُعرض «لا نتائج» في: $route"
-      fi
-      if grep -q 'احفظ هذا البحث' "$served"; then
-        fail "انقطاعُ البوّابة يدعو إلى حفظ بحثٍ لن يُنبَّه عليه في: $route"
-      fi ;;
-  esac
-
   # ولا اسمَ خدمةٍ داخلية في النسخة التي يقرؤها الإنسان. والفحصُ على **النصّ
   # المرئي** لا على الـ HTML الخام: اسمُ صِنفٍ في CSS أو `data-testid` لا يكشف
   # شيئاً لأحد. و`listings` مسارٌ عامٌّ لصفحة الإعلان، فليست في القائمة.
+  local visible
   visible="$(node scripts/visible-text.mjs "$served")"
+  local internal
   for internal in catalog discovery verification moderation analytics; do
     if printf '%s' "$visible" | grep -qiE -- "$internal"; then
       fail "اسمُ خدمةٍ داخلية ظهر في نصّ الصفحة المرئي ($route): $internal"
     fi
   done
 
+  local pair
   for pair in "${NEEDLES[@]}"; do
     leak_scan "${pair%%|*}" "${pair##*|}" "$served" "الـ HTML المُسلَّم ($route)"
   done
-done
+}
+
+serve_routes() {
+  local mode="$1" index=0 route served
+  for route in "${ROUTES[@]}"; do
+    index=$((index + 1))
+    served="${WORK}/${mode}-${index}.html"
+
+    curl -fsS -o "$served" --max-time 15 "http://127.0.0.1:${PORT}${route}" \
+      || fail "[$mode] الخادم لم يسلّم المسار: $route"
+    [ -s "$served" ] || fail "[$mode] المُسلَّم فارغٌ للمسار: $route"
+
+    common_checks "$route" "$served"
+
+    case "$mode:$route" in
+      # ── الصفحاتُ الساكنة: نصُّها هو نصُّها في الجولتين ──
+      *":/saved")
+        grep -q 'بحثي المحفوظ' "$served" || fail "نصُّ صفحة البحث المحفوظ غير معروضٍ من الخادم" ;;
+      *":/about")
+        grep -q 'عن مِلْك' "$served" || fail "نصُّ صفحة التعريف غير معروضٍ من الخادم" ;;
+      *":/contact")
+        grep -q 'تواصل معنا' "$served" || fail "نصُّ صفحة التواصل غير معروضٍ من الخادم" ;;
+      *":/")
+        grep -q 'أبرزُ العقارات' "$served" || fail "أقسامُ الواجهة غير معروضةٍ من الخادم"
+        grep -q 'الزقازيق' "$served" || fail "أسماءُ المراكز غير معروضةٍ من الخادم" ;;
+
+      # ── بوّابةٌ قائمة: الإعلانُ نفسُه يخرج من الخادم ──
+      "live:/listings"|"live:/listings?purpose=rent")
+        grep -q 'الزقازيق\|بلبيس' "$served" \
+          || fail "لا إعلانَ معروضٌ من الخادم في: $route (والبوّابةُ تُجيب)"
+        grep -q 'جنيه' "$served" || fail "سعرُ الإعلان غير معروضٍ من الخادم في: $route"
+        if grep -q 'تعذّر عرضُ الإعلانات' "$served"; then
+          fail "حالةُ الانقطاع معروضةٌ والبوّابةُ تُجيب في: $route"
+        fi
+        if grep -q 'لا إعلانات معروضة بعد' "$served"; then
+          fail "«لا نتائج» معروضةٌ والبوّابةُ تُجيب بنتائج في: $route"
+        fi ;;
+      "live:/listings/"*)
+        grep -q 'الخصائص' "$served" || fail "خصائصُ الإعلان غير معروضةٍ من الخادم"
+        grep -q 'جنيه' "$served" || fail "سعرُ الإعلان غير معروضٍ من الخادم في صفحته"
+        # تاريخُ السعر أظهرُ ما تميّزه هذه الصفحة (MELK-0001)، فيُفحص لا يُفترض.
+        grep -q 'تاريخُ السعر' "$served" || fail "تاريخُ السعر غير معروضٍ من الخادم"
+        grep -q 'og:image' "$served" || fail "صورةُ المعاينة غير معلَنةٍ في صفحة الإعلان" ;;
+
+      # ── بوّابةٌ ميتة: انقطاعٌ لا «لا نتائج»، وصفحةُ إعلانٍ لا 404 ──
+      "down:/listings"|"down:/listings?purpose=rent")
+        # **ويُثبَت أنها ليست حالةَ «لا نتائج»**. وخلطُهما يجعل عطباً عابراً يبدو
+        # سوقاً خالياً: يحفظ الباحثُ بحثاً لن يُنبَّه عليه، أو ينصرف وهو يظنّ أن
+        # لا شيءَ هنا. والصفحتان متشابهتان بالعين، فلا يُمسك الخلطَ إلا فحص.
+        grep -q 'تعذّر عرضُ الإعلانات' "$served" \
+          || fail "حالةُ انقطاع البوّابة غير معروضةٍ من الخادم في: $route"
+        if grep -q 'لا إعلانات معروضة بعد' "$served"; then
+          fail "انقطاعُ البوّابة يُعرض «لا نتائج» في: $route"
+        fi
+        if grep -q 'احفظ هذا البحث' "$served"; then
+          fail "انقطاعُ البوّابة يدعو إلى حفظ بحثٍ لن يُنبَّه عليه في: $route"
+        fi ;;
+      "down:/listings/"*)
+        # رابطُ إعلانٍ حيٍّ يُجيب 404 أثناء انقطاعٍ عابر يُسقطه الزاحف — وهو
+        # الأصلُ الذي لأجله اختير الويب أولاً (MELK-0029 §2). فالمطلوبُ 200
+        # وحالةُ انقطاعٍ مفهومة، لا صفحةُ «غير موجود».
+        grep -q 'تعذّر عرضُ هذا الإعلان' "$served" \
+          || fail "انقطاعُ البوّابة على صفحة الإعلان لا يُعرض انقطاعاً"
+        grep -q 'noindex' "$served" || fail "صفحةُ الانقطاع تُفهرَس — ينقصها noindex" ;;
+    esac
+  done
+}
+
+# ── الجولةُ الأولى: بوّابةٌ قائمة ──
+start_server "$STUB_URL"
+serve_routes live
+stop_server
+
+# ── الجولةُ الثانية: بوّابةٌ ميتة ──
+start_server "$DEAD_URL"
+serve_routes down
+
+# ولا 404 على رابطِ إعلانٍ حيٍّ حين تنقطع البوّابة: الحالةُ نفسُها تُفحص لا نصُّها.
+code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 \
+  "http://127.0.0.1:${PORT}/listings/${FIXTURE_ID}")"
+[ "$code" = "200" ] || fail "انقطاعُ البوّابة يُجيب $code على رابط إعلانٍ حيّ — والـ404 يُسقط الصفحة من الفهرسة"
+
+stop_server
 
 # حمولةُ الـ RSC المُسبَقة وحزمةُ المتصفح: تخصّان الصفحات الساكنة والأصولَ المشتركة.
 for pair in "${NEEDLES[@]}"; do
@@ -172,4 +273,4 @@ for pair in "${NEEDLES[@]}"; do
   fi
 done
 
-echo "المُسلَّم من ${#ROUTES[@]} مسارات: عربيٌّ من اليمين لليسار، نصُّه فيه، ولا اسمَ خدمةٍ داخلية، ولا عنوانَ Gateway في HTML ولا RSC ولا حزمة المتصفح."
+echo "جولتان على ${#ROUTES[@]} مسارات: بوّابةٌ قائمة فالإعلانُ وسعرُه وتاريخُه من الخادم، وبوّابةٌ ميتة فانقطاعٌ لا «لا نتائج» ولا 404 — وعربيٌّ من اليمين لليسار، ولا اسمَ خدمةٍ داخلية، ولا عنوانَ Gateway في HTML ولا RSC ولا حزمة المتصفح."

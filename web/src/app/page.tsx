@@ -46,9 +46,12 @@ export default async function HomePage({
                 </a>
               </div>
               <ListingGrid
-            listings={(featured?.items ?? []).slice(0, 6).map(toCardView)}
-            unavailable={featured === null}
-          />
+                listings={(featured.state === "ok" ? featured.data.items : [])
+                  .slice(0, 6)
+                  .map(toCardView)}
+                unavailable={featured.state === "unavailable"}
+                rejected={featured.state === "rejected"}
+              />
               <p className="section__hint" style={{ marginTop: 12 }}>
                 مرتَّبة بالأحدث نشراً — لا ترتيبَ مدفوع ولا ترتيبَ بالاكتمال.
               </p>

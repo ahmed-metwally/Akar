@@ -13,8 +13,8 @@ export default function ServicesPage() {
         <article className="card card--step">
           <h2 className="card__title">للباحث</h2>
           <p className="card__body">
-            تصفُّحُ إعلاناتِ ملّاكٍ موثَّقين، وحفظُ بحثٍ يُنبّهك عند أول إعلانٍ
-            مطابق، وتاريخُ سعرٍ مُلاحَظ على كلِّ عقار.
+            تصفُّحُ إعلاناتِ ملّاكٍ موثَّقين، وتاريخُ سعرٍ مُلاحَظ على كلِّ عقار.
+            وحفظُ البحث والتنبيهُ عليه قيدَ الإعداد.
           </p>
         </article>
         <article className="card card--step">
