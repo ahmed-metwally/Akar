@@ -24,7 +24,7 @@ loaded.
 """
 import json
 
-from django.db import connection
+from django.db import connections
 from django.http import HttpResponse
 
 LIVE_PATH = "/healthz"
@@ -37,20 +37,27 @@ def _json(payload: dict, status: int = 200) -> HttpResponse:
     )
 
 
-def _readiness(service: str, owns_schema: bool = True) -> HttpResponse:
+def _readiness(service: str, owns_schema: bool = True, schemas=None) -> HttpResponse:
+    """Every schema this unit owns, each over its own connection.
+
+    A deploy unit may carry more than one schema with a role each (MELK-0022).
+    Checking only the default alias would report ready while the second role is
+    misconfigured, and the first request to that schema would be the discovery.
+    """
     if not owns_schema:
         return _json({"status": "ready", "service": service})
-    try:
-        with connection.cursor() as cursor:
-            cursor.execute(
-                "select 1 from pg_namespace where nspname = %s", [service]
-            )
-            schema_present = cursor.fetchone() is not None
-    except Exception:
-        # Fail closed and quietly: the probe reports, it does not raise.
-        return _json({"status": "not-ready", "database": "unreachable"}, 503)
-    if not schema_present:
-        return _json({"status": "not-ready", "schema": service}, 503)
+    for alias, schema in (schemas or {"default": service}).items():
+        try:
+            with connections[alias].cursor() as cursor:
+                cursor.execute(
+                    "select 1 from pg_namespace where nspname = %s", [schema]
+                )
+                schema_present = cursor.fetchone() is not None
+        except Exception:
+            # Fail closed and quietly: the probe reports, it does not raise.
+            return _json({"status": "not-ready", "database": "unreachable"}, 503)
+        if not schema_present:
+            return _json({"status": "not-ready", "schema": schema}, 503)
     return _json({"status": "ready", "service": service})
 
 
@@ -67,10 +74,11 @@ class HealthMiddleware:
 
         self.service = getattr(settings, "APP_SERVICE_NAME", "") or ""
         self.owns_schema = getattr(settings, "APP_OWNS_SCHEMA", True)
+        self.schemas = getattr(settings, "APP_SCHEMAS", None)
 
     def __call__(self, request):
         if request.path == LIVE_PATH:
             return _json({"status": "live", "service": self.service})
         if request.path == READY_PATH:
-            return _readiness(self.service, self.owns_schema)
+            return _readiness(self.service, self.owns_schema, self.schemas)
         return self.get_response(request)

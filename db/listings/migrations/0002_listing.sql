@@ -58,17 +58,21 @@ create index if not exists listing_feed_idx
 --
 -- وكلُّ تعديلٍ **حدثٌ يُضاف**، لا تحديثٌ يمحو القديم. والمنعُ بالصلاحيات
 -- والمُشغِّلات لا بالاتفاق بين المطورين — بنمط `event` في `0001_init.sql`.
+-- **و`property_id` محمولٌ على الحدث نفسه، لا مُستنتَجٌ من إعلانه.** والسببُ
+-- ليس أداءً: سياسةُ `listing_read` تُخفي غيرَ المنشور عن القارئ المجهول — وهو
+-- صوابٌ في الإعلان — فاستعلامٌ يمرّ بإعلانٍ منتهٍ ليبلغ عقارَه **يفقد كلَّ
+-- حدثٍ سجّله ذلك الإعلان**، فيظهر التاريخُ ناقصاً بلا خطأ. والحدثُ واقعةٌ عن
+-- العقار (MELK-0007)، فليحمل معرّفَه.
 create table if not exists listings.price_event (
   id          uuid          primary key default gen_random_uuid(),
   listing_id  uuid          not null references listings.listing(id),
+  property_id uuid          not null,
   price       numeric(14,2) not null check (price > 0),
   observed_at timestamptz   not null default now()
 );
 
--- القراءةُ على العقار عبر إعلاناتٍ متعاقبة: المفتاحُ يبدأ بالإعلان، والعقارُ
--- يُبلغ عبره داخل المخطط نفسه — فلا انضمامٌ عبر الحدّ.
-create index if not exists price_event_listing_idx
-  on listings.price_event (listing_id, observed_at);
+create index if not exists price_event_property_idx
+  on listings.price_event (property_id, observed_at);
 
 create or replace function listings.price_event_is_append_only() returns trigger
 language plpgsql as $$
@@ -90,14 +94,15 @@ language plpgsql as $$
 begin
   if tg_op = 'INSERT' then
     if new.status = 'published' then
-      insert into listings.price_event (listing_id, price, observed_at)
-        values (new.id, new.price, coalesce(new.published_at, now()));
+      insert into listings.price_event (listing_id, property_id, price, observed_at)
+        values (new.id, new.property_id, new.price, coalesce(new.published_at, now()));
     end if;
   elsif new.price is distinct from old.price and new.status = 'published' then
-    insert into listings.price_event (listing_id, price) values (new.id, new.price);
+    insert into listings.price_event (listing_id, property_id, price)
+      values (new.id, new.property_id, new.price);
   elsif new.status = 'published' and old.status is distinct from 'published' then
-    insert into listings.price_event (listing_id, price, observed_at)
-      values (new.id, new.price, coalesce(new.published_at, now()));
+    insert into listings.price_event (listing_id, property_id, price, observed_at)
+      values (new.id, new.property_id, new.price, coalesce(new.published_at, now()));
   end if;
   return new;
 end $$;
@@ -110,19 +115,27 @@ create trigger listing_record_price
 alter table listings.price_event enable row level security;
 alter table listings.price_event force row level security;
 
--- يُقرأ تاريخُ سعرِ إعلانٍ يُقرأ الإعلانُ نفسه: نفسُ شرط `listing_read`.
+-- **التاريخُ للعقار لا للإعلان** (MELK-0001 · MELK-0007)، فشرطُ قراءته أن يكون
+-- للعقار إعلانٌ منشورٌ الآن — لا أن يكون هذا الإعلانُ بعينه منشوراً.
+--
+-- وشرطُ الإعلان كان خطأً صامتاً: وحدةٌ عُرضت مرةً بسعرٍ ثم انتهى إعلانُها ثم
+-- أُعيد عرضُها بسعرٍ أقل، يختفي منها السعرُ الأول — **فيبدو التاريخُ كأنّ السعر
+-- لم ينخفض قطّ**، وهو عكسُ ما أُنشئ التاريخُ ليُظهره. وأمسكه اختبارُ «تاريخُ
+-- السعر عبر إعلاناتٍ متعاقبة» في `tests/test_listing_read.py`.
 drop policy if exists price_event_read on listings.price_event;
 create policy price_event_read on listings.price_event for select
   using (exists (
     select 1 from listings.listing l
-    where l.id = price_event.listing_id
-      and (l.status = 'published' or l.owner_id = app_current_user() or app_is_admin())
-  ));
+    where l.property_id = price_event.property_id
+      and (l.status = 'published' or l.owner_id = app_current_user())
+  ) or app_is_admin());
 drop policy if exists price_event_insert on listings.price_event;
 create policy price_event_insert on listings.price_event for insert
   with check (exists (
     select 1 from listings.listing l
-    where l.id = price_event.listing_id and l.owner_id = app_current_user()
+    where l.id = price_event.listing_id
+      and l.property_id = price_event.property_id
+      and l.owner_id = app_current_user()
   ));
 
 -- ═════════════ ٤ · الصلاحيات ═════════════
