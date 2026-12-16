@@ -3,17 +3,6 @@ import { BUDGET_BANDS, PROPERTY_TYPES } from "@/lib/search-filters";
 import { HeroVideo } from "./HeroVideo";
 import { CashIcon, HomeIcon, PinIcon, SearchIcon } from "./icons";
 
-/**
- * واجهةُ الصفحة.
- *
- * والبانرُ صورةٌ ولّدها مالكُ المنتج بالذكاء الاصطناعي لهذا الغرض (15 ديسمبر
- * 2026) — لا صورةَ منسوخةٌ من الإنترنت، ولا صورةَ عقارٍ تُدّعى أنها لوحدةٍ معروضة.
- *
- * **ونصُّ البانر مطبوعٌ داخل الصورة**، فلا يقرؤه قارئُ الشاشة ولا محرّكُ البحث.
- * ولأن MELK-0029 يبني حجّتَه على الفهرسة، يبقى العنوانُ نصّاً حيّاً مخفيّاً
- * بصريّاً، ويحمل `alt` نفسَ ما في الصورة. وهذا تعويضٌ لا بديل: نصٌّ معروضٌ
- * بالفعل أفضل، ويُعاد النظرُ فيه إن صار البانرُ نصّاً فوق صورة.
- */
 export function Hero({
   purpose,
   markazOptions,
@@ -23,22 +12,7 @@ export function Hero({
 }) {
   return (
     <>
-      <section className="hero">
-        <h1 className="visually-hidden">
-          مِلْك .. بوّابتك للعقار في مصر — ابحث، قارن، واحصل على أفضل فرصة
-          لامتلاك أو إيجار أو بيع عقارك بدون وسيط نهائياً
-        </h1>
-        <img
-          className="hero__banner"
-          src="/banner.jpg"
-          alt="مِلْك .. بوّابتك للعقار في مصر. ابحث، قارن، واحصل على فرصة لامتلاك عقارك المثالي. توثيقُ الملكية وضمانُ الحقوق · معلوماتٌ موثوقة وقراراتٌ أفضل · تجربةُ بحثٍ سهلةٌ وسريعة."
-          width={1920}
-          height={720}
-        />
-        {/* التناوبُ نفسُه بالـ CSS وحده، فالواجهةُ تبقى معروضةً من الخادم.
-            ويُخفى الفيديو كاملاً لمن طلب تقليلَ الحركة. */}
-        <HeroVideo />
-      </section>
+      <HeroVideo />
 
       <form className="searchbar" action="/listings" method="get">
         <input type="hidden" name="purpose" value={purpose} />
