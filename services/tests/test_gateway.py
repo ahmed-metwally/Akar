@@ -124,7 +124,15 @@ CONTRACT = yaml.safe_load(
     (Path(__file__).resolve().parents[2] / "contracts" / "openapi.yaml")
     .read_text(encoding="utf-8")
 )
-EXPECTED_PATHS = {"/api/v1/me"}
+EXPECTED_PATHS = {
+    "/api/v1/me",
+    # مسارُ القراءة العام (تذكرة 01). ثلاثةٌ لا أكثر، ولا مسارَ لوحة مراجعةٍ
+    # بينها ولا مسارٌ داخليّ: الوحدةُ خلف الـ Gateway تخدم `/internal/...`
+    # ولا يُوجَّه من الخارج (MELK-0025).
+    "/api/v1/listings",
+    "/api/v1/listings/search",
+    "/api/v1/listings/{listing_id}",
+}
 declared = set(CONTRACT["paths"])
 check("the published surface is exactly the paths this test expects",
       declared == EXPECTED_PATHS,

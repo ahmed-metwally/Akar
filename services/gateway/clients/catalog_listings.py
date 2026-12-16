@@ -1,0 +1,30 @@
+"""طريقُ الـ Gateway الوحيد إلى وحدة `catalog` + `listings`.
+
+وحدةُ عميلٍ لكل جارٍ: المهلةُ والخطأُ والجوابُ المشوَّه تُعالَج في موضعٍ واحد
+وتُختبر في موضعٍ واحد. ووحدةُ النشر واحدةٌ وإن كان خلفها مخططان — وذلك تفصيلٌ
+لا يعبر هذا الحدّ، فلو انفصلا غداً لتغيّر عنوانٌ هنا ولا شيءَ غيرُه (MELK-0022).
+"""
+from urllib.parse import quote, urlencode
+
+from django.conf import settings
+
+from _shared.service_client import ServiceClient
+
+SERVICE = "catalog_listings"
+
+
+def _client() -> ServiceClient:
+    return ServiceClient(
+        service=SERVICE,
+        base_url=settings.CATALOG_LISTINGS_BASE_URL,
+        timeout=settings.CATALOG_LISTINGS_TIMEOUT_SECONDS,
+    )
+
+
+def listing_feed(**params) -> dict:
+    query = urlencode({k: v for k, v in params.items() if v not in (None, "")})
+    return _client().get_json("/internal/listings" + (f"?{query}" if query else ""))
+
+
+def listing_detail(listing_id: str) -> dict:
+    return _client().get_json(f"/internal/listings/{quote(str(listing_id), safe='')}")

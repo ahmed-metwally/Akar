@@ -6,13 +6,139 @@ info:
     it, and where their boundaries fall, is not part of this contract: splitting one
     later must not reach the app.'
 paths:
+  /api/v1/listings:
+    get:
+      operationId: listPublishedListings
+      description: الافتراضُ إعلاناتُ الملّاك. وقسمُ المشاريع فهرسٌ ثانٍ صريح يُطلب
+        بـ `section=developments` — ولا يختلطان في قائمةٍ واحدة (MELK-0012).
+      summary: الإعلاناتُ المنشورة، بالأحدث نشراً
+      parameters:
+      - in: query
+        name: markaz
+        schema:
+          type: string
+        description: مركزُ المحافظة.
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: رقمُ الصفحة، يبدأ من واحد.
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: عددُ العناصر في الصفحة.
+      - in: query
+        name: purpose
+        schema:
+          type: string
+        description: '`sale` أو `rent`.'
+      - in: query
+        name: section
+        schema:
+          type: string
+        description: '`developments` لقسم المشاريع.'
+      tags:
+      - listings
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingPage'
+          description: ''
+        '503':
+          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
+            بدلاً منها شيءٌ مصنوع.
+  /api/v1/listings/{listing_id}:
+    get:
+      operationId: getListing
+      description: إعلانٌ واحد، بهوية عقاره وتاريخِ سعره المُلاحَظ.
+      summary: إعلانٌ منشورٌ واحد
+      parameters:
+      - in: path
+        name: listing_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - listings
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingDetail'
+          description: ''
+        '404':
+          description: 'لا إعلانَ منشورٌ بهذا المعرّف. وغيرُ المنشور لا يُفرَّق عن
+            غير الموجود: الفرقُ نفسُه معلومة.'
+        '503':
+          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
+            بدلاً منها شيءٌ مصنوع.
+  /api/v1/listings/search:
+    get:
+      operationId: searchListings
+      description: |-
+        بحثٌ بالغرض والمركز **وحدهما**.
+
+        ونوعُ العقار ونطاقُ السعر ليسا مرشِّحَين هنا: الخصائصُ الإلزامية مؤجَّلةٌ
+        إلى طبقتها، وتُوسَّع الفلترةُ بمحرّكٍ معلن — أن يتجاوز عددُ النتائج ما
+        يستعرضه الباحث في جلسةٍ واحدة (تذكرة 01 · §ت-11).
+
+        **والمرشِّحُ غيرُ المعروف يُرَدّ بـ400 لا يُتجاهَل بصمت**: تجاهلُه يجعل
+        `?type=شقة` يبدو عاملاً ويرجع كلَّ شيء، فيبني عليه من يكتب الواجهةَ وهو
+        يظنّه مُطبَّقاً — وذلك أسوأ من رفضٍ صريح.
+      summary: بحثٌ بالغرض والمركز وحدهما
+      parameters:
+      - in: query
+        name: markaz
+        schema:
+          type: string
+        description: مركزُ المحافظة.
+      - in: query
+        name: page
+        schema:
+          type: integer
+        description: رقمُ الصفحة، يبدأ من واحد.
+      - in: query
+        name: page_size
+        schema:
+          type: integer
+        description: عددُ العناصر في الصفحة.
+      - in: query
+        name: purpose
+        schema:
+          type: string
+        description: '`sale` أو `rent`.'
+      tags:
+      - listings
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ListingPage'
+          description: ''
+        '400':
+          description: مرشِّحٌ لا تدعمه هذه الطبقة.
+        '503':
+          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
+            بدلاً منها شيءٌ مصنوع.
   /api/v1/me:
     get:
       operationId: getCurrentAccount
       description: The account behind the current session.
       summary: The account behind the current session
       tags:
-      - api
+      - me
       security:
       - sessionToken: []
       responses:
@@ -43,6 +169,233 @@ components:
           description: The account this access token belongs to.
       required:
       - account_id
+    ApproxCenter:
+      type: object
+      description: |-
+        مركزُ دائرةِ العرض — **لا نقطةُ المبنى**.
+
+        الإحداثيةُ الدقيقة غيرُ محمولةٍ في هذا العقد أصلاً: لا محجوبةً ولا غيرَ
+        معروضة. والمركزُ مُزاحٌ عن المبنى إزاحةً عشوائية تُحسب مرةً في `catalog`،
+        لأن دائرةً مركزُها المبنى تكشفه أيّاً كان نصفُ قطرها.
+      properties:
+        lat:
+          type: number
+          format: double
+          description: عرضُ مركز الدائرة المُزاح.
+        lon:
+          type: number
+          format: double
+          description: طولُ مركز الدائرة المُزاح.
+      required:
+      - lat
+      - lon
+    ListingDetail:
+      type: object
+      description: |-
+        إعلانٌ واحد: خصائصُه الإلزامية وصورُه وتاريخُ سعر **عقاره**.
+
+        والتاريخُ عبر إعلاناتِ العقار المتعاقبة لا عبر هذا الإعلان وحده، فإعادةُ
+        النشر لا تُصفّره (MELK-0001 · MELK-0007).
+      properties:
+        listing_id:
+          type: string
+          format: uuid
+          description: معرّفُ الإعلان.
+        property_id:
+          type: string
+          format: uuid
+          description: معرّفُ العقار — يثبت عبر إعلاناته.
+        purpose:
+          type: string
+          description: بيعٌ أم إيجار.
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          description: سعرُ الطلب المعلن.
+        published_at:
+          type: string
+          format: date-time
+          description: لحظةُ النشر.
+        markaz:
+          type: string
+          description: مركزُ المحافظة.
+        property_type:
+          type: string
+          description: نوعُ العقار.
+        area_size:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: المساحة.
+        area_unit:
+          type: string
+          description: وحدةُ المساحة.
+        attributes:
+          $ref: '#/components/schemas/PropertyAttributes'
+        approx_center:
+          allOf:
+          - $ref: '#/components/schemas/ApproxCenter'
+          nullable: true
+        approx_radius_m:
+          type: integer
+          description: نصفُ قطر دائرة العرض بالمتر.
+        photos:
+          type: array
+          items:
+            type: string
+          description: مساراتُ صور الإعلان بترتيب عرضها.
+        price_history:
+          type: array
+          items:
+            $ref: '#/components/schemas/PricePoint'
+      required:
+      - approx_center
+      - approx_radius_m
+      - area_size
+      - area_unit
+      - attributes
+      - listing_id
+      - markaz
+      - photos
+      - price
+      - price_history
+      - property_id
+      - property_type
+      - published_at
+      - purpose
+    ListingPage:
+      type: object
+      description: صفحةٌ من الإعلانات، مرتَّبةٌ بالأحدث نشراً ولا شيءَ غيرُه.
+      properties:
+        page:
+          type: integer
+          description: رقمُ الصفحة، يبدأ من واحد.
+        page_size:
+          type: integer
+          description: عددُ العناصر في الصفحة.
+        has_next:
+          type: boolean
+          description: هل بعدها صفحة.
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ListingSummary'
+      required:
+      - has_next
+      - items
+      - page
+      - page_size
+    ListingSummary:
+      type: object
+      description: |-
+        الإعلانُ كما يظهر في قائمة.
+
+        ولا حقلَ لرقم تليفونٍ هنا ولا في أي شكلٍ في هذا الملف: التواصلُ داخل المنصة
+        (MELK-0008). ولا حقلَ «مستوى تحقّق»: كلُّ منشورٍ عدّى البوابةَ نفسها، ولا
+        مستوياتِ ثقة (MELK-0019).
+      properties:
+        listing_id:
+          type: string
+          format: uuid
+          description: معرّفُ الإعلان.
+        property_id:
+          type: string
+          format: uuid
+          description: معرّفُ العقار — يثبت عبر إعلاناته.
+        purpose:
+          type: string
+          description: بيعٌ أم إيجار.
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          description: سعرُ الطلب المعلن.
+        published_at:
+          type: string
+          format: date-time
+          description: لحظةُ النشر.
+        markaz:
+          type: string
+          description: مركزُ المحافظة.
+        property_type:
+          type: string
+          description: نوعُ العقار.
+        area_size:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,10}(?:\.\d{0,2})?$
+          description: المساحة.
+        area_unit:
+          type: string
+          description: وحدةُ المساحة.
+        attributes:
+          $ref: '#/components/schemas/PropertyAttributes'
+        approx_center:
+          allOf:
+          - $ref: '#/components/schemas/ApproxCenter'
+          nullable: true
+        approx_radius_m:
+          type: integer
+          description: نصفُ قطر دائرة العرض بالمتر.
+      required:
+      - approx_center
+      - approx_radius_m
+      - area_size
+      - area_unit
+      - attributes
+      - listing_id
+      - markaz
+      - price
+      - property_id
+      - property_type
+      - published_at
+      - purpose
+    PricePoint:
+      type: object
+      description: واقعةُ سعرٍ مُلاحَظة بتاريخها — لا سعرَ بيعٍ مُبلَّغ (MELK-0007).
+      properties:
+        price:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          description: سعرُ الطلب عند تلك اللحظة.
+        observed_at:
+          type: string
+          format: date-time
+          description: لحظةُ الملاحظة.
+      required:
+      - observed_at
+      - price
+    PropertyAttributes:
+      type: object
+      description: |-
+        الخصائصُ الإلزامية الأربع. والغائبُ منها `null`، لا قيمةً مفترضة.
+
+        الاكتمالُ يُعرض ولا يُرتِّب (MELK-0016 §4): نقصُ خاصيةٍ لا يخصم من ترتيب
+        النتائج بأي صورة، وهذه الحقولُ للعرض وحده.
+      properties:
+        rooms:
+          type: integer
+          nullable: true
+          description: عددُ الغرف.
+        bathrooms:
+          type: integer
+          nullable: true
+          description: عددُ الحمامات.
+        finishing:
+          type: string
+          nullable: true
+          description: درجةُ التشطيب.
+        floor:
+          type: integer
+          nullable: true
+          description: الطابق.
+      required:
+      - bathrooms
+      - finishing
+      - floor
+      - rooms
   securitySchemes:
     sessionToken:
       type: http

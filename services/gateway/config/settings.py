@@ -53,6 +53,24 @@ if not IDENTITY_BASE_URL.startswith(("http://", "https://")):
         f"got {IDENTITY_BASE_URL!r}"
     )
 
+# وحدةُ `catalog` + `listings`: مصدرُ مسار القراءة كلِّه. ومهلتُها أطولُ من
+# مهلة `identity` قليلاً: تلك تُدفع على كل طلبٍ مُصادَق، وهذه على طلبِ قراءةٍ
+# يحتمل انتظاراً أطول قبل أن يصير 503.
+CATALOG_LISTINGS_BASE_URL = os.environ.get(
+    "CATALOG_LISTINGS_BASE_URL", "http://catalog-listings:8000"
+)
+CATALOG_LISTINGS_TIMEOUT_SECONDS = float(
+    os.environ.get("CATALOG_LISTINGS_TIMEOUT_SECONDS", "3.0")
+)
+
+# نفسُ علّة `IDENTITY_BASE_URL`: عنوانٌ بلا مخطَّطٍ يمرّ البدءَ ويُجيب `/readyz`
+# بـ200، ثم يصير كلُّ طلبِ قراءةٍ خطأَ 500 لا يعلنه العقد.
+if not CATALOG_LISTINGS_BASE_URL.startswith(("http://", "https://")):
+    raise ImproperlyConfigured(
+        "CATALOG_LISTINGS_BASE_URL must start with http:// or https://, "
+        f"got {CATALOG_LISTINGS_BASE_URL!r}"
+    )
+
 # The contract generator. Only this surface generates one: with MELK-0014 the
 # contract is the Gateway's, not any single service's (§ت-6).
 INSTALLED_APPS = [*INSTALLED_APPS, "drf_spectacular"]

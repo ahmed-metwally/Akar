@@ -1,0 +1,98 @@
+"""نماذجُ وحدة `catalog` + `listings`.
+
+كلُّها `managed = False`: السكيمةُ يملكها SQL المكتوب بيد في
+`db/catalog/migrations` و`db/listings/migrations`، وDjango لا يُنشئ ولا يُعدّل
+ولا يحذف جدولاً هنا (`.scratch/00-product-spec/spec.md` §ت-2).
+
+وأسماءُ الجداول **مؤهَّلةٌ بمخططها**: `search_path` مضبوطٌ على `pg_catalog`
+وحده، فلا يُحلّ اسمٌ غيرُ مؤهَّل إلى جدول خدمةٍ أخرى بالصدفة.
+
+و`DB_ALIAS` يقرؤه `config/routers.py`: لكلِّ مخططٍ اتصالُه بدوره.
+"""
+from django.contrib.gis.db import models as gis
+from django.db import models
+
+
+class Property(models.Model):
+    """العقارُ كيانٌ مستقلٌّ عن الإعلان (MELK-0001)، و`catalog` يملكه.
+
+    **ولا حقلَ للإحداثية الدقيقة هنا، وغيابُه هو الضمانة.** تذكرة 01: «ما لا
+    يُحمَل لا يُسرَّب» — الإحداثيةُ غيرُ محمولةٍ في الرد أصلاً، لا محجوبةً ولا
+    غيرَ معروضة. ولو كان الحقلُ موجوداً لكان كلُّ ما يمنع تسريبَه سطرَ
+    `fields` في مُسلسِل، ينساه أولُ من يكتب مُسلسِلاً ثانياً. وبغيابه لا
+    يَصدر `location` في أيِّ `SELECT` تبنيه هذه الوحدة.
+    """
+
+    DB_ALIAS = "default"
+
+    id = models.UUIDField(primary_key=True)
+    owner_id = models.UUIDField()
+    type = models.TextField()
+    markaz = models.TextField()
+    area_size = models.DecimalField(max_digits=12, decimal_places=2)
+    area_unit = models.TextField()
+    # مركزُ دائرةِ العرض، مُزاحٌ عن نقطة المبنى إزاحةً عشوائية تُحسب في القاعدة.
+    approx_center = gis.PointField(geography=True, srid=4326, null=True)
+    approx_radius_m = models.IntegerField()
+    attributes = models.JSONField()
+    public_listing_count = models.SmallIntegerField()
+    created_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = 'catalog"."property'
+
+
+class Listing(models.Model):
+    """الإعلان. و`property_id` **معرّفٌ مجرّد لا مفتاحٌ أجنبيّ في الـ ORM**.
+
+    المفتاحُ قائمٌ في القاعدة، لكنّ حقلَ علاقةٍ هنا يُغري Django بانضمامٍ عبر
+    الحدّ — وهو ما يمنعه MELK-0022 ويمنعه الدورُ نفسه بصلاحياته. فالقراءةُ عبر
+    الحدّ إسقاطٌ محليّ يكتبه `read.py` صراحةً.
+    """
+
+    DB_ALIAS = "listings"
+
+    id = models.UUIDField(primary_key=True)
+    property_id = models.UUIDField()
+    owner_id = models.UUIDField()
+    purpose = models.TextField()
+    price = models.DecimalField(max_digits=14, decimal_places=2)
+    status = models.TextField()
+    seller_type = models.TextField()
+    published_at = models.DateTimeField(null=True)
+    created_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = 'listings"."listing'
+
+
+class ListingPhoto(models.Model):
+    DB_ALIAS = "listings"
+
+    id = models.UUIDField(primary_key=True)
+    listing_id = models.UUIDField()
+    storage_path = models.TextField()
+    sort_order = models.SmallIntegerField()
+
+    class Meta:
+        managed = False
+        db_table = 'listings"."listing_photo'
+
+
+class PriceEvent(models.Model):
+    """واقعةُ سعرٍ مُلاحَظة بتاريخها (MELK-0007). مُضافةٌ فقط، والقاعدةُ تمنع تعديلها."""
+
+    DB_ALIAS = "listings"
+
+    id = models.UUIDField(primary_key=True)
+    listing_id = models.UUIDField()
+    # محمولٌ على الحدث: المرورُ بإعلانٍ منتهٍ لبلوغ عقاره يُسقطه `listing_read`.
+    property_id = models.UUIDField()
+    price = models.DecimalField(max_digits=14, decimal_places=2)
+    observed_at = models.DateTimeField()
+
+    class Meta:
+        managed = False
+        db_table = 'listings"."price_event'
