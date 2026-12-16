@@ -34,7 +34,7 @@ export function Hero({
             <select id="hero-type" name="type" className="searchbar__select" defaultValue="">
               <option value="">نوع العقار</option>
               {PROPERTY_TYPES.map((t) => (
-                <option key={t} value={t}>{t}</option>
+                <option key={t.value} value={t.value}>{t.label}</option>
               ))}
             </select>
           </div>

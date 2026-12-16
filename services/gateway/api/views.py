@@ -52,7 +52,12 @@ class MeView(APIView):
         return Response(payload.data)
 
 
-SEARCH_PARAMS = frozenset({"purpose", "markaz", "page", "page_size"})
+# المرشِّحاتُ الأربعة. §ت-11 أجّل الأخيرَين، **ونقض مالكُ المنتج التأجيل**
+# (15 ديسمبر 2026) مع اعتماد تصميم الواجهة — والنقضُ مسجَّلٌ في تذكرة 04.
+SEARCH_PARAMS = frozenset({
+    "purpose", "markaz", "property_type", "min_price", "max_price",
+    "page", "page_size",
+})
 
 _DOWNSTREAM = OpenApiResponse(
     description="الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. "
@@ -110,9 +115,9 @@ class ListingFeedView(APIView):
 class ListingSearchView(APIView):
     """بحثٌ بالغرض والمركز **وحدهما**.
 
-    ونوعُ العقار ونطاقُ السعر ليسا مرشِّحَين هنا: الخصائصُ الإلزامية مؤجَّلةٌ
-    إلى طبقتها، وتُوسَّع الفلترةُ بمحرّكٍ معلن — أن يتجاوز عددُ النتائج ما
-    يستعرضه الباحث في جلسةٍ واحدة (تذكرة 01 · §ت-11).
+    ونوعُ العقار ونطاقُ السعر **عادا** بقرار مالك المنتج (15 ديسمبر 2026) بعد
+    أن أجّلهما §ت-11، والنقضُ مسجَّلٌ في تذكرة 04 ونصُّها يوجب دعمَهما هنا.
+    فالمرشِّحاتُ أربعة، ولا خامسَ لها بالانجراف.
 
     **والمرشِّحُ غيرُ المعروف يُرَدّ بـ400 لا يُتجاهَل بصمت**: تجاهلُه يجعل
     `?type=شقة` يبدو عاملاً ويرجع كلَّ شيء، فيبني عليه من يكتب الواجهةَ وهو
@@ -125,10 +130,15 @@ class ListingSearchView(APIView):
 
     @extend_schema(
         operation_id="searchListings",
-        summary="بحثٌ بالغرض والمركز وحدهما",
+        summary="بحثٌ بالغرض والمركز والنوع ونطاق السعر",
         parameters=[
             OpenApiParameter("purpose", str, description="`sale` أو `rent`."),
             OpenApiParameter("markaz", str, description="مركزُ المحافظة."),
+            OpenApiParameter("property_type", str,
+                             description="من معجم `catalog`: apartment · house · "
+                                         "villa · building_land · farm_land · shop."),
+            OpenApiParameter("min_price", str, description="أدنى سعرٍ مقبول."),
+            OpenApiParameter("max_price", str, description="أقصى سعرٍ مقبول."),
             OpenApiParameter("page", int, description="رقمُ الصفحة، يبدأ من واحد."),
             OpenApiParameter("page_size", int, description="عددُ العناصر في الصفحة."),
         ],
@@ -149,6 +159,9 @@ class ListingSearchView(APIView):
             catalog_listings.listing_feed,
             purpose=request.query_params.get("purpose"),
             markaz=request.query_params.get("markaz"),
+            property_type=request.query_params.get("property_type"),
+            min_price=request.query_params.get("min_price"),
+            max_price=request.query_params.get("max_price"),
             page=request.query_params.get("page"),
             page_size=request.query_params.get("page_size"),
         )

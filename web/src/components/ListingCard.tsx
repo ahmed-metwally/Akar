@@ -1,7 +1,22 @@
-import { attributeOrMissing, formatPrice, purposeLabel, type Purpose } from "@/lib/display";
+import {
+  attributeOrMissing,
+  formatArea,
+  formatPrice,
+  purposeLabel,
+  type Purpose,
+} from "@/lib/display";
 import { AreaIcon, BedIcon, PinIcon } from "./icons";
 
-/** ما تعرضه البطاقة. ولا رقمَ تليفون فيها (MELK-0008)، ولا نسبةَ توافق (MELK-0017). */
+/**
+ * ما تعرضه البطاقة. ولا رقمَ تليفون فيها (MELK-0008)، ولا نسبةَ توافق
+ * (MELK-0017)، **ولا وسمَ تحقّقٍ لكلِّ إعلان**.
+ *
+ * وكان فيها `verifiedOwner`. وحذفُه ليس تبسيطاً: MELK-0017 حذف **محور الثقة**
+ * كعمودِ مقارنة وأحلّ محلَّه سطراً ثابتاً — «كل العقارات المنشورة على مِلْك
+ * مُتحقَّقة بنفس الشرط». ووسمٌ على بطاقةٍ دون أخرى يُعيد بناء السلّم الذي
+ * هُدم: الباحثُ يقرأ غيابَه نقصاً، فيصير التحقُّقُ درجاتٍ بغير أن يُقرَّر ذلك.
+ * والسطرُ الثابت يُعرض مرةً على الصفحة، لا على كلِّ بطاقة.
+ */
 export type ListingCardView = {
   id: string;
   title: string;
@@ -9,8 +24,8 @@ export type ListingCardView = {
   purpose: Purpose;
   price: number;
   rooms: number | null;
-  areaSqm: number | null;
-  verifiedOwner: boolean;
+  areaSize: number | null;
+  areaUnit: string;
 };
 
 export function ListingCard({ listing }: { listing: ListingCardView }) {
@@ -35,7 +50,8 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
           </span>
           <span className="listing__metaitem">
             <AreaIcon />
-            {attributeOrMissing(listing.areaSqm)} م²
+            {listing.areaSize === null ? attributeOrMissing(null) : formatArea(listing.areaSize)}{" "}
+            {listing.areaUnit}
           </span>
         </div>
 
@@ -43,12 +59,6 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
           {formatPrice(listing.price)}{" "}
           <span>{listing.purpose === "rent" ? "جنيه / شهر" : "جنيه"}</span>
         </p>
-
-        {listing.verifiedOwner ? (
-          <div className="listing__badges">
-            <span className="badge badge--ok">مالك موثَّق</span>
-          </div>
-        ) : null}
       </div>
     </article>
   );

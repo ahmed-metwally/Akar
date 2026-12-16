@@ -197,16 +197,19 @@ export function Sidebar({
           <p className="sidebar__label">نوعُ العقار</p>
           <div className="chips">
             {PROPERTY_TYPES.map((option) => (
-              <label key={option} className={option === kind ? "chip chip--on" : "chip"}>
+              <label
+                key={option.value}
+                className={option.value === kind ? "chip chip--on" : "chip"}
+              >
                 <input
                   className="visually-hidden"
                   type="radio"
                   name="type"
-                  value={option}
-                  checked={option === kind}
-                  onChange={() => setKind(option)}
+                  value={option.value}
+                  checked={option.value === kind}
+                  onChange={() => setKind(option.value)}
                 />
-                {option}
+                {option.label}
               </label>
             ))}
           </div>

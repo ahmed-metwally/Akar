@@ -16,8 +16,7 @@ const listing: ListingCardView = {
   purpose: "sale",
   price: 1450000,
   rooms: 3,
-  areaSqm: 120,
-  verifiedOwner: true,
+  areaSize: 120, areaUnit: "م²",
 };
 
 describe("TopBar", () => {
@@ -117,7 +116,7 @@ describe("ListingCard", () => {
   });
 
   it("يكتب «غير متوفر» للخاصية الغائبة ولا يُخفيها", () => {
-    render(<ListingCard listing={{ ...listing, rooms: null, areaSqm: null }} />);
+    render(<ListingCard listing={{ ...listing, rooms: null, areaSize: null }} />);
     expect((document.body.textContent ?? "").match(/غير متوفر/g)?.length).toBe(2);
   });
 

@@ -46,3 +46,38 @@ export function attributeOrMissing(
   const trimmed = value.trim();
   return trimmed === "" ? MISSING_ATTRIBUTE : trimmed;
 }
+
+/**
+ * تمييزُ العدد في العربية — ستُّ صيغٍ لا صيغتان.
+ *
+ * «2 إعلاناً» و«3 إعلاناً» كلاهما خطأ: الاثنان مثنّى، والثلاثةُ إلى العشرة
+ * جمعٌ مجرور، وما فوقها إلى التسعة والتسعين مفردٌ منصوب. والإنجليزيةُ صيغتان
+ * فيُكتب الكودُ عليهما بالعادة، فيخرج نصٌّ يقرؤه المصريُّ ترجمةً آلية.
+ *
+ * و`Intl.PluralRules` العربية تُعطي الفئاتِ الستّ، فالقاعدةُ من المنصة لا من
+ * `if` مكتوبةٍ بيد تنسى 11 و100.
+ */
+const ARABIC_PLURAL = new Intl.PluralRules("ar-EG");
+
+export type CountForms = {
+  zero: string;
+  one: string;
+  two: string;
+  few: string;
+  many: string;
+  other: string;
+};
+
+export function countLabel(count: number, forms: CountForms): string {
+  const digits = new Intl.NumberFormat("ar-EG-u-nu-latn").format(count);
+  return forms[ARABIC_PLURAL.select(count) as keyof CountForms].replace("#", digits);
+}
+
+/** مساحةٌ بلا أصفارٍ بعد الفاصلة: «160 م²» لا «160.00 م²». */
+export function formatArea(value: number | string): string {
+  const amount = Number(value);
+  if (!Number.isFinite(amount)) return String(value);
+  return new Intl.NumberFormat("ar-EG-u-nu-latn", {
+    maximumFractionDigits: 2,
+  }).format(amount);
+}
