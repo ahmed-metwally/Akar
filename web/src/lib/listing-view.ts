@@ -1,15 +1,16 @@
+import { PROPERTY_TYPES } from "@/lib/search-filters";
 import type { ListingSummary } from "@/lib/api/listings";
 import type { Purpose } from "@/lib/display";
 import type { ListingCardView } from "@/components/ListingCard";
 
-const TYPE_LABEL: Record<string, string> = {
-  apartment: "شقة",
-  house: "بيت",
-  villa: "فيلا",
-  building_land: "أرض بناء",
-  farm_land: "أرض زراعية",
-  shop: "محل",
-};
+/**
+ * تسمياتُ الأنواع **من موضعٍ واحد**: `PROPERTY_TYPES` هي ما يُعرض في المرشِّح
+ * وما يُقرأ على البطاقة. ونسختان تعنيان أن إضافةَ نوعٍ إلى المعجم تظهر في
+ * المرشِّح وتبقى إنجليزيةً على البطاقة — أو العكس.
+ */
+const TYPE_LABEL: Record<string, string> = Object.fromEntries(
+  PROPERTY_TYPES.map((type) => [type.value, type.label]),
+);
 
 const UNIT_LABEL: Record<string, string> = { sqm: "م²", feddan: "فدان" };
 
@@ -41,7 +42,11 @@ export function toCardView(listing: ListingSummary): ListingCardView {
     purpose: (listing.purpose === "rent" ? "rent" : "sale") as Purpose,
     price: Number(listing.price),
     rooms: typeof rooms === "number" ? rooms : null,
-    areaSize: Number(listing.area_size),
+    // ورقمٌ لا يُقرأ يصير `null` لا `NaN`: البطاقةُ تعرف كيف تُخفي الغائب،
+    // ولا تعرف كيف تطبع `NaN` — والعقدُ يحمل المساحةَ نصّاً.
+    areaSize: Number.isFinite(Number(listing.area_size))
+      ? Number(listing.area_size)
+      : null,
     areaUnit: unitLabel(listing.area_unit),
   };
 }

@@ -35,7 +35,7 @@ export default async function ListingsPage({
 }) {
   const params = await searchParams;
   const purpose = readPurpose(params.purpose);
-  const page = await searchListings({
+  const result = await searchListings({
     purpose,
     markaz: one(params.markaz),
     type: one(params.type),
@@ -43,8 +43,11 @@ export default async function ListingsPage({
     page: one(params.page),
   });
 
+  const page = result.state === "ok" ? result.data : null;
   const items = page?.items ?? [];
   const current = page?.page ?? 1;
+  // العددُ إجمالياً أو لا شيء: صفحةٌ أولى بلا تالية هي النتيجةُ كلُّها.
+  const total = page && page.page === 1 && !page.has_next ? items.length : null;
   const keep = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     const single = one(value);
@@ -62,13 +65,13 @@ export default async function ListingsPage({
       current="/listings"
       purpose={purpose}
       markazOptions={SHARQIA_MARKAZ}
+      filters={{
+        markaz: one(params.markaz),
+        kind: one(params.type),
+        budget: one(params.budget),
+      }}
       crumb="الإعلانات"
-      toolbar={
-        <ResultsToolbar
-          count={page ? items.length : null}
-          orderLabel="الأحدث نشراً"
-        />
-      }
+      toolbar={<ResultsToolbar count={total} orderLabel="الأحدث نشراً" />}
     >
       {/*
         السطرُ الثابت من MELK-0017: يُعرض مرةً على الصفحة، **لا وسماً على كل
@@ -80,7 +83,12 @@ export default async function ListingsPage({
         </p>
       ) : null}
 
-      <ListingGrid listings={items.map(toCardView)} unavailable={page === null} />
+      <ListingGrid
+        listings={items.map(toCardView)}
+        unavailable={result.state === "unavailable"}
+        rejected={result.state === "rejected"}
+        stalePage={current > 1}
+      />
 
       {page && (current > 1 || page.has_next) ? (
         <nav className="pager" aria-label="صفحاتُ النتائج">

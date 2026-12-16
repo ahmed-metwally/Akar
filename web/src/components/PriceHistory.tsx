@@ -15,7 +15,12 @@ export function PriceHistory({
 }: {
   points: readonly { price: string; observed_at: string }[];
 }) {
-  if (points.length <= 1) return null;
+  // **ونقطةٌ واحدةٌ ليست «لا تاريخ»**: كان القسمُ يختفي عن كل إعلانٍ أولِ نشر —
+  // أي عن كلِّ إعلانٍ عند الإطلاق — فتغيب أظهرُ ما يميّز الصفحة في اليوم الذي
+  // يراها فيه أولُ باحث. والمعروضُ حينها واقعةٌ واحدةٌ بتاريخها، لا تفسيرَ معها.
+  if (points.length === 0) return null;
+
+  const single = points.length === 1;
 
   const dates = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
     year: "numeric",
@@ -25,7 +30,9 @@ export function PriceHistory({
 
   return (
     <section className="detail__block">
-      <h2 className="detail__h2">تاريخُ السعر على هذا العقار</h2>
+      <h2 className="detail__h2">
+        {single ? "السعرُ على هذا العقار" : "تاريخُ السعر على هذا العقار"}
+      </h2>
       <ol className="pricelog">
         {points.map((point) => (
           <li key={`${point.observed_at}-${point.price}`} className="pricelog__row">
@@ -39,8 +46,10 @@ export function PriceHistory({
         ))}
       </ol>
       <p className="section__hint">
-        وقائعُ مُلاحَظة بتواريخها عبر إعلانات هذا العقار. ولا تُجمع المنصةُ سعرَ
-        البيع الفعلي ولا تسأل عنه.
+        {single
+          ? "واقعةٌ واحدة حتى الآن: أولُ سعرٍ مُلاحَظ على هذا العقار. وما يُنشر عليه لاحقاً يُضاف هنا بتاريخه."
+          : "وقائعُ مُلاحَظة بتواريخها عبر إعلانات هذا العقار."}{" "}
+        ولا تُجمع المنصةُ سعرَ البيع الفعلي ولا تسأل عنه.
       </p>
     </section>
   );

@@ -38,18 +38,32 @@ export function Sidebar({
   current,
   purpose,
   markazOptions,
+  markaz: markazFromUrl = "",
+  kind: kindFromUrl = "",
+  budget: budgetFromUrl = "",
 }: {
   current: string;
   purpose: Purpose;
   markazOptions: readonly string[];
+  /**
+   * المرشِّحاتُ القائمة تُبذَر من عنوان الصفحة.
+   *
+   * **وبغير البذر يُسقط تطبيقُ مرشِّحٍ واحدٍ بقيةَ المرشِّحات**: الراديو غيرُ
+   * المؤشَّر لا يُرسَل أصلاً، فكان تغييرُ الميزانية وحدها يمحو المركزَ والنوعَ
+   * وتتّسع النتائجُ بلا أن يطلب الباحثُ ذلك — وهو يرى مرشِّحاته «مطبَّقة» في
+   * العنوان.
+   */
+  markaz?: string;
+  kind?: string;
+  budget?: string;
 }) {
   const [railed, setRailed] = useState(false);
   const [scripted, setScripted] = useState(false);
   const [query, setQuery] = useState("");
   const [want, setWant] = useState<Purpose>(purpose);
-  const [markaz, setMarkaz] = useState("");
-  const [kind, setKind] = useState("");
-  const [budget, setBudget] = useState("");
+  const [markaz, setMarkaz] = useState(markazFromUrl);
+  const [kind, setKind] = useState(kindFromUrl);
+  const [budget, setBudget] = useState(budgetFromUrl);
 
   useEffect(() => {
     setScripted(true);

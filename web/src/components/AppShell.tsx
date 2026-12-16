@@ -7,6 +7,7 @@ export function AppShell({
   current,
   purpose,
   markazOptions,
+  filters,
   crumb,
   toolbar,
   children,
@@ -14,6 +15,8 @@ export function AppShell({
   current: string;
   purpose: Purpose;
   markazOptions: readonly string[];
+  /** المرشِّحاتُ القائمة من عنوان الصفحة، تُبذَر بها القائمةُ الجانبية. */
+  filters?: { markaz?: string; kind?: string; budget?: string };
   crumb: string;
   toolbar?: ReactNode;
   children: ReactNode;
@@ -26,6 +29,9 @@ export function AppShell({
           current={current}
           purpose={purpose}
           markazOptions={markazOptions}
+          markaz={filters?.markaz ?? ""}
+          kind={filters?.kind ?? ""}
+          budget={filters?.budget ?? ""}
         />
         <div className="main">
           <div className="crumbbar">
