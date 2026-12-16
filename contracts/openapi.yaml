@@ -87,20 +87,30 @@ paths:
       description: |-
         بحثٌ بالغرض والمركز **وحدهما**.
 
-        ونوعُ العقار ونطاقُ السعر ليسا مرشِّحَين هنا: الخصائصُ الإلزامية مؤجَّلةٌ
-        إلى طبقتها، وتُوسَّع الفلترةُ بمحرّكٍ معلن — أن يتجاوز عددُ النتائج ما
-        يستعرضه الباحث في جلسةٍ واحدة (تذكرة 01 · §ت-11).
+        ونوعُ العقار ونطاقُ السعر **عادا** بقرار مالك المنتج (15 ديسمبر 2026) بعد
+        أن أجّلهما §ت-11، والنقضُ مسجَّلٌ في تذكرة 04 ونصُّها يوجب دعمَهما هنا.
+        فالمرشِّحاتُ أربعة، ولا خامسَ لها بالانجراف.
 
         **والمرشِّحُ غيرُ المعروف يُرَدّ بـ400 لا يُتجاهَل بصمت**: تجاهلُه يجعل
         `?type=شقة` يبدو عاملاً ويرجع كلَّ شيء، فيبني عليه من يكتب الواجهةَ وهو
         يظنّه مُطبَّقاً — وذلك أسوأ من رفضٍ صريح.
-      summary: بحثٌ بالغرض والمركز وحدهما
+      summary: بحثٌ بالغرض والمركز والنوع ونطاق السعر
       parameters:
       - in: query
         name: markaz
         schema:
           type: string
         description: مركزُ المحافظة.
+      - in: query
+        name: max_price
+        schema:
+          type: string
+        description: أقصى سعرٍ مقبول.
+      - in: query
+        name: min_price
+        schema:
+          type: string
+        description: أدنى سعرٍ مقبول.
       - in: query
         name: page
         schema:
@@ -111,6 +121,12 @@ paths:
         schema:
           type: integer
         description: عددُ العناصر في الصفحة.
+      - in: query
+        name: property_type
+        schema:
+          type: string
+        description: 'من معجم `catalog`: apartment · house · villa · building_land
+          · farm_land · shop.'
       - in: query
         name: purpose
         schema:

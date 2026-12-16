@@ -137,13 +137,37 @@ check("ولا حقلَ اكتمالٍ أو دفعٍ في النموذج أصلا
       not {f.name for f in read.Listing._meta.get_fields()}
       & {"completeness", "is_paid", "payment_id", "boost", "rank"})
 
-print("\n=== 3. الفلترةُ على الغرض والمركز وحدهما ===")
+print("\n=== 3. المرشِّحاتُ أربعة، ولا خامسَ لها ===")
+# §ت-11 أجّل النوعَ والسعر، **ونقض مالكُ المنتج التأجيل** (15 ديسمبر 2026)
+# والنقضُ مسجَّلٌ في تذكرة 04. فالاختبارُ يحرس الأربعةَ ويحرس ألّا تزيد.
 import inspect  # noqa: E402
 params = set(inspect.signature(read.feed).parameters)
-check("الغرضُ والمركزُ مرشِّحان", {"purpose", "markaz"} <= params)
-check("ولا نوعَ عقارٍ ولا سعرَ بينها",
-      not params & {"property_type", "type", "min_price", "max_price", "budget"},
+check("الأربعةُ مرشِّحات",
+      {"purpose", "markaz", "property_type", "min_price", "max_price"} <= params)
+check("ولا خامسَ بالانجراف",
+      not params & {"rooms", "bathrooms", "finishing", "floor", "area_size",
+                    "completeness", "sort", "boost"},
       f"params={sorted(params)}")
+
+with db_identity():
+    by_kind = read.feed(property_type="apartment", page_size=50)
+    none_kind = read.feed(property_type="farm_land", page_size=50)
+    cheap = read.feed(purpose="sale", max_price=1000000, page_size=50)
+    dear = read.feed(purpose="sale", min_price=1000000, page_size=50)
+check("النوعُ يُرشِّح", len(by_kind["items"]) > 0 and len(none_kind["items"]) == 0,
+      f"apartment={len(by_kind['items'])} farm_land={len(none_kind['items'])}")
+check("ونطاقُ السعر يُرشِّح",
+      str(L_BARE) in {i["listing_id"] for i in cheap["items"]}
+      and str(L_BARE) not in {i["listing_id"] for i in dear["items"]},
+      f"cheap={[i['price'] for i in cheap['items']]}")
+with db_identity():
+    bogus = read.feed(property_type="قصر", page_size=50)
+    unfiltered = read.feed(page_size=50)
+# نوعٌ خارجَ معجم القاعدة يُهمَل: لا يُسقط البحثَ ولا يُضيّقه إلى فراغٍ يُقرأ
+# «لا عقارَ من هذا النوع» — والمعجمُ يُحرَس عند حدّ الـ Gateway بـ400.
+check("ونوعٌ خارجَ المعجم يُهمَل لا يُفرّغ النتائج",
+      len(bogus["items"]) == len(unfiltered["items"]),
+      f"bogus={len(bogus['items'])} all={len(unfiltered['items'])}")
 
 print("\n=== 4. البيعُ لا يظهر في الإيجار ولا العكس ===")
 with db_identity():

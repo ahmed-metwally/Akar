@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { CtaBand } from "@/components/CtaBand";
 import { Hero } from "@/components/Hero";
 import { ListingGrid } from "@/components/ListingGrid";
+import { searchListings } from "@/lib/api/listings";
+import { toCardView } from "@/lib/listing-view";
 import { Sidebar } from "@/components/Sidebar";
 import { TopBar } from "@/components/TopBar";
 import { readPurpose } from "@/lib/display";
@@ -22,6 +24,9 @@ export default async function HomePage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const purpose = readPurpose((await searchParams).purpose);
+  // أبرزُ العقارات = الصفحةُ الأولى بالأحدث نشراً. ولا ترتيبَ مدفوع ولا اختيارَ
+  // يدويّ: «أبرز» هنا وصفٌ للترتيب المعلن لا دعوى تمييز.
+  const featured = await searchListings({ purpose });
 
   return (
     <>
@@ -40,7 +45,10 @@ export default async function HomePage({
                   مشاهدةُ المزيد
                 </a>
               </div>
-              <ListingGrid listings={[]} />
+              <ListingGrid
+            listings={(featured?.items ?? []).slice(0, 6).map(toCardView)}
+            unavailable={featured === null}
+          />
               <p className="section__hint" style={{ marginTop: 12 }}>
                 مرتَّبة بالأحدث نشراً — لا ترتيبَ مدفوع ولا ترتيبَ بالاكتمال.
               </p>

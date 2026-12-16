@@ -9,6 +9,8 @@
 بشبكةٍ بينه وبين هنا — **فأوّلُ واحدةٍ تُطلب يسبقها التحوّلُ إلى `discovery`**،
 لا سطرٌ يُضاف هنا.
 """
+from decimal import Decimal, InvalidOperation
+
 from django.conf import settings
 
 from catalog_listings.api.models import Listing, ListingPhoto, PriceEvent, Property
@@ -19,6 +21,13 @@ PUBLISHED = "published"
 # يُرسَل `null` فتكتبه الواجهةُ «غير متوفر»، ولا يُرسَل الباقي كما هو كي لا تتسرّب
 # مفاتيحُ لم يُقصد عرضُها.
 MANDATORY_ATTRIBUTES = ("rooms", "bathrooms", "finishing", "floor")
+
+# معجمُ أنواع العقار هو معجمُ القاعدة (`property_type` في `0001_init.sql`)، لا
+# قائمةً تُكتب في الواجهة. وقيمةٌ خارجه تُرَدّ عند الحدّ بدل أن تُرسَل استعلاماً
+# يرجع فارغاً فيبدو كأن لا عقارَ من ذلك النوع.
+PROPERTY_TYPES = frozenset(
+    {"apartment", "house", "villa", "building_land", "farm_land", "shop"}
+)
 
 
 def _page_size(requested) -> int:
@@ -59,7 +68,26 @@ def _listing_view(listing: Listing, prop: dict | None) -> dict:
     }
 
 
-def feed(*, purpose=None, markaz=None, seller_type="owner", page=1, page_size=None):
+def _money(value):
+    """سعرٌ مقروءٌ من مدخلٍ حرّ. غيرُ الرقم يُهمَل ولا يُسقط البحثَ كلَّه."""
+    try:
+        amount = Decimal(str(value))
+    except (InvalidOperation, TypeError, ValueError):
+        return None
+    return amount if amount >= 0 else None
+
+
+def feed(
+    *,
+    purpose=None,
+    markaz=None,
+    property_type=None,
+    min_price=None,
+    max_price=None,
+    seller_type="owner",
+    page=1,
+    page_size=None,
+):
     """القائمةُ المنشورة.
 
     **الترتيبُ بالأحدث نشراً وحدَه** — لا اكتمالَ خصائصَ ولا موضعَ مدفوع
@@ -69,6 +97,11 @@ def feed(*, purpose=None, markaz=None, seller_type="owner", page=1, page_size=No
     **والافتراضُ الملّاك**، وقسمُ المشاريع فهرسٌ ثانٍ صريح يُطلب باسمه
     (MELK-0012 الضابط 3). والفصلُ في الاستعلام: المرشِّحُ موضوعٌ هنا دائماً، فلا
     يسقط بنسيانِ من يكتب واجهةً جديدة.
+
+    **والمرشِّحاتُ أربعة لا اثنان.** §ت-11 أجّل نوعَ العقار ونطاقَ السعر إلى
+    طبقةٍ لاحقة، **ثم نقض مالكُ المنتج ذلك التأجيل** (15 ديسمبر 2026) مع اعتماد
+    تصميم الواجهة، والنقضُ مسجَّلٌ في تذكرة 04 ونصُّها يوجب على هذا المحرّك
+    دعمَهما. فالأربعةُ هنا تنفيذُ قرارٍ مسجَّل لا توسيعٌ بالانجراف.
     """
     size = _page_size(page_size)
     try:
@@ -80,13 +113,22 @@ def feed(*, purpose=None, markaz=None, seller_type="owner", page=1, page_size=No
     if purpose in ("sale", "rent"):
         rows = rows.filter(purpose=purpose)
 
-    if markaz:
-        # الخطوةُ الأولى من الإسقاط: المركزُ صفةُ عقارٍ يملكها `catalog`، فتُقرأ
-        # معرّفاتُه على اتصاله ثم تُرشَّح بها الإعلاناتُ على اتصالها.
-        ids = list(
-            Property.objects.filter(markaz=markaz, public_listing_count__gt=0)
-            .values_list("id", flat=True)
-        )
+    low, high = _money(min_price), _money(max_price)
+    if low is not None:
+        rows = rows.filter(price__gte=low)
+    if high is not None:
+        rows = rows.filter(price__lte=high)
+
+    kind = property_type if property_type in PROPERTY_TYPES else None
+    if markaz or kind:
+        # الخطوةُ الأولى من الإسقاط: المركزُ والنوعُ صفتا عقارٍ يملكها `catalog`،
+        # فتُقرأ معرّفاتُه على اتصاله ثم تُرشَّح بها الإعلاناتُ على اتصالها.
+        narrowed = Property.objects.filter(public_listing_count__gt=0)
+        if markaz:
+            narrowed = narrowed.filter(markaz=markaz)
+        if kind:
+            narrowed = narrowed.filter(type=kind)
+        ids = list(narrowed.values_list("id", flat=True))
         if not ids:
             return {"page": number, "page_size": size, "items": [], "has_next": False}
         rows = rows.filter(property_id__in=ids)
