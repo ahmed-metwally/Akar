@@ -1,0 +1,61 @@
+import type { Purpose } from "@/lib/display";
+import { BUDGET_BANDS, PROPERTY_TYPES } from "@/lib/search-filters";
+import { HeroVideo } from "./HeroVideo";
+import { CashIcon, HomeIcon, PinIcon, SearchIcon } from "./icons";
+
+export function Hero({
+  purpose,
+  markazOptions,
+}: {
+  purpose: Purpose;
+  markazOptions: readonly string[];
+}) {
+  return (
+    <>
+      <HeroVideo />
+
+      <form className="searchbar" action="/listings" method="get">
+        <input type="hidden" name="purpose" value={purpose} />
+        <div className="searchbar__card">
+          <div className="searchbar__field">
+            <span className="searchbar__icon"><PinIcon /></span>
+            <label className="visually-hidden" htmlFor="hero-markaz">المركز</label>
+            <select id="hero-markaz" name="markaz" className="searchbar__select" defaultValue="">
+              <option value="">المركز</option>
+              {markazOptions.map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="searchbar__field">
+            <span className="searchbar__icon"><HomeIcon size={19} /></span>
+            <label className="visually-hidden" htmlFor="hero-type">نوع العقار</label>
+            <select id="hero-type" name="type" className="searchbar__select" defaultValue="">
+              <option value="">نوع العقار</option>
+              {PROPERTY_TYPES.map((t) => (
+                <option key={t.value} value={t.value}>{t.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div className="searchbar__field">
+            <span className="searchbar__icon"><CashIcon /></span>
+            <label className="visually-hidden" htmlFor="hero-budget">الميزانية</label>
+            <select id="hero-budget" name="budget" className="searchbar__select" defaultValue="">
+              <option value="">الميزانية</option>
+              {BUDGET_BANDS.map((b) => (
+                <option key={b.value} value={b.value}>{b.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <button type="submit" className="btn btn--lg">
+            <SearchIcon />
+            بحث
+          </button>
+        </div>
+      </form>
+    </>
+  );
+}

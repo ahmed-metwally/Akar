@@ -41,8 +41,14 @@ jobs:
           cache: pip
           cache-dependency-path: services/requirements.txt
 
-      - name: عميل psql
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql-client
+      - name: عميل psql ومكتبتا GDAL و GEOS
+        # `django.contrib.gis` يسقط عند **تحميل التطبيق** بلا GDAL — لا عند أول
+        # استعلامٍ مكاني. فهي شرطُ تشغيلٍ لا تبعيةٌ اختيارية، ولا تأتي مع
+        # `psycopg2-binary`: مكتبتان أصليتان لا حزمتا بايثون، فموضعُهما هنا.
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            postgresql-client gdal-bin libgdal-dev libgeos-dev
 
       - name: التبعيات
         run: python -m pip install --upgrade pip && python -m pip install -r services/requirements.txt
@@ -71,3 +77,33 @@ jobs:
 
       - name: الطقم، ومعه فحصُ العقد
         run: ./services/run-tests.sh
+
+  web:
+    name: عميلُ الويب — العقد والأنواع والطقم والعرض من الخادم
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: التبعيات
+        working-directory: web
+        run: npm ci
+
+      # العميلُ مولَّدٌ من العقد لا مكتوبٌ بيد، والبوّابةُ واحدة: فرقٌ غير مودع بين
+      # العميل والعقد يُفشل الوظيفة كما يُفشلها اختبارٌ ساقط، لأن عميلاً مولَّداً من
+      # عقدٍ قديم يكسر شاشةً في يد مستخدم ولا يقول شيئاً قبلها.
+      #
+      # و`verify` يجري الفحوص بالترتيب: تطابقُ العميل مع العقد، وأن لا نداءَ مكتوباً
+      # بيد خارج حدّ العميل، والأنواع، والطقم، ثم `check:ssr` — وهو يبني بنفسه
+      # ويشغّل ويطلب كلَّ مسارٍ يُراد فهرستُه، فيفحص ما يُسلَّم لا ما يُعَدّ.
+      - name: الفحوص
+        working-directory: web
+        env:
+          GATEWAY_BASE_URL: http://127.0.0.1:59998
+        run: npm run verify

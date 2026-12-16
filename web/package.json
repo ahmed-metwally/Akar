@@ -1,0 +1,39 @@
+{
+  "name": "melk-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "عميل الويب لمنصة مِلْك — يستهلك عقد الـ Gateway بعميل مولَّد منه",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run --config vitest.config.mts",
+    "generate:client": "openapi-typescript ../contracts/openapi.yaml -o src/lib/api/schema.d.ts",
+    "check:client": "bash scripts/check-client-current.sh",
+    "check:ssr": "bash scripts/check-server-rendered.sh",
+    "verify": "npm run check:client && npm run check:gateway && npm run typecheck && npm run test && npm run check:ssr",
+    "check:gateway": "bash scripts/check-single-gateway.sh"
+  },
+  "dependencies": {
+    "@fontsource/cairo": "^5.3.1",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
+    "next": "^16.5.1",
+    "openapi-fetch": "^0.17.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.4.2",
+    "@testing-library/react": "^16.3.3",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "jsdom": "^31.3.0",
+    "openapi-typescript": "^7.13.0",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  },
+  "type": "module"
+}

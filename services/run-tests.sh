@@ -10,8 +10,8 @@ python tests/test_db_identity.py
 python tests/test_document_retention.py
 python tests/test_service_schemas.py
 
-# ترحيلُ `catalog`: العقار في مخططه، والفهرسُ المكاني والمفاتيحُ بعده.
-python tests/test_catalog_property.py
+# مسارُ قراءة الإعلانات: يحتاج القاعدةَ ومشروعَ الوحدة على المسار.
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_read.py
 
 # The inter-service client needs neither a database nor a service project.
 python tests/test_service_client.py

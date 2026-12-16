@@ -12,25 +12,36 @@ ADR-0005 قرار 4: سياسات RLS تقرأ current_setting('app.user_id'). �
 - الطلب المجهول يُضبط إلى فراغ صريح، لا يُترك بلا ضبط، لنفس السبب.
 """
 
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 
-from django.db import connection, transaction
+from django.db import connection, connections, transaction
 
 APP_USER = "app.user_id"
 APP_SERVICE = "app.service"
 
 
-def _set_local(name: str, value: str) -> None:
-    with connection.cursor() as cur:
+def _set_local(name: str, value: str, using: str = "default") -> None:
+    with connections[using].cursor() as cur:
         cur.execute("select set_config(%s, %s, true)", [name, value])
 
 
 @contextmanager
 def db_identity(user_id=None, service=None):
-    """يفتح معاملة ويضبط الهوية داخلها. يُستخدم في الطلبات وفي الأوامر الإدارية."""
-    with transaction.atomic():
-        _set_local(APP_USER, str(user_id) if user_id else "")
-        _set_local(APP_SERVICE, service or "")
+    """يفتح معاملة ويضبط الهوية داخلها. يُستخدم في الطلبات وفي الأوامر الإدارية.
+
+    **وعلى كل اتصالٍ تملكه الوحدة، لا على الافتراضي وحده.** وحدةُ نشرٍ بمخططين
+    لها دوران واتصالان (MELK-0022)، و`SET LOCAL` على أحدهما لا يراه الآخر —
+    فسياساتُ RLS على المخطط الثاني تُطابق هويةً فارغة، **فترجع صفوفاً ناقصةً
+    بهدوء** لا خطأً مرئياً. وهذه العلّةُ نفسُها التي كُتبت هذه الوحدة لمنعها.
+
+    والمعاملةُ لكل اتصالٍ على حدة: `transaction.atomic()` بلا `using` تلتفّ حول
+    الافتراضي وحده، و`SET LOCAL` خارج معاملةٍ يسقط فوراً.
+    """
+    with ExitStack() as stack:
+        for alias in connections:
+            stack.enter_context(transaction.atomic(using=alias))
+            _set_local(APP_USER, str(user_id) if user_id else "", using=alias)
+            _set_local(APP_SERVICE, service or "", using=alias)
         yield
 
 

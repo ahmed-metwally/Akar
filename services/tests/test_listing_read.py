@@ -1,0 +1,234 @@
+"""مسارُ قراءة الإعلانات: ما يُعرض، وما لا يُعرض، وبأيِّ ترتيب.
+
+المرجع: تذكرة `.scratch/15-web-client/issues/01` · MELK-0001 (العقارُ كيانٌ
+مستقل) · MELK-0007 (تاريخُ السعر من الملاحَظ) · MELK-0008 (التواصلُ داخل
+المنصة) · MELK-0011 §ت-11 (الفلترةُ على الغرض والمركز) · MELK-0012 (فهرسان) ·
+MELK-0016 (الاكتمالُ يُعرض ولا يُرتِّب) · MELK-0022 (الإسقاطُ المحلي).
+
+يحتاج Postgres نافذاً بعد `db/apply.sh`. ولا يمسّ الـ Gateway: سطحُه مُثبَّتٌ
+في `test_gateway.py`، وهذا يختبر الطبقةَ التي تُغذّيه.
+"""
+import json
+import os
+import uuid
+
+import django
+from django.conf import settings
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings")
+os.environ.setdefault("DJANGO_SECRET_KEY", "test-only")
+import sys
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "catalog_listings"))
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
+django.setup()
+
+import psycopg2  # noqa: E402
+
+from _shared.db_identity import db_identity  # noqa: E402
+from catalog_listings.api import read  # noqa: E402
+
+ok = fail = 0
+
+
+def check(name, cond, extra=""):
+    global ok, fail
+    if cond:
+        ok += 1
+        print(f"  PASS  {name}")
+    else:
+        fail += 1
+        print(f"  FAIL  {name} {extra}")
+
+
+SUF = uuid.uuid4().hex[:8]
+OWNER = uuid.uuid4()
+DEV = uuid.uuid4()
+# عقارٌ ناقصُ الخصائص **نُشر أحدثَ** من الكامل: لو دخل الاكتمالُ الترتيبَ لسبقه.
+P_FULL, P_BARE, P_DEV, P_RENT, P_DRAFT = (uuid.uuid4() for _ in range(5))
+L_FULL, L_BARE, L_DEV, L_RENT, L_DRAFT, L_OLD = (uuid.uuid4() for _ in range(6))
+EXACT = (31.502, 30.587)
+
+
+def seed():
+    conn = psycopg2.connect(
+        host=os.environ.get("DB_HOST", "localhost"),
+        port=os.environ.get("DB_PORT", "5433"),
+        user=os.environ.get("MIGRATION_DB_USER", "postgres"),
+        password=os.environ.get("MIGRATION_DB_PASSWORD", os.environ.get("POSTGRES_PASSWORD", "")),
+        dbname=os.environ.get("DB_NAME", "akar"),
+    )
+    conn.autocommit = True
+    with conn.cursor() as c:
+        c.execute(
+            "insert into app_user (id, phone, display_name) values (%s,%s,%s),(%s,%s,%s)",
+            (str(OWNER), f"+2010{SUF[:7]}", "مالك", str(DEV), f"+2011{SUF[:7]}", "مطوّر"),
+        )
+        rows = [
+            (P_FULL, OWNER, "الزقازيق", 160, '{"rooms":3,"bathrooms":2,"finishing":"سوبر لوكس","floor":4}', 1),
+            (P_BARE, OWNER, "الزقازيق", 120, "{}", 1),
+            (P_DEV, DEV, "الزقازيق", 140, "{}", 1),
+            (P_RENT, OWNER, "أبوكبير", 100, '{"rooms":2}', 1),
+            (P_DRAFT, OWNER, "الزقازيق", 90, "{}", 0),
+        ]
+        for pid, owner, markaz, area, attrs, count in rows:
+            c.execute(
+                "insert into catalog.property (id, owner_id, type, markaz, area_size,"
+                " area_unit, location, approx_radius_m, attributes, public_listing_count)"
+                " values (%s,%s,'apartment',%s,%s,'sqm', st_point(%s,%s)::geography,"
+                " 500, %s::jsonb, %s)",
+                (str(pid), str(owner), markaz, area, EXACT[0], EXACT[1], attrs, count),
+            )
+        # **أولاً** الإعلانُ السابق على نفس العقار: الفهرسُ الفريد يسمح بمنشورٍ
+        # واحدٍ لكل (عقار · غرض)، فيُنشر ويُنهى قبل أن يُنشر الذي يخلفه. وهذا
+        # تعاقبٌ حقيقي لا ترتيبُ أسطرٍ في اختبار.
+        c.execute(
+            "insert into listings.listing (id, property_id, owner_id, purpose, price,"
+            " status, published_at, seller_type) values"
+            " (%s,%s,%s,'sale',1600000,'published', now() - interval '200 day','owner')",
+            (str(L_OLD), str(P_FULL), str(OWNER)),
+        )
+        c.execute(
+            "update listings.listing set status='expired',"
+            " ended_at = now() - interval '150 day' where id=%s",
+            (str(L_OLD),),
+        )
+
+        listings = [
+            # (المعرّف، العقار، المالك، الغرض، السعر، الحالة، منذ كم يوماً، البائع)
+            (L_FULL, P_FULL, OWNER, "sale", 1450000, "published", 3, "owner"),
+            (L_BARE, P_BARE, OWNER, "sale", 900000, "published", 1, "owner"),
+            (L_DEV, P_DEV, DEV, "sale", 2000000, "published", 2, "developer"),
+            (L_RENT, P_RENT, OWNER, "rent", 45000, "published", 4, "owner"),
+            (L_DRAFT, P_DRAFT, OWNER, "sale", 700000, "draft", None, "owner"),
+        ]
+        for lid, pid, owner, purpose, price, status, days, seller in listings:
+            c.execute(
+                "insert into listings.listing (id, property_id, owner_id, purpose, price,"
+                " status, published_at, seller_type) values (%s,%s,%s,%s,%s,%s,"
+                + ("now() - make_interval(days => %s)" if days is not None else "null")
+                + ",%s)",
+                (str(lid), str(pid), str(owner), purpose, price, status,
+                 *( (days,) if days is not None else () ), seller),
+            )
+    conn.close()
+
+
+seed()
+
+print("\n=== 1. غيرُ المنشور لا يظهر، في القائمة ولا في البحث ولا بمعرّفه ===")
+with db_identity():
+    feed = read.feed(page_size=50)
+    ids = {item["listing_id"] for item in feed["items"]}
+check("المسودّةُ غائبةٌ عن القائمة", str(L_DRAFT) not in ids)
+with db_identity():
+    check("ولا تُقرأ بمعرّفها", read.detail(str(L_DRAFT)) is None)
+with db_identity():
+    found = read.feed(markaz="الزقازيق", page_size=50)
+check("ولا تظهر في البحث",
+      str(L_DRAFT) not in {i["listing_id"] for i in found["items"]})
+
+print("\n=== 2. الترتيبُ لا يقرأ اكتمالاً ولا دفعاً ===")
+with db_identity():
+    order = [i["listing_id"] for i in read.feed(purpose="sale", page_size=50)["items"]]
+bare_first = order.index(str(L_BARE)) < order.index(str(L_FULL))
+check("الناقصُ الأحدثُ يسبق الكاملَ الأقدم", bare_first,
+      f"order={order}")
+check("ولا حقلَ اكتمالٍ أو دفعٍ في النموذج أصلاً",
+      not {f.name for f in read.Listing._meta.get_fields()}
+      & {"completeness", "is_paid", "payment_id", "boost", "rank"})
+
+print("\n=== 3. المرشِّحاتُ أربعة، ولا خامسَ لها ===")
+# §ت-11 أجّل النوعَ والسعر، **ونقض مالكُ المنتج التأجيل** (15 ديسمبر 2026)
+# والنقضُ مسجَّلٌ في تذكرة 04. فالاختبارُ يحرس الأربعةَ ويحرس ألّا تزيد.
+import inspect  # noqa: E402
+params = set(inspect.signature(read.feed).parameters)
+check("الأربعةُ مرشِّحات",
+      {"purpose", "markaz", "property_type", "min_price", "max_price"} <= params)
+check("ولا خامسَ بالانجراف",
+      not params & {"rooms", "bathrooms", "finishing", "floor", "area_size",
+                    "completeness", "sort", "boost"},
+      f"params={sorted(params)}")
+
+with db_identity():
+    by_kind = read.feed(property_type="apartment", page_size=50)
+    none_kind = read.feed(property_type="farm_land", page_size=50)
+    cheap = read.feed(purpose="sale", max_price=1000000, page_size=50)
+    dear = read.feed(purpose="sale", min_price=1000000, page_size=50)
+check("النوعُ يُرشِّح", len(by_kind["items"]) > 0 and len(none_kind["items"]) == 0,
+      f"apartment={len(by_kind['items'])} farm_land={len(none_kind['items'])}")
+check("ونطاقُ السعر يُرشِّح",
+      str(L_BARE) in {i["listing_id"] for i in cheap["items"]}
+      and str(L_BARE) not in {i["listing_id"] for i in dear["items"]},
+      f"cheap={[i['price'] for i in cheap['items']]}")
+with db_identity():
+    bogus = read.feed(property_type="قصر", page_size=50)
+    unfiltered = read.feed(page_size=50)
+# نوعٌ خارجَ معجم القاعدة يُهمَل: لا يُسقط البحثَ ولا يُضيّقه إلى فراغٍ يُقرأ
+# «لا عقارَ من هذا النوع» — والمعجمُ يُحرَس عند حدّ الـ Gateway بـ400.
+check("ونوعٌ خارجَ المعجم يُهمَل لا يُفرّغ النتائج",
+      len(bogus["items"]) == len(unfiltered["items"]),
+      f"bogus={len(bogus['items'])} all={len(unfiltered['items'])}")
+
+print("\n=== 4. البيعُ لا يظهر في الإيجار ولا العكس ===")
+with db_identity():
+    sale = {i["listing_id"] for i in read.feed(purpose="sale", page_size=50)["items"]}
+    rent = {i["listing_id"] for i in read.feed(purpose="rent", page_size=50)["items"]}
+check("إعلانُ الإيجار غائبٌ عن نتائج البيع", str(L_RENT) not in sale)
+check("وإعلانُ البيع غائبٌ عن نتائج الإيجار", str(L_FULL) not in rent)
+check("وكلٌّ يظهر في بابه", str(L_RENT) in rent and str(L_FULL) in sale)
+
+print("\n=== 5. القائمةُ الافتراضية ملّاكٌ وحدهم ===")
+check("وحدةُ المطوّر المنشورة لا تظهر في الافتراضي", str(L_DEV) not in ids)
+with db_identity():
+    devs = {i["listing_id"] for i in read.feed(seller_type="developer", page_size=50)["items"]}
+check("وتظهر في فهرسها الثاني وحدَها", devs == {str(L_DEV)}, f"devs={devs}")
+
+print("\n=== 6. لا رقمَ تليفونٍ في أيِّ جسمِ جواب ===")
+with db_identity():
+    bodies = [
+        json.dumps(read.feed(page_size=50), default=str),
+        json.dumps(read.feed(markaz="الزقازيق", page_size=50), default=str),
+        json.dumps(read.detail(str(L_FULL)), default=str),
+    ]
+check("لا رقمَ المالك ولا المطوّر في الثلاثة",
+      not any(f"+2010{SUF[:7]}" in b or f"+2011{SUF[:7]}" in b for b in bodies))
+check("ولا مفتاحَ هاتفٍ بأي تسمية",
+      not any(k in b for b in bodies for k in ('"phone"', '"mobile"', '"whatsapp"')))
+
+print("\n=== 7. ولا الإحداثيةُ الدقيقة ===")
+check("لا مفتاحَ location في أي جسم",
+      not any('"location"' in b for b in bodies))
+# بحدٍّ على الرقم لا باحتواءٍ نصّي: `30.587` بادئةُ `30.5873699…` المُزاحة،
+# فاحتواءٌ ساذج يُحمِّر الاختبارَ على ردٍّ سليم.
+import re  # noqa: E402
+exact_literal = re.compile(
+    r"(?<![0-9.])(?:%s)(?![0-9])" % "|".join(re.escape(str(v)) for v in EXACT)
+)
+check("ولا نصَّ الإحداثية الدقيقة نفسِها",
+      not any(exact_literal.search(b) for b in bodies),
+      "exact coordinate literal found")
+check("والنموذجُ لا يحمل الحقل أصلاً، فلا يُسقطه مُسلسِلٌ ناسٍ",
+      "location" not in {f.name for f in read.Property._meta.get_fields()})
+
+print("\n=== 8. مركزُ الدائرة مُزاحٌ، وليس نقطةَ المبنى ===")
+with db_identity():
+    one = read.detail(str(L_FULL))
+centre = one["approx_center"]
+check("المركزُ محمولٌ في الرد", centre is not None)
+check("وليس نقطةَ المبنى",
+      centre and (round(centre["lon"], 6), round(centre["lat"], 6)) != EXACT,
+      f"centre={centre}")
+check("ونصفُ القطر محمولٌ معه", one["approx_radius_m"] == 500)
+
+print("\n=== 9. تاريخُ السعر على العقار عبر إعلاناتٍ متعاقبة ===")
+history = [point["price"] for point in one["price_history"]]
+check("الإعلانُ المنتهي والقائمُ كلاهما في التاريخ",
+      len(history) >= 2, f"history={history}")
+check("وفيه سعرُ الإعلان السابق",
+      any(h.startswith("1600000") for h in history), f"history={history}")
+check("وسعرُ الإعلان القائم",
+      any(h.startswith("1450000") for h in history), f"history={history}")
+
+print("\n" + "=" * 48)
+print(f"نجح {ok} · فشل {fail}")
+raise SystemExit(1 if fail else 0)
