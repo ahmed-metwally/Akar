@@ -162,6 +162,16 @@ crossing = q(
     (SERVICES,))
 check("لا دورَ يملك صلاحيةً على جدولٍ في مخطط غيره", not crossing, crossing)
 
+# **والإعفاءُ محدودٌ بما له مسارٌ قائم، لا بكل ما نُقل.** الدورُ الموروث يملك على
+# جداولِ `identity` وحدها: مسارُه يقرأ `app_user` فعلاً تحت سياسة `user_self`.
+# و`catalog` و`listings` و`verification` سحبت كلُّها صلاحيتَه — الأوليان بإسقاطٍ
+# محليٍّ يُغني عن القراءة العابرة، والثالثةُ لأن لا نقطةَ تمسّ التحقّقَ بعد،
+# فالصلاحيةُ كانت بقيّةً من زمن المونوليث بلا مستعمل.
+#
+# والتثبيتُ على **المخططات** لا على أسماء الجداول: قائمةُ أسماءٍ تصير عبئاً على كل
+# تذكرةِ ترحيل، والخاصيةُ التي تحمي هي أن الخدمةَ التي سحبت تبقى ساحبة.
+MIGRATED_FOR_APP = {"identity"}
+REVOKED_FOR_APP = ("catalog", "listings", "verification")
 inherited = q(
     "select n.nspname, c.relname from pg_class c"
     " join pg_namespace n on n.oid = c.relnamespace"
@@ -169,11 +179,22 @@ inherited = q(
     " where n.nspname = any(%s) and pg_get_userbyid(x.grantee) = 'akar_app'"
     " group by 1, 2 order by 1, 2",
     (SERVICES,))
-check("والدورُ الموروث على جداولِ identity وحدَها",
-      {n for n, _ in inherited} == {"identity"}, inherited)
-check("وعلى أربعتها",
-      {r for _, r in inherited}
-      == {"app_user", "device_binding", "phone_challenge", "push_token"}, inherited)
+check("والدورُ الموروث في مخططاتٍ نقلتها تذاكرُ الترحيل وحدها",
+      {n for n, _ in inherited} <= MIGRATED_FOR_APP, inherited)
+check("ولا شيءَ له حيث سحبته الخدمة",
+      not [r for r in inherited if r[0] in REVOKED_FOR_APP], inherited)
+
+# ولا على جدولٍ موثَّقٍ «بالدوالّ وحدها»، لأيِّ دورٍ كان: الحارسُ هناك هو انعدامُ
+# الصلاحية نفسُه، لا سياسةٌ تحرس صاحبَ صلاحية.
+fn_only = q(
+    "select n.nspname, c.relname, pg_get_userbyid(x.grantee) from pg_class c"
+    " join pg_namespace n on n.oid = c.relnamespace"
+    " cross join lateral aclexplode(c.relacl) x"
+    " where coalesce(obj_description(c.oid, 'pg_class'), '')"
+    "       like '%%ACCESS: functions only%%'"
+    "   and pg_get_userbyid(x.grantee) like 'akar%%'"
+    " order by 1, 2, 3")
+check("ولا صلاحيةَ مباشرةً على جدولٍ «بالدوالّ وحدها»", not fn_only, fn_only)
 
 deletes = q("select pg_get_userbyid(x.grantee), n.nspname, c.relname"
             " from pg_class c"
@@ -324,14 +345,20 @@ print("\n— والدوالُّ حدٌّ كالجداول: لا تُترك لـ 
 # خدمةٌ أخرى إليه بأي كود». ودوالُّ SECURITY DEFINER تعمل بصلاحية مالكها، و
 # `grant execute … to akar_app` وحدها لا تكفي: الافتراضُ في Postgres أن PUBLIC يملك
 # EXECUTE، فكلُّ دورٍ جديدٍ في العنقود يرثه — وتسعةُ أدوارٍ أُضيفت في هذه التذكرة.
-BOUNDARY_FN = [
-    "authorize_document_read(uuid)",
-    "read_verification_document(uuid, uuid)",
-    "withdraw_consent(uuid, text)",
-    "active_consent_id(uuid, consent_kind)",
-    "current_retention_policy()",
-    "rls_enforcement_problems()",
+# وهي في مخطط `verification` منذ تذكرة 04، فالتوقيعُ مؤهَّل: اسمٌ غيرُ مؤهَّلٍ هنا
+# لا يُحَلّ أصلاً، فيسقط `has_function_privilege` بخطأٍ بدل أن يُجيب بـfalse —
+# وهذا ما وقع عند أول تشغيلٍ بعد النقل.
+DOC_FN = [
+    "verification.authorize_document_read(uuid)",
+    "verification.read_verification_document(uuid, uuid)",
+    "verification.withdraw_consent(uuid, text)",
+    "verification.active_consent_id(uuid, consent_kind)",
+    "verification.current_retention_policy()",
 ]
+# ويبقى في `public`: خريطةُ مواضع الضعف ليست مِلكَ خدمةٍ بعينها، ودورُ التطبيق
+# ينادي بها في البوابة.
+PLATFORM_FN = ["rls_enforcement_problems()"]
+BOUNDARY_FN = DOC_FN + PLATFORM_FN
 SHARED_FN = ["app_current_user()", "app_is_admin()"]
 
 
@@ -343,12 +370,23 @@ public_exec = [sig for sig in BOUNDARY_FN + SHARED_FN if can_exec("public", sig)
 check("لا PUBLIC يملك execute على دوالّ المشروع", not public_exec, public_exec)
 
 leaky = [(f"akar_{s}", sig) for s in SERVICES for sig in BOUNDARY_FN
-         if can_exec(f"akar_{s}", sig)]
+         if s != "verification" and can_exec(f"akar_{s}", sig)]
 check("ولا دورُ خدمةٍ يملك execute على دالةِ حدٍّ ليست له", not leaky, leaky[:5])
 
-check("ودورُ `public` يبقى على دوالّه",
-      all(can_exec("akar_app", sig) for sig in BOUNDARY_FN),
-      [sig for sig in BOUNDARY_FN if not can_exec("akar_app", sig)])
+# **وانتقل المنحُ مع الدالّة، لم يُنسَخ.** `0006` الفرع (س) لا يُعفي الدورَ الموروثَ
+# من عبور الدوالّ بقصد: «نقلُ دالةٍ إلى مخططها نقلٌ للحدّ نفسه». فدالّةُ
+# `security definer` تعمل بصلاحية مالكها، والصلاحيةُ عليها هي الحدُّ الوحيد — لا
+# RLS ولا صلاحيةُ جدول. فبقاءُ `execute` لدور التطبيق بعد النقل يُبقي البابَ
+# الذي نُقل ليُغلق.
+check("ودورُ verification يملك دوالَّ المستندات",
+      all(can_exec("akar_verification", sig) for sig in DOC_FN),
+      [sig for sig in DOC_FN if not can_exec("akar_verification", sig)])
+check("ولم يبقَ لدور التطبيق نداءٌ عليها",
+      not any(can_exec("akar_app", sig) for sig in DOC_FN),
+      [sig for sig in DOC_FN if can_exec("akar_app", sig)])
+check("ويبقى على دوالّ المنصّة",
+      all(can_exec("akar_app", sig) for sig in PLATFORM_FN),
+      [sig for sig in PLATFORM_FN if not can_exec("akar_app", sig)])
 check("وكلُّ دورٍ يملك دوالَّ الهوية التي تقوم عليها السياسات",
       all(can_exec(f"akar_{s}", sig) for s in SERVICES for sig in SHARED_FN),
       [(s, sig) for s in SERVICES for sig in SHARED_FN
@@ -361,10 +399,10 @@ check("وكلُّ دورٍ يملك دوالَّ الهوية التي تقوم 
 cat = svc_conn("catalog")
 try:
     check("ودورُ `catalog` لا ينده بوابةَ مستندات `verification`",
-          denied(cat, "select authorize_document_read"
+          denied(cat, "select verification.authorize_document_read"
                       "('00000000-0000-0000-0000-000000000000'::uuid)"))
     check("ولا يقرأ مستنداً بإذنٍ مفتعَل",
-          denied(cat, "select * from read_verification_document"
+          denied(cat, "select * from verification.read_verification_document"
                       "('00000000-0000-0000-0000-000000000000'::uuid,"
                       " '00000000-0000-0000-0000-000000000000'::uuid)"))
 finally:
@@ -373,7 +411,7 @@ finally:
 print("\n— والفاحصُ يرصد صلاحيةَ الدوالّ كذلك —")
 # والسحبُ في `finally` كغيره في هذا الملف: استثناءٌ بين المنح والسحب يترك PUBLIC
 # مالكاً لـ `execute` على حدّ مفاتيح المستندات — أسوأُ أثرٍ يتركه اختبارٌ فاشل هنا.
-RVD = "read_verification_document(uuid, uuid)"
+RVD = "verification.read_verification_document(uuid, uuid)"
 for grantee, label in (("public", "execute لـ PUBLIC على دالةِ حدٍّ يُرصد"),
                        ("akar_catalog", "وexecute لدورٍ من مخططٍ آخر يُرصد")):
     with owner.cursor() as c:
@@ -871,14 +909,14 @@ print("\n— ومنحُ العمود يُرصد حيث يُرصد منحُ ال�
 # قاعدتان تقرآن المنح: «جدولٌ موثَّق functions only» و«update على سجل الأحداث».
 # كانتا تقرآن `relacl` وحده، فمنحُ عمودٍ يتخطّاهما — وهو نفسُ خلل المُجسَّد.
 with owner.cursor() as c:
-    c.execute("grant select (wrapped_key) on public.verification_document to akar_app")
+    c.execute("grant select (wrapped_key) on verification.verification_document to akar_app")
 try:
     probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
     check("منحُ عمودٍ على جدولٍ موثَّق functions only يُرصد",
           any("verification_document" in p for p in probs), probs[:3])
 finally:
     with owner.cursor() as c:
-        c.execute("revoke select (wrapped_key) on public.verification_document from akar_app")
+        c.execute("revoke select (wrapped_key) on verification.verification_document from akar_app")
 
 with owner.cursor() as c:
     c.execute("grant update (payload) on public.event to akar_app")
