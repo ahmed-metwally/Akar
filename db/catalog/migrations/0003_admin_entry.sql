@@ -6,7 +6,7 @@
 begin;
 
 alter table catalog.property
-  add column if not exists entered_by uuid references public.app_user(id),
+  add column if not exists entered_by uuid references identity.app_user(id),
   add column if not exists entered_at timestamptz;
 
 comment on column catalog.property.entered_by is

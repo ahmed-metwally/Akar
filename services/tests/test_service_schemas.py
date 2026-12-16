@@ -141,6 +141,15 @@ print("\n— والصلاحية معلنةٌ كذلك، لا سلوكاً على
 # من `pg_class.relacl` لا من `information_schema`: الأخيرة تُرشّح على أدوار
 # المنادي، وهي المصدر الذي يعلن رأسُ 0006 أنه غير صالح — فلا يُستعمل هنا كذلك
 # ولو كان هذا الفحصُ يتصل بدور المالك اليوم.
+# و`akar_app` مستثنىً من فحص العبور وحدَه، مُطابقةً لما يعلنه رأسُ 0006: دورٌ
+# موروثٌ يُعفى «ما دامت تذاكرُ الترحيل تنقل جداولَه»، ويسقط الإعفاءُ بسقوط الدور
+# في آخر تذكرةِ ترحيل. وبغيره تحمرّ البوابةُ على أول دفعةٍ من التذكرة 02، وهي
+# تشترط «أخضرُ في كل دفعة».
+#
+# **والإعفاءُ لا يعني أن له صلاحيةً حيث شاء**: `catalog` سحبتها منه (إسقاطٌ محليٌّ
+# يُغني عن القراءة العابرة)، و`identity` أبقتها (يقرأ `app_user` من مسارٍ قائمٍ
+# تحت سياسة `user_self`). فالمثبَّتُ أدناه هو هذا التوزيعُ بعينه: إعفاءٌ عامٌّ
+# يُخفي عودةَ الصلاحية إلى `catalog` بصمت، والتثبيتُ يمنعها.
 crossing = q(
     "select pg_get_userbyid(x.grantee), n.nspname, c.relname, x.privilege_type"
     " from pg_class c"
@@ -148,9 +157,23 @@ crossing = q(
     " cross join lateral aclexplode(c.relacl) x"
     " where n.nspname = any(%s)"
     "   and pg_get_userbyid(x.grantee) like 'akar%%'"
-    "   and pg_get_userbyid(x.grantee) <> 'akar_' || n.nspname",
+    "   and pg_get_userbyid(x.grantee) <> 'akar_' || n.nspname"
+    "   and pg_get_userbyid(x.grantee) <> 'akar_app'",
     (SERVICES,))
 check("لا دورَ يملك صلاحيةً على جدولٍ في مخطط غيره", not crossing, crossing)
+
+inherited = q(
+    "select n.nspname, c.relname from pg_class c"
+    " join pg_namespace n on n.oid = c.relnamespace"
+    " cross join lateral aclexplode(c.relacl) x"
+    " where n.nspname = any(%s) and pg_get_userbyid(x.grantee) = 'akar_app'"
+    " group by 1, 2 order by 1, 2",
+    (SERVICES,))
+check("والدورُ الموروث على جداولِ identity وحدَها",
+      {n for n, _ in inherited} == {"identity"}, inherited)
+check("وعلى أربعتها",
+      {r for _, r in inherited}
+      == {"app_user", "device_binding", "phone_challenge", "push_token"}, inherited)
 
 deletes = q("select pg_get_userbyid(x.grantee), n.nspname, c.relname"
             " from pg_class c"
@@ -416,7 +439,7 @@ finally:
 
 # منظورٌ بلا security_invoker يعمل بصلاحية مالكه، فيقرأ عبر الحدّ بلا RLS
 with owner.cursor() as c:
-    c.execute("create view catalog.view_probe as select id, phone from public.app_user")
+    c.execute("create view catalog.view_probe as select id, phone from identity.app_user")
 try:
     probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
     check("ومنظورٌ بلا security_invoker يُرصد",
@@ -517,14 +540,14 @@ check("ويسكت بعد سحبهما", not q("select * from rls_enforcement_pro
 
 print("\n— ونطاقُ الفاحص يتبع الكتالوج لا قائمةً مكتوبة —")
 # مخططٌ عاشرٌ يُضاف غداً: قائمةٌ مكتوبة تعمى عنه، فيصير أوسعَ بابٍ في القاعدة —
-# منظورٌ فيه يقرأ `public.app_user` بصلاحية مالكه، والبوابةُ تقول «صفر مشاكل».
+# منظورٌ فيه يقرأ `identity.app_user` بصلاحية مالكه، والبوابةُ تقول «صفر مشاكل».
 with owner.cursor() as c:
     c.execute("create schema beyond_the_nine")
 try:
     with owner.cursor() as c:
         c.execute("create table beyond_the_nine.probe (id int primary key)")
         c.execute("create view beyond_the_nine.leak as"
-                  " select id, phone from public.app_user")
+                  " select id, phone from identity.app_user")
     probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
     check("جدولٌ بلا RLS في مخططٍ خارج التسعة يُرصد",
           any("beyond_the_nine.probe" in p and "بلا RLS" in p for p in probs), probs[:3])
@@ -571,7 +594,7 @@ check("ويسكت بعد إزالتهما", not q("select * from rls_enforcement
 print("\n— والصلاحيةُ على عمودٍ صلاحيةٌ كاملة —")
 # `grant select (phone)` يكفي لقراءة الهاتف ولا يظهر في `relacl` أصلاً.
 with owner.cursor() as c:
-    c.execute("grant select (phone) on public.app_user to akar_catalog")
+    c.execute("grant select (phone) on identity.app_user to akar_catalog")
 try:
     probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
     check("منحُ عمودٍ لدورٍ من مخططٍ آخر يُرصد",
@@ -579,7 +602,7 @@ try:
               for p in probs), probs[:3])
 finally:
     with owner.cursor() as c:
-        c.execute("revoke select (phone) on public.app_user from akar_catalog")
+        c.execute("revoke select (phone) on identity.app_user from akar_catalog")
 
 print("\n— ودالةٌ تُنشأ في مخطط خدمةٍ لا تُترك لـ PUBLIC —")
 # الصلاحياتُ الافتراضية تغطّي الجداول والتسلسلات لا الدوالّ، وحلقةُ 0007 تمرّ مرةً
@@ -608,7 +631,7 @@ print("\n— والمنظورُ المُجسَّد: لا علاجَ له إلا 
 # العبور لا يراه حين يُمنح **لدور مخططه هو** — وذلك بالضبط موضعُ الخرق.
 with owner.cursor() as c:
     c.execute("create materialized view catalog.mv_leak as"
-              " select id, phone from public.app_user")
+              " select id, phone from identity.app_user")
     c.execute("grant select on catalog.mv_leak to akar_catalog")
 try:
     probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
@@ -638,7 +661,7 @@ finally:
 # والذريعةُ التي كسرت الفحص الأضيق: وسيطٌ في نفس المخطط يُخفي ما وراءه
 with owner.cursor() as c:
     c.execute("create view catalog.v_hop with (security_invoker = true) as"
-              " select id, phone from public.app_user")
+              " select id, phone from identity.app_user")
     c.execute("create materialized view catalog.mv_hop as select * from catalog.v_hop")
     c.execute("grant select on catalog.mv_hop to akar_catalog")
 try:
@@ -802,7 +825,7 @@ finally:
 # وإلا كان المنحُ على مستوى الجدول قائماً فلا يُختبر مسارُ العمود أصلاً.
 with owner.cursor() as c:
     c.execute("create materialized view catalog.mv_col as"
-              " select id, phone from public.app_user")
+              " select id, phone from identity.app_user")
     c.execute("revoke all on catalog.mv_col from akar_catalog")
     c.execute("grant select (phone) on catalog.mv_col to akar_catalog")
 try:

@@ -47,7 +47,7 @@ SUF     = uuid.uuid4().hex[:8]
 
 # ── تهيئة بدور المالك: RLS يمنع الدور التطبيقي من إنشاء غير صفه ──
 with owner.cursor() as c:
-    c.execute("""insert into app_user (id, phone, display_name, is_admin) values
+    c.execute("""insert into identity.app_user (id, phone, display_name, is_admin) values
         (%s, %s, 'مالك', false), (%s, %s, 'آخر', false), (%s, %s, 'إدارة', true)""",
         (U_OWNER, f"+2010{SUF}1", U_OTHER, f"+2010{SUF}2", U_ADMIN, f"+2010{SUF}3"))
     c.execute("""insert into verification (id, user_id, level, document_hash)

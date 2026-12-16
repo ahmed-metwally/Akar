@@ -36,7 +36,7 @@ seed = psycopg2.connect(
 )
 seed.autocommit = True
 with seed.cursor() as c:
-    c.execute("""insert into app_user (id, phone, display_name) values
+    c.execute("""insert into identity.app_user (id, phone, display_name) values
         (%s,'+201000000001','أحمد'), (%s,'+201000000002','سارة')
         on conflict (id) do nothing""", (U1, U2))
 seed.close()
@@ -48,17 +48,17 @@ check("ممحو بعد الكتلة", current_db_identity() == (None, None), cur
 
 print("\n=== 2. RLS: يرى صفه فقط ===")
 with db_identity(user_id=U1):
-    rows = q("select display_name from app_user")
+    rows = q("select display_name from identity.app_user")
     check("صف واحد فقط", len(rows) == 1, rows)
 
 print("\n=== 3. بلا هوية: لا صفوف ===")
 with db_identity():
-    rows = q("select display_name from app_user")
+    rows = q("select display_name from identity.app_user")
     check("صفر صفوف", len(rows) == 0, rows)
 
 print("\n=== 4. هوية مختلفة ترى صفها هي ===")
 with db_identity(user_id=U2):
-    rows = q("select display_name from app_user")
+    rows = q("select display_name from identity.app_user")
     check("صف واحد ومختلف", len(rows) == 1, rows)
 
 print("\n=== 5. require_identity يفشل بصوت بلا هوية ===")
