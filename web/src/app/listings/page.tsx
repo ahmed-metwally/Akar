@@ -65,7 +65,9 @@ export default async function ListingsPage({
       crumb="الإعلانات"
       toolbar={
         <ResultsToolbar
-          count={page ? items.length : null}
+          // العددُ الكلّي لا طولُ الصفحة: «20 إعلاناً» على صفحةٍ من خمسين
+          // يُقرأ أن هذا كلُّ السوق، فينصرف الباحث وهو يظنّ أن لا شيءَ هنا.
+          count={page?.total ?? null}
           orderLabel="الأحدث نشراً"
         />
       }

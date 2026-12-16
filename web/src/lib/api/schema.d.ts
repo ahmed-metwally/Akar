@@ -177,6 +177,8 @@ export interface components {
             page: number;
             /** @description عددُ العناصر في الصفحة. */
             page_size: number;
+            /** @description عددُ الإعلانات المطابقة كلِّها، لا عددُ هذه الصفحة. وعرضُ طول الصفحة مكانَه يقول للباحث إنّ هذا كلُّ السوق. */
+            total: number;
             /** @description هل بعدها صفحة. */
             has_next: boolean;
             items: components["schemas"]["ListingSummary"][];

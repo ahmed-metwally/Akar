@@ -32,6 +32,7 @@ import json
 import uuid as uuidlib
 from decimal import Decimal
 
+from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import IntegrityError, connections
 from django.utils import timezone
@@ -141,9 +142,10 @@ class Command(BaseCommand):
                     " public_listing_count, entered_by, entered_at, created_at)"
                     " values (%s, %s, %s, %s, %s,"
                     "   public.st_point(%s, %s)::public.geography,"
-                    "   500, %s::jsonb, 0, %s, %s, %s) returning id",
+                    "   %s, %s::jsonb, 0, %s, %s, %s) returning id",
                     [owner_id, options["type"], options["markaz"], options["area"],
                      options["area_unit"], options["lon"], options["lat"],
+                     settings.PROPERTY_APPROX_RADIUS_M,
                      json.dumps(attributes, ensure_ascii=False),
                      admin_id, now, now],
                 )

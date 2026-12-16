@@ -169,6 +169,19 @@ check("ونوعٌ خارجَ المعجم يُهمَل لا يُفرّغ الن�
       len(bogus["items"]) == len(unfiltered["items"]),
       f"bogus={len(bogus['items'])} all={len(unfiltered['items'])}")
 
+print("\n=== 3ب. العدّادُ عددُ المطابق كلِّه لا طولُ الصفحة ===")
+with db_identity():
+    narrow = read.feed(purpose="sale", page_size=1)
+    wide = read.feed(purpose="sale", page_size=50)
+# وكان المعروضُ طولَ الصفحة، فصفحةٌ من خمسين تقول «20 إعلاناً» — **ويُقرأ أن
+# هذا كلُّ السوق**، فينصرف الباحث. والفرقُ لا يظهر إلا بصفحةٍ أضيقَ من النتائج.
+check("طولُ الصفحة واحد", len(narrow["items"]) == 1)
+check("والعدّادُ أكبرُ منه", narrow["total"] > 1, f"total={narrow['total']}")
+check("ويساوي عددَ المطابق كلِّه",
+      narrow["total"] == len(wide["items"]), f"{narrow['total']} vs {len(wide['items'])}")
+check("ولا يتغيّر بتغيّر الصفحة",
+      read.feed(purpose="sale", page_size=1, page=2)["total"] == narrow["total"])
+
 print("\n=== 4. البيعُ لا يظهر في الإيجار ولا العكس ===")
 with db_identity():
     sale = {i["listing_id"] for i in read.feed(purpose="sale", page_size=50)["items"]}

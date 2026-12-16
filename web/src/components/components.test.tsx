@@ -190,3 +190,23 @@ describe("HeroVideo", () => {
     expect(button.getAttribute("aria-pressed")).toBe("true");
   });
 });
+
+describe("ResultsToolbar", () => {
+  it("يعرض العددَ الكلّي لا طولَ الصفحة", () => {
+    // كان يأخذ `items.length`، فصفحةٌ من خمسين تقول «20 إعلاناً» — ويُقرأ
+    // أن هذا كلُّ السوق. والمكوِّنُ يعرض ما يُعطى، فالاختبارُ يحرس أن
+    // المُعطى رقمٌ كبير لا طولُ صفحة.
+    render(<ResultsToolbar count={50} orderLabel="الأحدث نشراً" />);
+    expect(screen.getByText(/50 إعلاناً/)).toBeDefined();
+  });
+
+  it("ويعرض شَرطةً حين لا عددَ معلوماً، لا صفراً", () => {
+    // الصفرُ يقول «لا إعلانات»، والشَّرطةُ تقول «لا أعرف». والفرقُ ليس شكلياً:
+    // الأولى خبرٌ عن السوق، والثانية خبرٌ عن المنصة.
+    const { container } = render(
+      <ResultsToolbar count={null} orderLabel="الأحدث نشراً" />,
+    );
+    expect(container.textContent).toContain("—");
+    expect(container.textContent).not.toContain("لا إعلانات");
+  });
+});

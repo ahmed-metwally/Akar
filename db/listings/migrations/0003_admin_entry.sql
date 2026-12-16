@@ -50,6 +50,31 @@ comment on column listings.listing.ownership_proven is
   'إسقاطٌ محليّ لقرار `verification` بقبول دليل الملكية (MELK-0004 · MELK-0022). '
   'تضبطه طبقةُ النشر بعد القبول، ولا يضبطه الإدخالُ الإداري.';
 
+-- **وفحصٌ مسبقٌ يقول للمشغّل ما يفعل.** قاعدةٌ فيها إعلانٌ منشورٌ من تجاربَ
+-- سابقة تُسقِط إضافةَ القيد بخطأ Postgres «check constraint is violated by some
+-- row» — ولا يقول أيَّ صفّ ولا ماذا يُفعل به، فيُقرأ عطباً في الهجرة لا حالةً
+-- في البيانات. والرسالةُ هنا تسمّي العدد وتسمّي المخرجين.
+do $$
+declare
+  stale integer;
+begin
+  select count(*) into stale
+  from listings.listing
+  where status = 'published' and not coalesce(ownership_proven, false);
+
+  if stale > 0 then
+    raise exception using
+      message = format(
+        'توقّفت الهجرة: %s إعلاناً منشوراً بلا دليل ملكية.', stale),
+      detail = 'القيدُ الذي تُضيفه هذه الهجرة يمنع النشر بلا دليل (MELK-0004)، '
+               'وهذه الصفوف تخالفه. وهي من تجاربَ سابقة لا من مستخدمين.',
+      hint = 'إمّا أن تبدأ بقاعدةٍ نظيفة، وإمّا أن تُقرّ بالدليل صراحةً لتلك '
+             'الصفوف: update listings.listing set ownership_proven = true '
+             'where status = ''published''; — ولا تفعل الثانية على بياناتٍ '
+             'حقيقية، فهي ادّعاءُ دليلٍ لم يُراجَع.';
+  end if;
+end $$;
+
 alter table listings.listing
   drop constraint if exists listing_published_needs_proof;
 alter table listings.listing

@@ -130,8 +130,14 @@ def feed(
             narrowed = narrowed.filter(type=kind)
         ids = list(narrowed.values_list("id", flat=True))
         if not ids:
-            return {"page": number, "page_size": size, "items": [], "has_next": False}
+            return {"page": number, "page_size": size, "total": 0,
+                    "items": [], "has_next": False}
         rows = rows.filter(property_id__in=ids)
+
+    # **العددُ الكلّي، لا عددُ الصفحة.** وكان المعروض طولَ الصفحة، فيقول الشريطُ
+    # «20 إعلاناً» على صفحةٍ من خمسين — **فيُقرأ أن هذا كلُّ السوق**. ورقمٌ خاطئٌ
+    # هنا أسوأ من لا رقم، لأن الباحث يبني عليه قراره بالبقاء أو الانصراف.
+    total = rows.count()
 
     rows = rows.order_by("-published_at", "id")
     start = (number - 1) * size
@@ -147,6 +153,7 @@ def feed(
     return {
         "page": number,
         "page_size": size,
+        "total": total,
         "has_next": has_next,
         "items": [_listing_view(l, props.get(str(l.property_id))) for l in window],
     }

@@ -290,6 +290,10 @@ components:
         page_size:
           type: integer
           description: عددُ العناصر في الصفحة.
+        total:
+          type: integer
+          description: عددُ الإعلانات المطابقة كلِّها، لا عددُ هذه الصفحة. وعرضُ طول
+            الصفحة مكانَه يقول للباحث إنّ هذا كلُّ السوق.
         has_next:
           type: boolean
           description: هل بعدها صفحة.
@@ -302,6 +306,7 @@ components:
       - items
       - page
       - page_size
+      - total
     ListingSummary:
       type: object
       description: |-

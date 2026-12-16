@@ -70,6 +70,10 @@ class ListingPageSerializer(serializers.Serializer):
 
     page = serializers.IntegerField(help_text="رقمُ الصفحة، يبدأ من واحد.")
     page_size = serializers.IntegerField(help_text="عددُ العناصر في الصفحة.")
+    total = serializers.IntegerField(
+        help_text="عددُ الإعلانات المطابقة كلِّها، لا عددُ هذه الصفحة. "
+                  "وعرضُ طول الصفحة مكانَه يقول للباحث إنّ هذا كلُّ السوق.",
+    )
     has_next = serializers.BooleanField(help_text="هل بعدها صفحة.")
     items = ListingSummarySerializer(many=True)
 
