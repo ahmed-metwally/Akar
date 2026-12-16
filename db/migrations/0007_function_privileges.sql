@@ -25,6 +25,13 @@ begin;
 -- بحلقةٍ لا بقائمةِ تواقيعَ مكتوبةٍ بيد: التوقيعُ يتغيّر بهجرةٍ لاحقة فتسقط سطراً
 -- من القائمة ولا يُنبّه أحدٌ إلى ما بقي مكشوفاً. ودوالُّ الامتدادات مستثناة —
 -- PostGIS يملك مئاتٍ منها، وسحبُها منه يكسر ما لا شأن لهذه التذكرة به.
+--
+-- **والنطاقُ كلُّ مخططٍ يملكه المشروع، لا `public` وحدَه.** كان `public` وحدَه حين
+-- كُتب هذا الملف لأن المخططات التسعة كانت فارغة. وأولُ تذكرةِ ترحيلٍ تُنشئ دالّةً
+-- في مخطط خدمتها — مُشغِّلُ الإزاحة في `catalog`، ومُشغِّلا أحداث السعر في
+-- `listings` — تخرج من الحلقة بصمت، فتبقى الدالّةُ مكشوفةً لـ PUBLIC و`db/apply.sh`
+-- يقول «صفر مشاكل». وقائمةُ المخططات المكتوبة بيد تسقط بنفس حجّة قائمةِ التواقيع
+-- المكتوبة بيد، فالنطاقُ مُشتقٌّ من `pg_namespace`.
 do $$
 declare r record;
 begin
@@ -32,7 +39,14 @@ begin
     select p.oid::regprocedure as sig
     from pg_proc p
     join pg_namespace n on n.oid = p.pronamespace
-    where n.nspname = 'public'
+    where n.nspname not like 'pg\_%'
+      and n.nspname <> 'information_schema'
+      -- ومخططُ الامتدادِ نفسُه مستثنىً، لا دوالُّه وحدَها: PostGIS يُنشئ مخططاً
+      -- كاملاً في بعض التركيبات، وسحبُ `execute` عن دوالّه يكسره.
+      and not exists (
+        select 1 from pg_depend dn
+        join pg_extension en on en.oid = dn.refobjid
+        where dn.objid = n.oid and dn.deptype = 'e')
       and not exists (
         select 1 from pg_depend d
         join pg_extension e on e.oid = d.refobjid
