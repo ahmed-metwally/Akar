@@ -64,6 +64,10 @@ comment on column catalog.property.approx_center is
 -- والإزاحةُ منتظمةٌ في قرص: اتجاهٌ عشوائي، ومسافةٌ بين ربع نصف القطر وكلِّه.
 -- فالنقطةُ الحقيقية في مكانٍ ما داخل القرص، لا على محيطِ دائرةٍ ثابتةِ الشعاع —
 -- وشعاعٌ ثابت يُضيّق البحثَ إلى خطٍّ بدل مساحة.
+-- **ودوالُّ PostGIS مؤهَّلةٌ باسم مخططها.** الدالّةُ تُنفَّذ بـ`search_path`
+-- المنادي، وهو `pg_catalog` وحده في كل خدمة (`_shared/settings_base.py`) —
+-- فاسمٌ غيرُ مؤهَّل لا يُحلّ، ويسقط أولُ إدراجِ عقارٍ من خدمةٍ بخطأ «No function
+-- matches». وهو عطبٌ لا يظهر في هجرةٍ تُطبَّق بدور `postgres`، لأن مسارَه أوسع.
 create or replace function catalog.property_shift_center() returns trigger
 language plpgsql as $$
 declare
@@ -73,7 +77,7 @@ begin
      and (tg_op = 'INSERT'
           or new.location is distinct from old.location
           or new.approx_radius_m is distinct from old.approx_radius_m) then
-    new.approx_center := st_project(
+    new.approx_center := public.st_project(
       new.location,
       (r * (0.25 + 0.75 * sqrt(random())))::double precision,
       (random() * 2 * pi())::double precision
