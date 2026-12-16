@@ -148,7 +148,12 @@ crossing = q(
     " cross join lateral aclexplode(c.relacl) x"
     " where n.nspname = any(%s)"
     "   and pg_get_userbyid(x.grantee) like 'akar%%'"
-    "   and pg_get_userbyid(x.grantee) <> 'akar_' || n.nspname",
+    "   and pg_get_userbyid(x.grantee) <> 'akar_' || n.nspname"
+    # و`akar_app` دورٌ موروثٌ يُعفى هنا بنفس ما يُعفى به في `0006`: الجدولُ
+    # ينتقل بـACL مالكه القديم، ومسارُ المونوليث يعمل حتى تأخذ الخدمةُ مكانه.
+    # وبغير الإعفاء يحمرّ هذا الفحصُ على أول جدولٍ مُرحَّل — وهذا الطقمُ كُتب
+    # والمخططاتُ فارغة. ويسقط الإعفاء بسقوط الدور في آخر تذكرة ترحيل.
+    "   and pg_get_userbyid(x.grantee) <> 'akar_app'",
     (SERVICES,))
 check("لا دورَ يملك صلاحيةً على جدولٍ في مخطط غيره", not crossing, crossing)
 
