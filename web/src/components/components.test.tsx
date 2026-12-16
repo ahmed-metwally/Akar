@@ -37,62 +37,64 @@ describe("TopBar", () => {
 });
 
 describe("Sidebar", () => {
-  it("يعطي كلاً من البيع والإيجار رابطاً خاصاً به", () => {
-    render(<Sidebar current="/listings" purpose="sale" markazOptions={[]} />);
-    expect(
-      screen.getByRole("link", { name: "للبيع" }).getAttribute("href"),
-    ).toBe("/listings?purpose=sale");
-    expect(
-      screen.getByRole("link", { name: "للإيجار" }).getAttribute("href"),
-    ).toBe("/listings?purpose=rent");
-  });
+  const MARKAZ = ["الزقازيق", "أبوكبير", "منيا القمح", "ههيا"] as const;
 
-  it("يسِم الغرضَ القائم ويترك الآخر طريقاً مفتوحاً", () => {
-    render(<Sidebar current="/listings" purpose="rent" markazOptions={[]} />);
-    expect(
-      screen.getByRole("link", { name: "للإيجار" }).getAttribute("aria-current"),
-    ).toBe("true");
-    expect(
-      screen.getByRole("link", { name: "للبيع" }).getAttribute("aria-current"),
-    ).toBeNull();
-  });
-
-  it("يعرض مرشِّحَي الغرض والمركز، ولا يعرض نوعاً ولا سعراً", () => {
-    render(<Sidebar current="/listings" purpose="sale" markazOptions={[]} />);
-    // تأكيدٌ موجب أولاً: لو اختفت المرشِّحات سقط الاختبار بدل أن يمرّ على الغياب.
-    expect(screen.getByRole("link", { name: "للبيع" })).toBeDefined();
-    expect(screen.getByRole("combobox", { name: "اختر المركز" })).toBeDefined();
-
-    const text = document.body.textContent ?? "";
-    expect(text).not.toContain("نوع العقار");
-    expect(text).not.toContain("نطاق السعر");
-  });
-
-  it("يعطّل اختيارَ المركز حين لا مصدرَ لقائمته، بنصٍّ للمستخدم لا باسم خدمة", () => {
-    render(<Sidebar current="/listings" purpose="sale" markazOptions={[]} />);
-    const select = screen.getByRole("combobox", { name: "اختر المركز" });
-    expect((select as HTMLSelectElement).disabled).toBe(true);
-    expect(select.textContent).toContain("كل المراكز");
-    expect(document.body.textContent).not.toMatch(/catalog|discovery/i);
-  });
-
-  it("يفتح المرشِّح حين تأتي قائمةُ المراكز", () => {
-    render(
-      <Sidebar
-        current="/listings"
-        purpose="sale"
-        markazOptions={["الزقازيق", "أبوكبير"]}
-      />,
+  it("يجعل المرشِّحات نموذجاً يُرسَل إلى صفحة النتائج", () => {
+    const { container } = render(
+      <Sidebar current="/listings" purpose="sale" markazOptions={MARKAZ} />,
     );
-    const select = screen.getByRole("combobox", { name: "اختر المركز" });
-    expect((select as HTMLSelectElement).disabled).toBe(false);
-    expect(within(select).getByText("أبوكبير")).toBeDefined();
+    const form = container.querySelector("form.sidebar__filters")!;
+    // لولا هذا لكانت القائمةُ زينةً لا تنقل اختيارَ الباحث إلى أي مكان.
+    expect(form.getAttribute("action")).toBe("/listings");
+    expect(form.getAttribute("method")).toBe("get");
+    expect(screen.getByRole("button", { name: "تطبيق" })).toBeDefined();
   });
 
-  it("لا يربط إلى صفحةٍ غير قائمة", () => {
-    render(<Sidebar current="/listings" purpose="sale" markazOptions={[]} />);
-    expect(screen.getByText("رسائلي").getAttribute("aria-disabled")).toBe("true");
-    expect(screen.getByRole("link", { name: "حسابي" }).getAttribute("href")).toBe("/account");
+  it("يُعلِّم الغرضَ القائم على أنه المختار", () => {
+    render(<Sidebar current="/listings" purpose="rent" markazOptions={MARKAZ} />);
+    expect((screen.getByRole("radio", { name: "للإيجار" }) as HTMLInputElement).checked).toBe(true);
+    expect((screen.getByRole("radio", { name: "للبيع" }) as HTMLInputElement).checked).toBe(false);
+  });
+
+  it("يعرض كلَّ المراكز، ويصفّيها بالكتابة بلا تشديدٍ على الهمزة", async () => {
+    render(<Sidebar current="/listings" purpose="sale" markazOptions={MARKAZ} />);
+    expect(screen.getAllByRole("radio", { name: /الزقازيق|أبوكبير|منيا القمح|ههيا/ })).toHaveLength(4);
+
+    const search = screen.getByLabelText("تصفيةُ قائمة المراكز");
+    await act(async () => {
+      fireEvent.change(search, { target: { value: "ابوكبير" } });  // بألفٍ لا بهمزة
+    });
+
+    expect(screen.getByRole("radio", { name: "أبوكبير" })).toBeDefined();
+    expect(screen.queryByRole("radio", { name: "الزقازيق" })).toBeNull();
+  });
+
+  it("يقول حين لا مركزَ يوافق الكتابة، بنصٍّ للمستخدم لا باسم خدمة", async () => {
+    render(<Sidebar current="/listings" purpose="sale" markazOptions={MARKAZ} />);
+    await act(async () => {
+      fireEvent.change(screen.getByLabelText("تصفيةُ قائمة المراكز"), {
+        target: { value: "قنا" },
+      });
+    });
+    expect(screen.getByText("لا مركزَ بهذا الاسم")).toBeDefined();
+  });
+
+  it("يعلن أن الرسائل ليست متاحةً بعد، ويُبقي حسابي طريقاً مفتوحاً", () => {
+    const { container } = render(
+      <Sidebar current="/listings" purpose="sale" markazOptions={MARKAZ} />,
+    );
+    const pending = container.querySelector(".sidebar__item--pending")!;
+    expect(pending.getAttribute("aria-disabled")).toBe("true");
+    expect(pending.textContent).toContain("رسائلي");
+    expect(screen.getByRole("link", { name: /حسابي/ }).getAttribute("href")).toBe("/account");
+  });
+
+  it("يَعُدّ ما اختاره الباحث على زرِّ التطبيق", async () => {
+    render(<Sidebar current="/listings" purpose="sale" markazOptions={MARKAZ} />);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("radio", { name: "ههيا" }));
+    });
+    expect(screen.getByRole("button", { name: "تطبيق (1)" })).toBeDefined();
   });
 });
 

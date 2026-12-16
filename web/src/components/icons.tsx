@@ -50,3 +50,16 @@ export const ArrowIcon = ({ size = 16 }: P) => (
 export const CashIcon = ({ size = 19 }: P) => (
   <svg {...base(size)}><rect x="2.5" y="6" width="19" height="12" rx="2" /><circle cx="12" cy="12" r="2.6" /><path d="M6 9.5v5M18 9.5v5" /></svg>
 );
+export const GridIcon = ({ size = 17 }: P) => (
+  <svg {...base(size)}><rect x="3" y="3" width="7.5" height="7.5" rx="1.6" /><rect x="13.5" y="3" width="7.5" height="7.5" rx="1.6" /><rect x="3" y="13.5" width="7.5" height="7.5" rx="1.6" /><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="1.6" /></svg>
+);
+export const BookmarkIcon = ({ size = 17 }: P) => (
+  <svg {...base(size)}><path d="M6.5 3.5h11a1 1 0 0 1 1 1V21l-6.5-4.3L5.5 21V4.5a1 1 0 0 1 1-1z" /></svg>
+);
+export const ChatIcon = ({ size = 17 }: P) => (
+  <svg {...base(size)}><path d="M20.5 12.3c0 4-3.8 7.2-8.5 7.2-1 0-2-.15-2.9-.42L4 20.5l1.5-3.8C4.2 15.5 3.5 14 3.5 12.3c0-4 3.8-7.2 8.5-7.2s8.5 3.2 8.5 7.2z" /></svg>
+);
+/** سهمٌ يشير إلى طيّ القائمة أو توسيعها — والواجهةُ من اليمين لليسار. */
+export const ChevronIcon = ({ size = 16, flipped = false }: P & { flipped?: boolean }) => (
+  <svg {...base(size)} style={{ transform: flipped ? "rotate(180deg)" : undefined, transition: "transform .22s ease" }}><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+);
