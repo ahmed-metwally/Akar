@@ -94,11 +94,12 @@ def insert_property(markaz, village):
         with owner.cursor() as c:
             c.execute(
                 """insert into catalog.property
-                       (owner_id, type, markaz, village, area_size, area_unit, location)
-                   values (%s, 'apartment', %s, %s, 120, 'sqm',
+                       (owner_id, type, governorate, markaz, village,
+                        area_size, area_unit, location)
+                   values (%s, 'apartment', %s, %s, %s, 120, 'sqm',
                            st_setsrid(st_makepoint(31.50, 30.58), 4326)::geography)
                    returning id""",
-                (OWNER_ID, markaz, village),
+                (OWNER_ID, 'الشرقية', markaz, village),
             )
             return None
     except psycopg2.Error as exc:
@@ -144,7 +145,7 @@ check(
 
 print("\n=== 4. والخدمةُ تقرأ ولا تكتب ===")
 
-svc = _connect("akar_catalog", os.environ.get("CATALOG_DB_PASSWORD", ""))
+svc = _connect("akar_catalog", os.environ.get("SERVICE_DB_PASSWORD", ""))
 
 
 def svc_try(sql):
@@ -164,7 +165,8 @@ with svc.cursor() as c:
 
 check(
     "ولا تُدرج فيه",
-    svc_try("insert into catalog.village (markaz, name) values ('أبوكبير','دسٌّ')")
+    svc_try("insert into catalog.village (governorate, markaz, name)"
+            " values ('الشرقية','أبوكبير','دسٌّ')")
     is not None,
 )
 check(

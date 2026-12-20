@@ -1,4 +1,4 @@
--- 0005_locality_tree.sql — شجرةُ المواضع: المحافظةُ والمركز، على مستوى مصر
+-- 0006_locality_tree.sql — شجرةُ المواضع: المحافظةُ والمركز، على مستوى مصر
 --
 -- تذكرة #136 · `.scratch/16-national-geography/` · قرارُ صاحب المنتج 16 ديسمبر 2026.
 --
@@ -43,6 +43,14 @@
 -- و«أبو كبير» مركزين في جدولٍ واحد — وهو عطبُ #121 نفسُه مضروباً في 27.
 
 begin;
+
+-- ═══ وترتيبُها بعد `0005` لا قبله ═══
+-- `0005_village_lexicon.sql` (#143) نزلت على `main` بينما كان هذا الفرع معلّقاً،
+-- وكانت كلتاهما `0005` — وهو العطبُ الذي تصفه قاعدة `AGENTS.md` «جلساتٌ متوازية»:
+-- ملفّان بنفس الرقم في سلسلةٍ واحدة لا يظهران في فرقٍ ولا في دمج، بل عند التطبيق.
+--
+-- فصارت هذه `0006`، **وتتولّى ترقيةَ `catalog.village` إلى الشجرة** في §٦: معجمُ
+-- القرى بُني على `markaz (name)`، وذلك المفتاحُ يسقط هنا.
 
 -- ═════════════ ١ · المحافظة ═════════════
 -- والاسمُ مفتاحٌ لا رقمٌ تسلسلي: `property.governorate` نصٌّ أصلاً، والمسارُ في
@@ -149,6 +157,26 @@ end $$;
 -- فمفتاحٌ على الاسم وحده يرفض الاستيرادَ بـ23505، أو — لو كان الإدراجُ
 -- `on conflict do nothing` — **يبتلع الصفوفَ المكرَّرة بصمت** فتضيع مراكزُ
 -- حقيقية بلا أثر.
+-- **وتوابعُ المفتاح تسقط قبله، لا بـ`cascade`.** `catalog.village` (#143) يشير إلى
+-- `markaz (name)`، و`drop constraint` على مفتاحٍ له تابعٌ يسقط بـ2BP01. و`cascade`
+-- كان يُسقط المفتاحَ التابعَ **بصمت** فيبقى الجدولُ بلا قيدٍ أصلاً — وذلك أسوأُ من
+-- الخطأ: قيدٌ يُظنّ قائماً وليس بقائم.
+do $$
+begin
+  if exists (select 1 from pg_constraint where conname = 'property_village_fk') then
+    alter table catalog.property drop constraint property_village_fk;
+  end if;
+
+  if exists (select 1 from pg_constraint
+             where conrelid = 'catalog.village'::regclass and contype = 'f'
+               and pg_get_constraintdef(oid) like '%catalog.markaz(name)%') then
+    execute (select 'alter table catalog.village drop constraint ' || quote_ident(conname)
+             from pg_constraint
+             where conrelid = 'catalog.village'::regclass and contype = 'f'
+               and pg_get_constraintdef(oid) like '%catalog.markaz(name)%' limit 1);
+  end if;
+end $$;
+
 do $$
 begin
   if exists (select 1 from pg_constraint
@@ -361,6 +389,54 @@ end $$;
 
 comment on column catalog.property.markaz is
   'مركزُ المحافظة. مقيَّدٌ مع governorate بالزوج معاً إلى catalog.markaz (#136).';
+
+-- ═════════════ ٦ · وترقيةُ معجم القرى إلى الشجرة ═════════════
+-- `0005` بنى `village (markaz, name)` ومفتاحاً أجنبياً إلى `markaz (name)`،
+-- وحجّتُه صحيحةٌ ومكتوبة: «في الشرقية ثلاثةُ أسماءٍ مكرَّرة بين مراكز مختلفة —
+-- الرياض · الحماديين · الروضة — فمفتاحٌ على الاسم وحده يخلط قريةَ مركزٍ بقريةِ
+-- آخر».
+--
+-- **والعلّةُ نفسُها تصعد طبقةً**: المراكزُ تتكرر بين المحافظات كما تتكرر القرى بين
+-- المراكز. فالمفتاحُ الأساسيُّ على `markaz` انتقل أعلاه إلى `(governorate, name)`،
+-- ومفتاحُ `village` إليه **لم يعد يصمد** — لا تجميلاً بل لأن المرجوعَ إليه تغيّر.
+--
+-- والقرى كلُّها اليوم في الشرقية، فالعمودُ يُملأ بها ثم يصير `not null`.
+alter table catalog.village
+  add column if not exists governorate text;
+
+update catalog.village set governorate = 'الشرقية' where governorate is null;
+
+alter table catalog.village alter column governorate set not null;
+
+do $$
+begin
+  if exists (select 1 from pg_constraint
+             where conname = 'village_pkey'
+               and conrelid = 'catalog.village'::regclass
+               and pg_get_constraintdef(oid) = 'PRIMARY KEY (markaz, name)') then
+    alter table catalog.village drop constraint village_pkey;
+    alter table catalog.village add primary key (governorate, markaz, name);
+  end if;
+
+  if not exists (select 1 from pg_constraint where conname = 'village_markaz_fk') then
+    alter table catalog.village
+      add constraint village_markaz_fk foreign key (governorate, markaz)
+      references catalog.markaz (governorate, name) on update cascade;
+  end if;
+
+  if not exists (select 1 from pg_constraint where conname = 'property_village_fk') then
+    alter table catalog.property
+      add constraint property_village_fk
+      foreign key (governorate, markaz, village)
+      references catalog.village (governorate, markaz, name) on update cascade;
+  end if;
+end $$;
+
+drop index if exists catalog.village_markaz_idx;
+create index if not exists village_markaz_idx on catalog.village (governorate, markaz);
+
+comment on column catalog.property.village is
+  'قريةُ العقار داخل مركزه — اختيارية، ومقيَّدةٌ بـ(governorate, markaz, village). عنوانٌ وفلترةٌ لا وحدةُ قياس (MELK-0033).';
 
 -- ═════════════ ٥ · الحدُّ والصلاحيات ═════════════
 alter table catalog.governorate enable row level security;

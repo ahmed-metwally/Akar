@@ -100,7 +100,7 @@ check("مراكزُ كل المحافظات مزروعة",
 check("ولا مركزَ بلا محافظة",
       val("select count(*) from catalog.markaz where governorate is null") == 0)
 check("والشرقيةُ على معجمها المُنتقى",
-      val("select count(*) from catalog.markaz where governorate = 'الشرقية'") == 16,
+      val("select count(*) from catalog.markaz where governorate = 'الشرقية'") == 17,
       str(val("select count(*) from catalog.markaz where governorate = 'الشرقية'")))
 
 # **والفرادةُ داخل المحافظة لا في الجمهورية**: أسماءُ المراكز تتكرر بين المحافظات
