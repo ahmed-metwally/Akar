@@ -106,9 +106,29 @@ check("والشرقيةُ على معجمها المُنتقى",
 # **والفرادةُ داخل المحافظة لا في الجمهورية**: أسماءُ المراكز تتكرر بين المحافظات
 # (و«المنشأة» و«الواحات» و«البساتين» أمثلةٌ قائمة)، فمفتاحٌ على الاسم وحده يُسقط
 # مركزاً حقيقياً بصمتٍ عند أول استيراد.
-dupes = q_safe(
-    "select name, count(*) from catalog.markaz group by name having count(*) > 1") or []
-check("واسمٌ واحدٌ في محافظتين مقبولٌ بنيوياً", True, f"متكرر: {len(dupes)}")
+# **والحالةُ تُدخِل الاسمَ مرتين فعلاً، لا تَعُدّ ما هو موجود.** كانت هذه
+# `check(..., True)` — تمرّ بالبناء ولا تخالف الكودَ أبداً — وأخفت أن المفتاح
+# الأساسيَّ بقي على الاسم وحده، فالاسمُ كان فريداً في الجمهورية خلافاً للتذكرة.
+#
+# وأثرُه ليس نظرياً: المستوى الثاني في CAPMAS 365 وحدةً تشمل أقسامَ المدن،
+# و«قسم أول» و«المنتزه» تتكرر في مدنٍ كثيرة — فالاستيرادُ كان سيُرفض أو تُبتلع
+# صفوفُه بصمت.
+TWIN = "مركزٌ مكرَّرُ الاسم"
+attempt("delete from catalog.markaz where name = %s", (TWIN,))
+first = attempt("""insert into catalog.markaz (governorate, name, sort_order, source)
+                   values ('الشرقية', %s, 98, 'test')""", (TWIN,))
+second = attempt("""insert into catalog.markaz (governorate, name, sort_order, source)
+                    values ('الدقهلية', %s, 98, 'test')""", (TWIN,))
+check("نفسُ الاسم في محافظتين مقبول", first is None and second is None,
+      f"{first} · {second}")
+attempt("delete from catalog.markaz where name = %s", (TWIN,))
+
+check("والمفتاحُ الأساسيُّ على الزوج لا على الاسم",
+      (val("""select pg_get_constraintdef(oid) from pg_constraint
+              where conrelid = 'catalog.markaz'::regclass and contype = 'p'""") or "")
+      == "PRIMARY KEY (governorate, name)",
+      str(val("""select pg_get_constraintdef(oid) from pg_constraint
+                 where conrelid = 'catalog.markaz'::regclass and contype = 'p'""")))
 check("ومركزان بنفس الاسم في نفس المحافظة مرفوضان",
       attempt("""insert into catalog.markaz (governorate, name, sort_order, source)
                  select governorate, name, 99, 'test' from catalog.markaz limit 1""")

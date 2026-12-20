@@ -86,6 +86,10 @@ update catalog.markaz
        source      = coalesce(source, 'curated')
  where governorate is null or source is null;
 
+-- ومفتاحُ `0004` الأجنبيُّ على الاسم وحده يسقط أولاً: المفتاحُ الأساسيُّ الذي
+-- يشير إليه يُبدَّل أدناه، ولا يُسقَط مفتاحٌ أساسيٌّ وله تابع.
+alter table catalog.property drop constraint if exists property_markaz_fk;
+
 -- والمحافظةُ تسبق مراكزَها، فتُزرع قبل المفتاح الأجنبي.
 insert into catalog.governorate (name, name_en, sort_order, source) values
   ('الدقهلية', 'Dakahlia', 1, 'geonames'),
@@ -131,6 +135,29 @@ begin
   if not exists (select 1 from pg_constraint where conname = 'markaz_name_in_governorate') then
     alter table catalog.markaz
       add constraint markaz_name_in_governorate unique (governorate, name);
+  end if;
+end $$;
+
+-- **والمفتاحُ الأساسيُّ ينتقل إلى الزوج، ولا يكفي `unique` بجانبه.** أولُ صياغةٍ
+-- لهذه الهجرة أبقت `primary key (name)` من `0004` وأضافت `unique (governorate,
+-- name)` فوقه — فبقي الاسمُ فريداً في **الجمهورية**، وهو عينُ ما تنفيه التذكرة.
+-- والطقمُ لم يكشفه لأن حالتَه كانت `check(..., True)`: تمرّ بالبناء ولا تخالف
+-- الكودَ أبداً.
+--
+-- **وهذا يمنع استيراد CAPMAS أصلاً، لا يُجمِّله**: المستوى الثاني فيها 365 وحدة
+-- تشمل أقسامَ المدن — و«قسم أول» و«قسم ثان» و«المنتزه» تتكرر في مدنٍ كثيرة.
+-- فمفتاحٌ على الاسم وحده يرفض الاستيرادَ بـ23505، أو — لو كان الإدراجُ
+-- `on conflict do nothing` — **يبتلع الصفوفَ المكرَّرة بصمت** فتضيع مراكزُ
+-- حقيقية بلا أثر.
+do $$
+begin
+  if exists (select 1 from pg_constraint
+             where conname = 'markaz_pkey'
+               and conrelid = 'catalog.markaz'::regclass
+               and pg_get_constraintdef(oid) = 'PRIMARY KEY (name)') then
+    -- والمفتاحُ الأجنبيُّ من `property` كان قد سقط أعلاه، فلا تابعَ يمنع الإسقاط.
+    alter table catalog.markaz drop constraint markaz_pkey;
+    alter table catalog.markaz add primary key (governorate, name);
   end if;
 end $$;
 
@@ -323,8 +350,6 @@ on conflict (governorate, name) do nothing;
 -- ═════════════ ٤ · والعقارُ مقيَّدٌ بالزوج معاً ═════════════
 -- **وهذا ما يضيفه القيدُ المركّب على قيدين منفصلين**: «الزقازيق» مركزٌ حقيقي،
 -- و«الدقهلية» محافظةٌ حقيقية — والزوجُ كذب. وقيدان منفصلان يقبلانه.
-alter table catalog.property drop constraint if exists property_markaz_fk;
-
 do $$
 begin
   if not exists (select 1 from pg_constraint where conname = 'property_locality_fk') then
