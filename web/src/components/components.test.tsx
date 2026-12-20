@@ -8,6 +8,7 @@ import { ListingCard, type ListingCardView } from "./ListingCard";
 import { ListingGrid } from "./ListingGrid";
 import { ResultsToolbar } from "./ResultsToolbar";
 import { Sidebar } from "./Sidebar";
+import { Doors } from "./Doors";
 import { TopBar } from "./TopBar";
 
 afterEach(cleanup);
@@ -216,5 +217,54 @@ describe("HeroVideo", () => {
 
     expect(video.muted).toBe(false);
     expect(button.getAttribute("aria-pressed")).toBe("true");
+  });
+});
+
+describe("الأبوابُ الأربعة", () => {
+  it("تعرض أربعةَ أبوابٍ، ولكلٍّ صفحةٌ على القرص", () => {
+    const { container } = render(<Doors />);
+    const links = Array.from(container.querySelectorAll("a"));
+    expect(links).toHaveLength(4);
+    for (const a of links) {
+      const href = a.getAttribute("href") ?? "";
+      expect(href, "رابطٌ داخليٌّ نسبيّ").toMatch(/^\//);
+      const segment = href === "/" ? "" : href.replace(/^\/|\/$/g, "");
+      expect(
+        existsSync(resolve(APP_DIR, segment, "page.tsx")),
+        `لا صفحةَ على القرص للباب ${href}`,
+      ).toBe(true);
+    }
+  });
+
+  it("وتحمل العناوينَ الأربعة التي طلبها مالكُ المنتج", () => {
+    const { container } = render(<Doors />);
+    const text = container.textContent ?? "";
+    for (const label of [
+      "مالك عقار",
+      "مطوّر عقارات",
+      "باحث عن عقار",
+      "خدمات المقاولات",
+    ]) {
+      expect(text).toContain(label);
+    }
+  });
+
+  // **والبابُ الرابع ليس كالثلاثة** (MELK-0035 §3): القسمُ بلا بوّابةٍ أصلاً، ومصداقيةُ
+  // المنصة مبنيةٌ على أن النشرَ لا يمرّ إلا ببوّابةِ دليل. فالتمييزُ على البابِ نفسِه —
+  // وغيابُه يجعل الأربعةَ تبدو سواءً في ضمان المنصة، وهي ليست.
+  it("وبابُ المقاولات يقول إن ملفّاته مُقَرَّةٌ من أصحابها", () => {
+    const { container } = render(<Doors />);
+    const pros = Array.from(container.querySelectorAll("a")).find(
+      (a) => a.getAttribute("href") === "/pros",
+    );
+    expect(pros, "بابُ المقاولات موجود").toBeTruthy();
+    expect(pros?.textContent ?? "").toMatch(/مُقَرَّةٌ من أصحابها/);
+  });
+
+  // ولا شارةَ ولا كلمةَ «موثَّق» على أيِّ بابٍ: MELK-0035 يمنعها نصّاً على المهنيين،
+  // وإطلاقُها على بابٍ آخر يجعل غيابَها عن المهنيين قراءةً بالمقارنة لا تصريحاً.
+  it("ولا شارةَ توثيقٍ على أيِّ باب", () => {
+    const { container } = render(<Doors />);
+    expect(container.textContent ?? "").not.toMatch(/موثَّق|موثق|معتمد/);
   });
 });

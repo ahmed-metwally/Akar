@@ -458,3 +458,73 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   .detail__title { font-size: 23px; }
   .detail__price { font-size: 21px; }
 }
+
+/* ═════ الأبوابُ الأربعة — #157 ═════ */
+.shell--doors {
+  display: block;
+  padding-block: clamp(1.75rem, 4vw, 2.75rem);
+}
+.doors__title {
+  font-size: clamp(1.35rem, 3.6vw, 1.75rem);
+  margin: 0 0 0.3rem;
+  color: var(--brand);
+}
+.doors__lede { margin: 0 0 1.25rem; color: var(--muted); }
+.doors__grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.9rem;
+  grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
+}
+.doors__item { display: flex; }
+.door {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  width: 100%;
+  padding: 1.15rem 1.2rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  color: inherit;
+  text-decoration: none;
+  transition: border-color 120ms ease, box-shadow 120ms ease, transform 120ms ease;
+}
+.door:hover,
+.door:focus-visible {
+  border-color: var(--accent);
+  box-shadow: 0 6px 18px rgba(27, 43, 75, 0.1);
+  transform: translateY(-2px);
+}
+.door__icon {
+  color: var(--accent);
+  margin-bottom: 0.45rem;
+  display: inline-flex;
+}
+.door__title { font-weight: 700; font-size: 1.1rem; color: var(--brand); }
+.door__blurb { color: var(--muted); font-size: 0.92rem; line-height: 1.7; }
+/* وسطرُ الحدّ: حالُ الباب أو حدُّ ضمان المنصة فيه — لا زخرفة، فيبقى هادئاً
+   ويلتصق بأسفل البطاقة مهما اختلفت أطوالُ النصوص. */
+.door__note {
+  margin-top: auto;
+  padding-top: 0.7rem;
+  font-size: 0.79rem;
+  line-height: 1.6;
+  color: var(--faint);
+  border-top: 1px dashed var(--border);
+}
+.door--pending { background: var(--surface-sunken); }
+
+/* تنبيهٌ في صدر صفحةٍ يقول حدَّ ضمان المنصة (MELK-0035). */
+.notice {
+  border: 1px solid var(--border-strong);
+  border-inline-start: 4px solid var(--accent);
+  border-radius: var(--radius);
+  padding: 0.95rem 1.1rem;
+  margin-block: 1.1rem 1.5rem;
+  background: var(--accent-wash);
+  line-height: 1.85;
+}

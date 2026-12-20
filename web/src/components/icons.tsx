@@ -63,3 +63,12 @@ export const ChatIcon = ({ size = 17 }: P) => (
 export const ChevronIcon = ({ size = 16, flipped = false }: P & { flipped?: boolean }) => (
   <svg {...base(size)} style={{ transform: flipped ? "rotate(180deg)" : undefined, transition: "transform .22s ease" }}><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
 );
+
+/** بابُ المطوّر: مبنىً متعددُ الأدوار — #157. */
+export const BuildingIcon = ({ size = 30 }: P) => (
+  <svg {...base(size)}><path d="M4 21V5a1 1 0 0 1 1-1h7a1 1 0 0 1 1 1v16" /><path d="M13 9h6a1 1 0 0 1 1 1v11" /><path d="M7 8h3M7 12h3M7 16h3M16 13h1M16 17h1" /><path d="M2 21h20" /></svg>
+);
+/** بابُ المقاولات: أدواتُ عمل — #157. */
+export const ToolsIcon = ({ size = 30 }: P) => (
+  <svg {...base(size)}><path d="M14.5 5.5a3.5 3.5 0 0 0 4.6 4.6l-8 8a2.3 2.3 0 0 1-3.2-3.2z" /><path d="M5 5l3.5 3.5" /><path d="M3.5 9.5 7 6" /></svg>
+);

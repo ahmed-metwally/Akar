@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CtaBand } from "@/components/CtaBand";
+import { Doors } from "@/components/Doors";
 import { Hero } from "@/components/Hero";
 import { ListingGrid } from "@/components/ListingGrid";
 import { searchListings } from "@/lib/api/listings";
@@ -32,6 +33,21 @@ export default async function HomePage({
     <>
       <TopBar current="/" />
       <Hero purpose={purpose} markazOptions={SHARQIA_MARKAZ} />
+
+      {/*
+        الأبوابُ الأربعة فوق المحتوى لا بدلاً منه (#157 · MELK-0037).
+
+        **والصفحةُ الأولى تبقى حاملةً لمحتوى.** الطلبُ يُشترى بالتسويق، فكلُّ زائرٍ
+        مدفوعُ الثمن — وصفحةٌ أولى بلا إعلانٍ واحد تكلّف نقرةً زائدةً يدفعها
+        الباحثُ (وهو أكثرُ الجماهير عدداً)، وتُضعف أقوى سطحٍ للفهرسة في منتجٍ
+        تقوم خطّتُه على صفحةٍ لكل موضع (#138).
+
+        فمن عرف بابَه دخله في نقرة، ومن جاء من محرك بحثٍ وجد محتوىً لا قائمةَ
+        اختيارات.
+      */}
+      <div className="shell shell--doors">
+        <Doors />
+      </div>
 
       {/* القائمةُ الجانبية تحت الواجهة لا بجوارها: الواجهةُ بعرض الشاشة. */}
       <div className="shell">
