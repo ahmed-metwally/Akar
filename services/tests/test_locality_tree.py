@@ -99,8 +99,10 @@ check("مراكزُ كل المحافظات مزروعة",
       str(val("select count(*) from catalog.markaz")))
 check("ولا مركزَ بلا محافظة",
       val("select count(*) from catalog.markaz where governorate is null") == 0)
+# والشرقيةُ معجمُها منتقىً بيد: ستةَ عشرَ في #121، وسابعَ عشرَ أضافته تذكرةُ القرى
+# («العاشر من رمضان») — وكان نقصاً حقيقياً يمنع مالكاً هناك من الإعلان أصلاً.
 check("والشرقيةُ على معجمها المُنتقى",
-      val("select count(*) from catalog.markaz where governorate = 'الشرقية'") == 16,
+      val("select count(*) from catalog.markaz where governorate = 'الشرقية'") == 17,
       str(val("select count(*) from catalog.markaz where governorate = 'الشرقية'")))
 
 # **والفرادةُ داخل المحافظة لا في الجمهورية**: أسماءُ المراكز تتكرر بين المحافظات
