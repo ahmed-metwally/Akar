@@ -35,6 +35,10 @@ PLATFORM_SERIES=(
   db/migrations/0004_app_role.sql
   db/migrations/0005_document_retention.sql
   db/migrations/0006_service_boundary_check.sql
+  # **قبل سلاسل الخدمات بقصد**، ورقمُه أكبر من `0007` الذي يجري بعدها: سياساتُ
+  # `verification` تقوم على `app_is_reviewer()`، فلا بدّ أن توجد قبل جداولها.
+  # والترتيبُ هو هذه المصفوفات لا أسماءُ الملفات.
+  db/migrations/0008_named_reviewer.sql
 )
 
 # وما يجري **بعد** سلاسل الخدمات: هجرةٌ عابرةٌ تمسّ أدوارها، وهي تُنشأ في سلاسلها.

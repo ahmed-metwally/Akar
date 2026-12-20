@@ -24,11 +24,12 @@ denied» عند أول نداء.
 
     python catalog_listings/manage.py enter_listing \\
         --admin-id <uuid> --owner-id <uuid> \\
-        --markaz الزقازيق --type apartment --area 160 \\
+        --area-id EG1305 --type apartment --area 160 \\
         --purpose sale --price 1450000 --rooms 3 --bathrooms 2 \\
         --finishing "سوبر لوكس" --floor 4 --lat 30.587 --lon 31.502
 """
 import json
+import re
 import uuid as uuidlib
 from decimal import Decimal
 
@@ -38,6 +39,7 @@ from django.db import IntegrityError, connections
 from django.utils import timezone
 
 from _shared.db_identity import db_identity
+from catalog_listings.api import areas
 from catalog_listings.api.read import PROPERTY_TYPES
 from catalog_listings.api.write_models import ListingDraft, ListingEvent
 
@@ -59,7 +61,12 @@ class Command(BaseCommand):
                             help="معرّفُ حساب المُدخِل — يُسجَّل أثراً على الصفّين.")
         parser.add_argument("--owner-id", required=True,
                             help="معرّفُ حساب المالك الحقيقي، ويجب أن يكون مسجَّلاً.")
-        parser.add_argument("--markaz", required=True)
+        # **العقدةُ لا النصّ** (MELK-0031): `catalog.property.area_id` صار
+        # إلزامياً، وصفحةُ القرية تُبنى عليه. و`--markaz` بقي مُشتقّاً من
+        # العقدة لا مُدخَلاً، فلا يكتب أحدٌ اسماً لا يوافق الشجرة.
+        parser.add_argument("--area-id", required=True,
+                            help="معرّفُ العقدة في شجرة مصر الإدارية، مثل EG1305 "
+                                 "(مركز أبوكبير) أو عقدةُ قريةٍ تحته.")
         parser.add_argument("--type", required=True,
                             help="من معجم القاعدة: " + " · ".join(sorted(PROPERTY_TYPES)))
         parser.add_argument("--area", required=True, type=Decimal)
@@ -92,6 +99,19 @@ class Command(BaseCommand):
                 "فمالكٌ يُدخل لنفسه يَستعمل مساره لا هذا."
             )
 
+        area = areas.node(options["area_id"])
+        if area is None:
+            raise CommandError(
+                f"لا عقدةَ بهذا المعرّف في شجرة المناطق: {options['area_id']}."
+            )
+        # النصُّ المهجور يُشتقّ من العقدة: المركزُ هو العقدةُ نفسُها إن كانت
+        # مركزاً، وإلا فسَلَفُها من المستوى الثاني.
+        markaz_node = area if area["level"] == 2 else next(
+            (a for a in area["ancestors"] if a["level"] == 2), area
+        )
+        options["markaz"] = re.sub(r"^(مركز|قسم)\s+", "", markaz_node["name_ar"]).strip()
+
+        options["_ancestors"] = area["ancestors"]
         now = timezone.now()
         try:
             property_id, listing = self._write(admin_id, owner_id, now, options)
@@ -140,13 +160,14 @@ class Command(BaseCommand):
             # `approx_center` المُزاح عند هذا الإدراج.
             with connections["default"].cursor() as cur:
                 cur.execute(
-                    "insert into catalog.property (owner_id, type, markaz,"
+                    "insert into catalog.property (owner_id, type, markaz, area_id,"
                     " area_size, area_unit, location, approx_radius_m, attributes,"
                     " public_listing_count, entered_by, entered_at, created_at)"
-                    " values (%s, %s, %s, %s, %s,"
+                    " values (%s, %s, %s, %s, %s, %s,"
                     "   public.st_point(%s, %s)::public.geography,"
                     "   %s, %s::jsonb, 0, %s, %s, %s) returning id",
-                    [owner_id, options["type"], options["markaz"], options["area"],
+                    [owner_id, options["type"], options["markaz"],
+                     options["area_id"], options["area"],
                      options["area_unit"], options["lon"], options["lat"],
                      settings.PROPERTY_APPROX_RADIUS_M,
                      json.dumps(attributes, ensure_ascii=False),
@@ -165,6 +186,27 @@ class Command(BaseCommand):
                 # **لا نشرَ من هنا**، والقاعدةُ ترفضه بقيدٍ على كل حال.
                 status="draft",
                 seller_type="owner",
+                # **الإسقاطُ يُكتب مع الإعلان لا بعده** (MELK-0022): هذه نسخُ
+                # قراءةٍ للصفات التي يُرشَّح بها، فيقع الترشيحُ كلُّه داخل
+                # `listings` بدل قائمةِ معرّفاتٍ تُبنى في كل طلب. والمصدرُ
+                # يبقى العقار، وهذه الكتابةُ هي نفسُها القيمُ التي أُدخلت به.
+                markaz=options["markaz"],
+                area_id=options["area_id"],
+                # **بنفس ترتيب محفِّز العقار**: العقدةُ ثم أقربُ الأسلاف
+                # فأبعدُها. و`@>` لا يبالي بالترتيب، لكنّ نسختين بترتيبين
+                # تُغري من يقرأ `area_path[1]` ظانّاً أنه الأب — فيصيب في
+                # العقار ويُخطئ في الإعلان بلا خطأٍ ظاهر.
+                area_path=[options["area_id"]] + [
+                    a["id"] for a in sorted(options["_ancestors"],
+                                            key=lambda a: a["level"], reverse=True)
+                ],
+                property_type=options["type"],
+                rooms=options["rooms"],
+                bathrooms=options["bathrooms"],
+                finishing=options["finishing"],
+                floor=options["floor"],
+                area_size=options["area"],
+                area_unit=options["area_unit"],
                 ownership_proven=False,
                 entered_by=admin_id,
                 entered_at=now,

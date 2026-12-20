@@ -11,7 +11,15 @@ export type SeekerQuery = {
   purpose?: string;
   markaz?: string;
   type?: string;
+  /** نطاقٌ مُسمّى من شريط الواجهة. يُترجَم إلى حدّين، ويغلبه الحدّان الصريحان. */
   budget?: string;
+  minPrice?: string;
+  maxPrice?: string;
+  minRooms?: string;
+  minBathrooms?: string;
+  finishing?: string;
+  minArea?: string;
+  maxArea?: string;
   sort?: string;
   page?: string;
 };
@@ -38,7 +46,18 @@ export function priceRange(budget?: string) {
  * `?sort=مساحة` يصل الخدمةَ فتسقط على الافتراض، لكن إرسالَه يجعل الرابطَ
  * يَعِد بما لا يحدث.
  */
-const SORTS = new Set(["newest", "price_asc", "price_desc"]);
+const SORTS = new Set([
+  "newest", "price_asc", "price_desc", "area_asc", "area_desc",
+]);
+
+const FINISHING = new Set(["core_only", "semi_finished", "finished"]);
+
+/** رقمٌ موجبٌ يُرسَل، وما عداه يُحذف — الرابطُ يأتي من خارجنا. */
+function positive(raw?: string) {
+  if (!raw) return undefined;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? String(value) : undefined;
+}
 
 /** الصفحةُ الأولى حين يكون الرقم غائباً أو غيرَ رقم. والعقدُ يأخذ عدداً لا نصّاً. */
 function pageNumber(raw?: string): number {
@@ -83,7 +102,21 @@ export async function searchListings(query: SeekerQuery): Promise<ListingPage | 
           purpose: query.purpose,
           markaz: query.markaz,
           property_type: query.type,
+          // **الحدّان الصريحان يغلبان النطاقَ المُسمّى.** شريطُ الواجهة يُرسل
+          // `budget`، ولوحةُ السعر تُرسل حدّين — ولو جُمعا بلا أولويةٍ لظهر
+          // للباحث سعرٌ غيرُ الذي كتبه بيده.
           ...priceRange(query.budget),
+          ...(positive(query.minPrice) ? { min_price: positive(query.minPrice) } : {}),
+          ...(positive(query.maxPrice) ? { max_price: positive(query.maxPrice) } : {}),
+          ...(positive(query.minRooms) ? { min_rooms: Number(query.minRooms) } : {}),
+          ...(positive(query.minBathrooms)
+            ? { min_bathrooms: Number(query.minBathrooms) }
+            : {}),
+          ...(query.finishing && FINISHING.has(query.finishing)
+            ? { finishing: query.finishing }
+            : {}),
+          ...(positive(query.minArea) ? { min_area: positive(query.minArea) } : {}),
+          ...(positive(query.maxArea) ? { max_area: positive(query.maxArea) } : {}),
           page: pageNumber(query.page),
         },
       },

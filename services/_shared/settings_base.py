@@ -75,6 +75,11 @@ def base_settings(
         "INSTALLED_APPS": [
             "django.contrib.contenttypes",
             "django.contrib.auth",
+            # **ArrayField وغيرُها من حقول Postgres تلزمها هذه.** بدونها يرفض
+            # `manage.py check` بـ`postgres.E005` — وهو فحصٌ محقّ: الحقلُ
+            # يُولِّد SQL خاصاً بـPostgres. والمشروعُ على Postgres وحده
+            # (PostGIS و RLS و`jsonb` في كل مخطط)، فلا تجريدَ يُفقَد هنا.
+            "django.contrib.postgres",
             *(["django.contrib.gis"] if gis else []),
             "rest_framework",
             *(installed_apps or []),

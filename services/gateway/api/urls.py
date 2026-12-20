@@ -1,6 +1,13 @@
 from django.urls import path
 
-from api.views import ListingDetailView, ListingFeedView, ListingSearchView, MeView
+from api.views import (
+    AreasWithListingsView,
+    AreaTreeView,
+    ListingDetailView,
+    ListingFeedView,
+    ListingSearchView,
+    MeView,
+)
 
 urlpatterns = [
     path("me", MeView.as_view(), name="me"),
@@ -9,4 +16,8 @@ urlpatterns = [
     path("listings", ListingFeedView.as_view(), name="listing-feed"),
     path("listings/search", ListingSearchView.as_view(), name="listing-search"),
     path("listings/<uuid:listing_id>", ListingDetailView.as_view(), name="listing-detail"),
+    # شجرةُ المناطق: `with-listings` قبل العام كي لا يبتلعها مسارٌ أوسع.
+    path("areas", AreaTreeView.as_view(), name="area-tree"),
+    path("areas/with-listings", AreasWithListingsView.as_view(),
+         name="areas-with-listings"),
 ]

@@ -101,3 +101,41 @@ class ListingDetailSerializer(ListingSummarySerializer):
         help_text="مساراتُ صور الإعلان بترتيب عرضها.",
     )
     price_history = PricePointSerializer(many=True)
+
+
+class AreaNodeSerializer(serializers.Serializer):
+    """عقدةٌ في شجرة مصر الإدارية.
+
+    **والـ slug فريدٌ داخل أبيه لا في الشجرة**: «الرياض» قريةٌ في أكثر من مركز،
+    والمسارُ الكاملُ هو ما يفصلهما. فالعميلُ يبني الرابطَ من سلسلة الأسلاف لا
+    من الـ slug وحدَه.
+    """
+
+    id = serializers.CharField(help_text="معرّفٌ ثابت، مثل EG13 · EG1305.")
+    level = serializers.IntegerField(
+        help_text="1 محافظة · 2 مركز أو قسم · 3 قرية أو شياخة · 4 تابع (لم يُملأ بعد)."
+    )
+    parent_id = serializers.CharField(allow_null=True)
+    name_ar = serializers.CharField()
+    name_en = serializers.CharField()
+    slug = serializers.CharField(help_text="للرابط. فريدٌ داخل الأب لا في الشجرة.")
+
+
+class AreaCountSerializer(AreaNodeSerializer):
+    """عقدةٌ ومعها عددُ ما تحمله من إعلاناتٍ منشورة.
+
+    **والعدُّ تراكميّ**: المحافظةُ تحمل ما في مراكزها وقراها، لأن كلَّ إعلانٍ
+    يُعَدّ في عقدته وأسلافها.
+    """
+
+    listing_count = serializers.IntegerField()
+    level_name = serializers.CharField()
+
+
+class AreaTreeSerializer(serializers.Serializer):
+    node = AreaNodeSerializer(allow_null=True)
+    children = AreaNodeSerializer(many=True)
+
+
+class AreaCountPageSerializer(serializers.Serializer):
+    items = AreaCountSerializer(many=True)

@@ -6,6 +6,92 @@ info:
     it, and where their boundaries fall, is not part of this contract: splitting one
     later must not reach the app.'
 paths:
+  /api/v1/areas:
+    get:
+      operationId: areaTree
+      description: |-
+        شجرةُ مصر الإدارية: عقدةٌ وأبناؤها.
+
+        **عامّةٌ بلا مصادقة** كخلاصة الإعلانات: هي ما يُبنى منه التصفُّحُ وفتاتُ
+        الخبز، وصفحةٌ خلف تسجيلِ دخولٍ لا تُفهرَس (MELK-0029).
+      summary: عقدةٌ في شجرة مصر الإدارية وأبناؤها
+      parameters:
+      - in: query
+        name: area_id
+        schema:
+          type: string
+        description: معرّفُ العقدة، مثل EG13.
+      - in: query
+        name: level
+        schema:
+          type: string
+        description: مستوياتُ الأبناء المطلوبة، مثل `1,2`. والافتراضُ المحافظةُ والمركز
+          — والقرى في الشجرة ولا صفحاتِ لها بعد.
+      - in: query
+        name: path
+        schema:
+          type: string
+        description: مسارُ الـ slugs مفصولاً بشرطة مائلة، مثل sharkia/abu-kabir. ويُحلّ
+          داخل الأب لا في الشجرة كلِّها.
+      tags:
+      - areas
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AreaTree'
+          description: ''
+        '404':
+          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
+            بدلاً منها شيءٌ مصنوع.
+        '503':
+          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
+            بدلاً منها شيءٌ مصنوع.
+  /api/v1/areas/with-listings:
+    get:
+      operationId: areasWithListings
+      description: |-
+        العُقَدُ التي تحمل إعلاناً منشوراً، وعددُ ما تحمله.
+
+        **وهذا ما يُولَّد منه الموقع**: لا صفحةَ ولا فهرسةَ لعقدةٍ فارغة
+        (MELK-0031). والعدُّ مُجمَّعٌ صعوداً، فإعلانٌ على قريةٍ يظهر في عدّ مركزها
+        ومحافظته — وبغير ذلك كانت المراكزُ الثلاثُمئة والخمسةُ والستون فارغةً
+        والقرى مملوءةً، والقرى لا صفحاتِ لها اليوم.
+      summary: العُقَدُ التي تحمل إعلاناتٍ منشورة وعددُها
+      parameters:
+      - in: query
+        name: level
+        schema:
+          type: string
+        description: مستوياتٌ مطلوبة، مثل `1,2`. والافتراضُ المحافظةُ والمركز.
+      - in: query
+        name: parent_id
+        schema:
+          type: string
+        description: أبناءُ هذه العقدة وحدَهم.
+      - in: query
+        name: section
+        schema:
+          type: string
+        description: '`developments` لعدّ وحدات المطوّرين. والافتراضُ الملّاك، كالخلاصة
+          (MELK-0012).'
+      tags:
+      - areas
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AreaCountPage'
+          description: ''
+        '503':
+          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
+            بدلاً منها شيءٌ مصنوع.
   /api/v1/listings:
     get:
       operationId: listPublishedListings
@@ -13,6 +99,11 @@ paths:
         بـ `section=developments` — ولا يختلطان في قائمةٍ واحدة (MELK-0012).
       summary: الإعلاناتُ المنشورة، بالأحدث نشراً
       parameters:
+      - in: query
+        name: area_id
+        schema:
+          type: string
+        description: عقدةُ شجرة مصر الإدارية — العقدةُ وما تحتها.
       - in: query
         name: markaz
         schema:
@@ -97,20 +188,50 @@ paths:
       summary: بحثٌ بالغرض والمركز والنوع ونطاق السعر
       parameters:
       - in: query
+        name: area_id
+        schema:
+          type: string
+        description: عقدةُ شجرة مصر الإدارية — تُرشِّح العقدةَ وما تحتها (MELK-0031).
+      - in: query
+        name: finishing
+        schema:
+          type: string
+        description: حالةُ التشطيب.
+      - in: query
         name: markaz
         schema:
           type: string
         description: مركزُ المحافظة.
+      - in: query
+        name: max_area
+        schema:
+          type: string
+        description: أكبرُ مساحة.
       - in: query
         name: max_price
         schema:
           type: string
         description: أقصى سعرٍ مقبول.
       - in: query
+        name: min_area
+        schema:
+          type: string
+        description: أقلُّ مساحة.
+      - in: query
+        name: min_bathrooms
+        schema:
+          type: integer
+        description: أقلُّ عددِ حمّامات.
+      - in: query
         name: min_price
         schema:
           type: string
         description: أدنى سعرٍ مقبول.
+      - in: query
+        name: min_rooms
+        schema:
+          type: integer
+        description: أقلُّ عددِ غرف — «‎+3‎» تعني ثلاثاً فأكثر.
       - in: query
         name: page
         schema:
@@ -138,11 +259,16 @@ paths:
           type: string
         description: رقمُ إعلانٍ من ستِّ خانات، أو اسمُ مركز.
       - in: query
+        name: section
+        schema:
+          type: string
+        description: '`developments` لقسم المطوّرين. وما عداه خلاصةُ الملّاك (MELK-0012).'
+      - in: query
         name: sort
         schema:
           type: string
-        description: '`newest` (الافتراض) · `price_asc` · `price_desc`. ولا ترتيبَ
-          بالمساحة: صفةُ عقارٍ خلف الحدّ.'
+        description: '`newest` (الافتراض) · `price_asc` · `price_desc` · `area_asc`
+          · `area_desc`.'
       tags:
       - listings
       security:
@@ -216,6 +342,100 @@ components:
       required:
       - lat
       - lon
+    AreaCount:
+      type: object
+      description: |-
+        عقدةٌ ومعها عددُ ما تحمله من إعلاناتٍ منشورة.
+
+        **والعدُّ تراكميّ**: المحافظةُ تحمل ما في مراكزها وقراها، لأن كلَّ إعلانٍ
+        يُعَدّ في عقدته وأسلافها.
+      properties:
+        id:
+          type: string
+          description: معرّفٌ ثابت، مثل EG13 · EG1305.
+        level:
+          type: integer
+          description: 1 محافظة · 2 مركز أو قسم · 3 قرية أو شياخة · 4 تابع (لم يُملأ
+            بعد).
+        parent_id:
+          type: string
+          nullable: true
+        name_ar:
+          type: string
+        name_en:
+          type: string
+        slug:
+          type: string
+          description: للرابط. فريدٌ داخل الأب لا في الشجرة.
+        listing_count:
+          type: integer
+        level_name:
+          type: string
+      required:
+      - id
+      - level
+      - level_name
+      - listing_count
+      - name_ar
+      - name_en
+      - parent_id
+      - slug
+    AreaCountPage:
+      type: object
+      properties:
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/AreaCount'
+      required:
+      - items
+    AreaNode:
+      type: object
+      description: |-
+        عقدةٌ في شجرة مصر الإدارية.
+
+        **والـ slug فريدٌ داخل أبيه لا في الشجرة**: «الرياض» قريةٌ في أكثر من مركز،
+        والمسارُ الكاملُ هو ما يفصلهما. فالعميلُ يبني الرابطَ من سلسلة الأسلاف لا
+        من الـ slug وحدَه.
+      properties:
+        id:
+          type: string
+          description: معرّفٌ ثابت، مثل EG13 · EG1305.
+        level:
+          type: integer
+          description: 1 محافظة · 2 مركز أو قسم · 3 قرية أو شياخة · 4 تابع (لم يُملأ
+            بعد).
+        parent_id:
+          type: string
+          nullable: true
+        name_ar:
+          type: string
+        name_en:
+          type: string
+        slug:
+          type: string
+          description: للرابط. فريدٌ داخل الأب لا في الشجرة.
+      required:
+      - id
+      - level
+      - name_ar
+      - name_en
+      - parent_id
+      - slug
+    AreaTree:
+      type: object
+      properties:
+        node:
+          allOf:
+          - $ref: '#/components/schemas/AreaNode'
+          nullable: true
+        children:
+          type: array
+          items:
+            $ref: '#/components/schemas/AreaNode'
+      required:
+      - children
+      - node
     ListingDetail:
       type: object
       description: |-

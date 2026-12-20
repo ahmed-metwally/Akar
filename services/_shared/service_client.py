@@ -94,9 +94,31 @@ class ServiceClient:
             chunks.append(chunk)
 
     def get_json(self, path: str) -> dict:
+        return self._json(path, "GET", None)
+
+    def post_json(self, path: str, payload: dict) -> dict:
+        """Same handling as get_json, for a call that changes something.
+
+        Routed through the same method on purpose: a POST fails in exactly the
+        ways a GET does, and a second copy of this error handling is a second
+        place for a neighbour's timeout to arrive as a bare transport
+        exception. The caller is the saga step that carries a review decision
+        across the service boundary, and it must be able to tell "did not
+        happen" from "cannot tell" — which is what DownstreamError names.
+        """
+        return self._json(path, "POST", payload)
+
+    def _json(self, path: str, method: str, payload: dict | None) -> dict:
         deadline = time.monotonic() + self.timeout
+        body_bytes = None
+        headers = {}
+        if payload is not None:
+            body_bytes = json.dumps(payload).encode("utf-8")
+            headers["Content-Type"] = "application/json"
         try:
-            request = urllib.request.Request(self.base_url + path, method="GET")
+            request = urllib.request.Request(
+                self.base_url + path, method=method, data=body_bytes, headers=headers
+            )
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 body = self._read_within(response, deadline)
         except urllib.error.HTTPError as exc:

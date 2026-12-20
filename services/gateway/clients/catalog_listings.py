@@ -28,3 +28,15 @@ def listing_feed(**params) -> dict:
 
 def listing_detail(listing_id: str) -> dict:
     return _client().get_json(f"/internal/listings/{quote(str(listing_id), safe='')}")
+
+
+def areas(**params) -> dict:
+    query = urlencode({k: v for k, v in params.items() if v not in (None, "")})
+    return _client().get_json("/internal/areas" + (f"?{query}" if query else ""))
+
+
+def areas_with_listings(**params) -> dict:
+    query = urlencode({k: v for k, v in params.items() if v not in (None, "")})
+    return _client().get_json(
+        "/internal/areas/with-listings" + (f"?{query}" if query else "")
+    )

@@ -4,6 +4,54 @@
  */
 
 export interface paths {
+    "/api/v1/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * عقدةٌ في شجرة مصر الإدارية وأبناؤها
+         * @description شجرةُ مصر الإدارية: عقدةٌ وأبناؤها.
+         *
+         *     **عامّةٌ بلا مصادقة** كخلاصة الإعلانات: هي ما يُبنى منه التصفُّحُ وفتاتُ
+         *     الخبز، وصفحةٌ خلف تسجيلِ دخولٍ لا تُفهرَس (MELK-0029).
+         */
+        get: operations["areaTree"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/areas/with-listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * العُقَدُ التي تحمل إعلاناتٍ منشورة وعددُها
+         * @description العُقَدُ التي تحمل إعلاناً منشوراً، وعددُ ما تحمله.
+         *
+         *     **وهذا ما يُولَّد منه الموقع**: لا صفحةَ ولا فهرسةَ لعقدةٍ فارغة
+         *     (MELK-0031). والعدُّ مُجمَّعٌ صعوداً، فإعلانٌ على قريةٍ يظهر في عدّ مركزها
+         *     ومحافظته — وبغير ذلك كانت المراكزُ الثلاثُمئة والخمسةُ والستون فارغةً
+         *     والقرى مملوءةً، والقرى لا صفحاتِ لها اليوم.
+         */
+        get: operations["areasWithListings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/listings": {
         parameters: {
             query?: never;
@@ -122,6 +170,50 @@ export interface components {
              * @description طولُ مركز الدائرة المُزاح.
              */
             lon: number;
+        };
+        /**
+         * @description عقدةٌ ومعها عددُ ما تحمله من إعلاناتٍ منشورة.
+         *
+         *     **والعدُّ تراكميّ**: المحافظةُ تحمل ما في مراكزها وقراها، لأن كلَّ إعلانٍ
+         *     يُعَدّ في عقدته وأسلافها.
+         */
+        AreaCount: {
+            /** @description معرّفٌ ثابت، مثل EG13 · EG1305. */
+            id: string;
+            /** @description 1 محافظة · 2 مركز أو قسم · 3 قرية أو شياخة · 4 تابع (لم يُملأ بعد). */
+            level: number;
+            parent_id: string | null;
+            name_ar: string;
+            name_en: string;
+            /** @description للرابط. فريدٌ داخل الأب لا في الشجرة. */
+            slug: string;
+            listing_count: number;
+            level_name: string;
+        };
+        AreaCountPage: {
+            items: components["schemas"]["AreaCount"][];
+        };
+        /**
+         * @description عقدةٌ في شجرة مصر الإدارية.
+         *
+         *     **والـ slug فريدٌ داخل أبيه لا في الشجرة**: «الرياض» قريةٌ في أكثر من مركز،
+         *     والمسارُ الكاملُ هو ما يفصلهما. فالعميلُ يبني الرابطَ من سلسلة الأسلاف لا
+         *     من الـ slug وحدَه.
+         */
+        AreaNode: {
+            /** @description معرّفٌ ثابت، مثل EG13 · EG1305. */
+            id: string;
+            /** @description 1 محافظة · 2 مركز أو قسم · 3 قرية أو شياخة · 4 تابع (لم يُملأ بعد). */
+            level: number;
+            parent_id: string | null;
+            name_ar: string;
+            name_en: string;
+            /** @description للرابط. فريدٌ داخل الأب لا في الشجرة. */
+            slug: string;
+        };
+        AreaTree: {
+            node: components["schemas"]["AreaNode"] | null;
+            children: components["schemas"]["AreaNode"][];
         };
         /**
          * @description إعلانٌ واحد: خصائصُه الإلزامية وصورُه وتاريخُ سعر **عقاره**.
@@ -271,9 +363,84 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    areaTree: {
+        parameters: {
+            query?: {
+                /** @description معرّفُ العقدة، مثل EG13. */
+                area_id?: string;
+                /** @description مستوياتُ الأبناء المطلوبة، مثل `1,2`. والافتراضُ المحافظةُ والمركز — والقرى في الشجرة ولا صفحاتِ لها بعد. */
+                level?: string;
+                /** @description مسارُ الـ slugs مفصولاً بشرطة مائلة، مثل sharkia/abu-kabir. ويُحلّ داخل الأب لا في الشجرة كلِّها. */
+                path?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaTree"];
+                };
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    areasWithListings: {
+        parameters: {
+            query?: {
+                /** @description مستوياتٌ مطلوبة، مثل `1,2`. والافتراضُ المحافظةُ والمركز. */
+                level?: string;
+                /** @description أبناءُ هذه العقدة وحدَهم. */
+                parent_id?: string;
+                /** @description `developments` لعدّ وحدات المطوّرين. والافتراضُ الملّاك، كالخلاصة (MELK-0012). */
+                section?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaCountPage"];
+                };
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listPublishedListings: {
         parameters: {
             query?: {
+                /** @description عقدةُ شجرة مصر الإدارية — العقدةُ وما تحتها. */
+                area_id?: string;
                 /** @description مركزُ المحافظة. */
                 markaz?: string;
                 /** @description رقمُ الصفحة، يبدأ من واحد. */
@@ -346,12 +513,24 @@ export interface operations {
     searchListings: {
         parameters: {
             query?: {
+                /** @description عقدةُ شجرة مصر الإدارية — تُرشِّح العقدةَ وما تحتها (MELK-0031). */
+                area_id?: string;
+                /** @description حالةُ التشطيب. */
+                finishing?: string;
                 /** @description مركزُ المحافظة. */
                 markaz?: string;
+                /** @description أكبرُ مساحة. */
+                max_area?: string;
                 /** @description أقصى سعرٍ مقبول. */
                 max_price?: string;
+                /** @description أقلُّ مساحة. */
+                min_area?: string;
+                /** @description أقلُّ عددِ حمّامات. */
+                min_bathrooms?: number;
                 /** @description أدنى سعرٍ مقبول. */
                 min_price?: string;
+                /** @description أقلُّ عددِ غرف — «‎+3‎» تعني ثلاثاً فأكثر. */
+                min_rooms?: number;
                 /** @description رقمُ الصفحة، يبدأ من واحد. */
                 page?: number;
                 /** @description عددُ العناصر في الصفحة. */
@@ -362,7 +541,9 @@ export interface operations {
                 purpose?: string;
                 /** @description رقمُ إعلانٍ من ستِّ خانات، أو اسمُ مركز. */
                 q?: string;
-                /** @description `newest` (الافتراض) · `price_asc` · `price_desc`. ولا ترتيبَ بالمساحة: صفةُ عقارٍ خلف الحدّ. */
+                /** @description `developments` لقسم المطوّرين. وما عداه خلاصةُ الملّاك (MELK-0012). */
+                section?: string;
+                /** @description `newest` (الافتراض) · `price_asc` · `price_desc` · `area_asc` · `area_desc`. */
                 sort?: string;
             };
             header?: never;

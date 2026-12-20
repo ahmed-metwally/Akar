@@ -20,15 +20,14 @@ PUBLISHED = "published"
 
 # ترتيبٌ يختاره الباحث. **ولا يدخله اكتمالٌ ولا دفع** (MELK-0016 §4): ما يُعرض
 # هنا حقولٌ يملكها `listings` وحدها، ولا حقلَ اكتمالٍ أو دفعٍ في النموذج أصلاً.
-#
-# **ولا ترتيبَ بالمساحة**، وهي أشهرُ ما يُطلب بعد السعر: المساحةُ صفةُ عقارٍ
-# يملكها `catalog` خلف الحدّ، وترتيبُ صفحةٍ بها يستلزم قراءةَ كلِّ المطابق من
-# المخططين ثم فرزَه في الذاكرة — فيسقط الترقيمُ ويُقرأ الحدُّ كلُّه في كل طلب.
-# وموضعُه `discovery` حين يُبنى، لا التفافٌ هنا.
 ORDERINGS = {
     "newest": ("-published_at", "id"),
     "price_asc": ("price", "id"),
     "price_desc": ("-price", "id"),
+    # **والمساحةُ صارت ممكنة** بإسقاط `0006`، وكانت متعذّرة: فرزُها كان يستلزم
+    # قراءةَ كلِّ المطابق من المخططين ثم فرزَه في الذاكرة، فيسقط الترقيم.
+    "area_desc": ("-area_size_p", "id"),
+    "area_asc": ("area_size_p", "id"),
 }
 DEFAULT_ORDERING = "newest"
 
@@ -87,6 +86,31 @@ def _listing_view(listing: Listing, prop: dict | None) -> dict:
     }
 
 
+def _count(raw):
+    """عددٌ صحيحٌ موجب أو `None`.
+
+    **وما ليس عدداً يُحذف من الترشيح لا يُسقط الطلب**: الرابطُ يأتي من خارجنا،
+    و`?min_rooms=كثير` فيه خطأُ من كتبه لا خطأُ الباحث — فيُتجاهَل المرشِّحُ
+    وحدَه وتبقى النتائج.
+    """
+    try:
+        value = int(str(raw))
+    except (TypeError, ValueError):
+        return None
+    return value if value > 0 else None
+
+
+def _number(raw):
+    """رقمٌ عشريٌّ غيرُ سالب أو `None`. كـ`_count` في سببه."""
+    if raw in (None, ""):
+        return None
+    try:
+        value = Decimal(str(raw))
+    except (InvalidOperation, ValueError):
+        return None
+    return value if value >= 0 else None
+
+
 def _money(value):
     """سعرٌ مقروءٌ من مدخلٍ حرّ. غيرُ الرقم يُهمَل ولا يُسقط البحثَ كلَّه."""
     try:
@@ -100,10 +124,16 @@ def feed(
     *,
     q=None,
     purpose=None,
+    area_id=None,
     markaz=None,
     property_type=None,
     min_price=None,
     max_price=None,
+    min_rooms=None,
+    min_bathrooms=None,
+    finishing=None,
+    min_area=None,
+    max_area=None,
     sort=None,
     seller_type="owner",
     page=1,
@@ -151,21 +181,40 @@ def feed(
     if high is not None:
         rows = rows.filter(price__lte=high)
 
+    # **الترشيحُ كلُّه داخل `listings`** (0006). وكان يُقرأ معرّفُ كلِّ عقارٍ
+    # يوافق المركزَ على اتصال `catalog` ثم يُرسَل `property_id in (...)` —
+    # يعمل على بضع مئات، ويسقط على «الزقازيق» في سوقٍ حقيقية: قائمةٌ من عشرة
+    # آلاف معرّفٍ تُبنى وتُرسَل في كل طلب. والإسقاطُ الكامل يُلغيها.
+    #
+    # **والعقدةُ تُرشِّح نفسَها وما تحتها** (0007): `area_path` يحمل العقدةَ
+    # وأسلافَها، فصفحةُ المحافظة تعرض مراكزَها وقراها بشرطٍ واحدٍ بفهرس GIN —
+    # بلا استعلامٍ تكراريٍّ على الشجرة في كل طلب.
+    if area_id:
+        rows = rows.filter(area_path__contains=[area_id])
+
+    # و`markaz` النصّيُّ **مهجور** (MELK-0031): يبقى ليعمل ما بُني عليه حتى
+    # ينتقل الويبُ إلى العقدة، ثم يُحذف. ولا يُجمَع مع `area_id`: من أرسل
+    # العقدةَ فقد حسم المكان.
+    if markaz and not area_id:
+        # `icontains` لا `exact`: الباحثُ يكتب «الزقازيق» وقد يكتب «زقازيق».
+        rows = rows.filter(markaz_p__icontains=markaz)
     kind = property_type if property_type in PROPERTY_TYPES else None
-    if markaz or kind:
-        # الخطوةُ الأولى من الإسقاط: المركزُ والنوعُ صفتا عقارٍ يملكها `catalog`،
-        # فتُقرأ معرّفاتُه على اتصاله ثم تُرشَّح بها الإعلاناتُ على اتصالها.
-        narrowed = Property.objects.filter(public_listing_count__gt=0)
-        if markaz:
-            # `icontains` لا `exact`: الباحثُ يكتب «الزقازيق» وقد يكتب «زقازيق».
-            narrowed = narrowed.filter(markaz__icontains=markaz)
-        if kind:
-            narrowed = narrowed.filter(type=kind)
-        ids = list(narrowed.values_list("id", flat=True))
-        if not ids:
-            return {"page": number, "page_size": size, "total": 0,
-                    "items": [], "has_next": False}
-        rows = rows.filter(property_id__in=ids)
+    if kind:
+        rows = rows.filter(property_type_p=kind)
+    least_rooms, least_baths = _count(min_rooms), _count(min_bathrooms)
+    if least_rooms is not None:
+        # **«‎+3‎» لا «‎3‎» بالضبط**: الباحثُ عن ثلاث غرفٍ يقبل أربعاً، ومطابقةٌ
+        # دقيقة تُخفي عنه ما يريده. والدقيقةُ خيارٌ يُطلب، لا الافتراض.
+        rows = rows.filter(rooms_p__gte=least_rooms)
+    if least_baths is not None:
+        rows = rows.filter(bathrooms_p__gte=least_baths)
+    if finishing:
+        rows = rows.filter(finishing_p=finishing)
+    low_area, high_area = _number(min_area), _number(max_area)
+    if low_area is not None:
+        rows = rows.filter(area_size_p__gte=low_area)
+    if high_area is not None:
+        rows = rows.filter(area_size_p__lte=high_area)
 
     # **العددُ الكلّي، لا عددُ الصفحة.** وكان المعروض طولَ الصفحة، فيقول الشريطُ
     # «20 إعلاناً» على صفحةٍ من خمسين — **فيُقرأ أن هذا كلُّ السوق**. ورقمٌ خاطئٌ
@@ -183,12 +232,22 @@ def feed(
         str(p.id): _property_view(p)
         for p in Property.objects.filter(id__in=[l.property_id for l in window])
     }
+
+    # **وما لا يُقرأ عقارُه يسقط، ولا يُعرض نصفَه.** العقارُ يُقرأ بشرط
+    # `public_listing_count > 0`، وهو إسقاطٌ يُكتب على اتصالٍ آخر — فنافذةُ
+    # انحرافٍ بينهما تُنتج بطاقةً بلا مركزٍ ولا نوعٍ ولا مساحة. وبطاقةٌ نصفُها
+    # فارغ تُقرأ عطباً في المنصة، وهي أسوأ من صفٍّ غائب يُصحِّحه الاستدراك.
+    items = [
+        _listing_view(l, props[str(l.property_id)])
+        for l in window
+        if str(l.property_id) in props
+    ]
     return {
         "page": number,
         "page_size": size,
         "total": total,
         "has_next": has_next,
-        "items": [_listing_view(l, props.get(str(l.property_id))) for l in window],
+        "items": items,
     }
 
 
@@ -204,6 +263,10 @@ def detail(listing_id):
         return None
 
     prop = Property.objects.filter(id=listing.property_id).first()
+    if prop is None:
+        # كما في الخلاصة: صفحةُ إعلانٍ بلا مركزٍ ولا مساحةٍ تُقرأ عطباً. والغيابُ
+        # هنا يعني انحرافَ الإسقاط، ويُصحِّحه `reconcile_listing_counts`.
+        return None
     photos = (
         ListingPhoto.objects.filter(listing_id=listing.id)
         .order_by("sort_order", "id")

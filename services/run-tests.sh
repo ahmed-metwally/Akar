@@ -16,6 +16,14 @@ PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_rea
 # الإدخالُ الإداري: أثرٌ لا يُفلت، وبوّابةُ ملكيةٍ لا تُتجاوز.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry.py
 
+# بوّابةُ النشر: حدٌّ نافذٌ في القاعدة لا نيّةٌ في طبقة خدمة. ويحتاج
+# `verification` على المسار للمطابقة الآلية.
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/verification:$PWD/tests" \
+  python tests/test_publish_path.py
+
+# شجرةُ مصر الإدارية: كاملةٌ ومُتّسقةٌ، وعدُّها مُجمَّعٌ صعوداً.
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_areas.py
+
 # The inter-service client needs neither a database nor a service project.
 python tests/test_service_client.py
 

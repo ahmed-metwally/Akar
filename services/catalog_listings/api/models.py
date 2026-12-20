@@ -10,6 +10,7 @@
 و`DB_ALIAS` يقرؤه `config/routers.py`: لكلِّ مخططٍ اتصالُه بدوره.
 """
 from django.contrib.gis.db import models as gis
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
 
@@ -57,6 +58,20 @@ class Listing(models.Model):
     # رقمُ الإعلان المعلن: ستُّ خاناتٍ تُقال في التليفون. وهو غيرُ المعرّف —
     # هذا للناس وذاك للنظام.
     reference = models.TextField()
+    # إسقاطُ صفات العقار (0006): يُرشَّح ويُرتَّب بها داخل `listings` وحدَها.
+    # **والمعروضُ على البطاقة يبقى من العقار**: هذه للاستعلام لا للعرض، فنسختان
+    # تُعرضان تختلفان يوماً ما — وما يراه الباحث يجب أن يكون المصدر.
+    markaz_p = models.TextField(db_column="markaz", null=True)
+    # عقدةُ الشجرة ومسارُها (0007): المرشِّحُ الجغرافيُّ كلُّه يقوم عليهما.
+    area_id = models.TextField(null=True)
+    area_path = ArrayField(models.TextField(), null=True)
+    property_type_p = models.TextField(db_column="property_type", null=True)
+    rooms_p = models.SmallIntegerField(db_column="rooms", null=True)
+    bathrooms_p = models.SmallIntegerField(db_column="bathrooms", null=True)
+    finishing_p = models.TextField(db_column="finishing", null=True)
+    floor_p = models.SmallIntegerField(db_column="floor", null=True)
+    area_size_p = models.DecimalField(db_column="area_size", max_digits=12,
+                                      decimal_places=2, null=True)
     property_id = models.UUIDField()
     owner_id = models.UUIDField()
     purpose = models.TextField()

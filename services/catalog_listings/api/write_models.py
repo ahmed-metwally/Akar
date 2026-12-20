@@ -18,6 +18,7 @@
 """
 import uuid
 
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 from django.db.models import Func, Value
 
@@ -45,6 +46,17 @@ class ListingDraft(models.Model):
         ),
     )
     property_id = models.UUIDField()
+    # إسقاطُ صفات العقار (0006): يُكتب مع الإعلان ويُرشَّح به محلياً.
+    markaz = models.TextField(null=True)
+    area_id = models.TextField(null=True)
+    area_path = ArrayField(models.TextField(), null=True)
+    property_type = models.TextField(null=True)
+    rooms = models.SmallIntegerField(null=True)
+    bathrooms = models.SmallIntegerField(null=True)
+    finishing = models.TextField(null=True)
+    floor = models.SmallIntegerField(null=True)
+    area_size = models.DecimalField(max_digits=12, decimal_places=2, null=True)
+    area_unit = models.TextField(null=True)
     owner_id = models.UUIDField()
     purpose = models.TextField()
     price = models.DecimalField(max_digits=14, decimal_places=2)

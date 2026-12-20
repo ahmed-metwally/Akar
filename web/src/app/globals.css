@@ -351,15 +351,13 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 7px; }
 .chips--tall { max-height: 184px; overflow-y: auto; padding: 2px; scrollbar-width: thin; }
-.chip {
-  display: inline-flex; align-items: center; padding: 6px 12px; cursor: pointer;
-  border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
-  font-size: 13px; color: var(--text);
-  transition: background .15s ease, border-color .15s ease, color .15s ease;
-}
-.chip:hover { border-color: var(--accent); }
-.chip--on, .chip:has(:checked) { background: var(--accent-wash); border-color: var(--accent); color: var(--accent-dark); font-weight: 700; }
-.chip:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+/*
+  حُذفت هنا قواعدُ `.chip` القديمة: كانت لمرشِّحات القائمة الجانبية التي
+  أُلغيت حين صار سطحُ التصفية واحداً. وبقاؤها لم يكن حِملاً ميتاً فحسب —
+  **كانت `.chip:has(:checked)` تُضيء كلَّ شريحةٍ في الشريط الجديد**، لأن كل
+  لوحةٍ تحمل زرَّ راديو مختاراً افتراضاً («أيّ عدد»، «كلُّ المراكز»). فبدا
+  للباحث أن ستةَ مرشِّحاتٍ نشطةٌ وهو لم يختر شيئاً. أمسكته لقطةٌ للصفحة.
+*/
 
 .sidebar__actions { display: flex; gap: 8px; padding: 0 18px; margin-bottom: 22px; }
 .sidebar__actions .btn { flex: 1; justify-content: center; }
@@ -459,24 +457,29 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   .detail__price { font-size: 21px; }
 }
 
-/* ═══ شريطُ التصفية — سطحُ التصفية الوحيد في صفحة النتائج ═══ */
+/*
+  ═══ شريطُ التصفية: صندوقٌ حرٌّ فوق، وشرائحُ تفتح لوحاتٍ تحته ═══
+
+  **ملاحظةٌ تستحقّ البقاء**: كُتب هذا القسمُ والذيلُ قبله بأسماءِ متغيّراتٍ لا
+  وجودَ لها في `:root` — `--navy` و`--gold` و`--panel` و`--line` و`--ink`.
+  و`color: var(--text)` بدا سليماً لأن اللونَ يُورَّث، فالقيمةُ الموروثة تحلّ
+  محلَّ المتغيّر الساقط. أمّا `background` فلا يُورَّث: فصارت كلُّ خلفيةٍ
+  **شفافة**، وظهر زرٌّ أبيضُ على أبيض لا تراه عين.
+  ولم يُمسك هذا بـ`tsc` ولا باختبار ولا بمراجعة — أمسكه قياسُ
+  `getComputedStyle` في المتصفّح بعد أن بدت اللقطةُ ناقصةً شيئاً.
+  فالأسماءُ الحقيقية: --brand · --accent · --surface-sunken · --border · --text.
+*/
 .filterbar {
-  background: var(--panel);
-  border: 1px solid var(--line);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
   border-radius: 14px;
   padding: 14px 16px;
   margin-bottom: 18px;
   display: grid;
   gap: 12px;
 }
-.filterbar__row { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
-.filterbar__row--fields > .field { flex: 1 1 150px; min-width: 130px; }
-.filterbar__search {
-  position: relative;
-  flex: 1 1 320px;
-  display: flex;
-  align-items: center;
-}
+.filterbar__top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.filterbar__search { position: relative; flex: 1 1 320px; display: flex; align-items: center; }
 .filterbar__icon {
   position: absolute;
   inset-inline-start: 12px;
@@ -489,24 +492,203 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   padding: 11px 38px 11px 14px;
   font: inherit;
   font-size: 14px;
-  color: var(--ink);
+  color: var(--text);
   background: var(--bg);
-  border: 1px solid var(--line);
+  border: 1px solid var(--border);
   border-radius: 10px;
 }
-.filterbar__input:focus-visible { outline: 2px solid var(--gold); outline-offset: 1px; }
+.filterbar__input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
 .filterbar__go { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; }
+.seg--inline { flex: 0 0 auto; }
+
+.filterbar__chips { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .filterbar__reset {
-  flex: 0 0 auto;
-  align-self: flex-end;
-  padding-bottom: 11px;
+  margin-inline-start: auto;
   font-size: 13px;
   color: var(--muted);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.filterbar__reset:hover { color: var(--navy); }
-.seg--inline { flex: 0 0 auto; align-self: flex-end; }
+.filterbar__reset:hover { color: var(--brand); }
+
+/* ═══ الشريحة ولوحتُها ═══ */
+.chip { position: relative; }
+.chip__face {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  font-size: 13.5px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 0 0 1px rgba(16, 28, 56, 0.04);
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  list-style: none;
+  user-select: none;
+}
+/* علامةُ `details` الافتراضية تُكسر الشكلَ، والسهمُ عندنا أيقونة. */
+.chip__face::-webkit-details-marker { display: none; }
+.chip__face::marker { content: ""; }
+.chip__face:hover { border-color: var(--brand); }
+.chip__face:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chip--on > .chip__face {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+.chip[open] > .chip__face svg { transform: rotate(180deg); }
+.chip__face svg { transition: transform 0.15s ease; flex: 0 0 auto; }
+
+.chip__panel {
+  position: absolute;
+  z-index: 30;
+  /*
+    RTL: `inline-start` هو **اليمين**، فمحاذاةُ الحافّة اليمنى للوحة بحافّة
+    شريحتها هي `inset-inline-start: 0`. وكانت معكوسةً فانفتحت اللوحةُ يساراً
+    وخرجت عن عمود المحتوى فوق القائمة الجانبية — رآها فحصٌ بالعين لا باختبار.
+  */
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  inset-block-start: calc(100% + 8px);
+  min-width: 280px;
+  padding: 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: 0 18px 40px rgba(16, 28, 56, 0.16);
+}
+
+/*
+  وبلا جافاسكربت تبقى اللوحةُ تفتح وتُغلق — `details` يفعلها بالمتصفّح. لكنّ
+  طيّها المطلقَ فوق المحتوى يحتاج موضعاً، فإن ضاقت الشاشةُ صارت في مجرى
+  الصفحة بدل أن تخرج عن حافّتها.
+*/
+@media (max-width: 640px) {
+  .chip { position: static; }
+  .chip__panel { position: static; min-width: 0; margin-top: 8px; box-shadow: none; }
+}
+
+.panelstack { display: grid; gap: 14px; min-width: 300px; }
+
+/* ═══ لوحةُ النطاق ═══ */
+.range { display: grid; gap: 12px; min-width: 320px; }
+.range__title { margin: 0; font-weight: 700; font-size: 14px; color: var(--brand); }
+.range__boxes { display: flex; align-items: flex-end; gap: 10px; }
+.range__box { flex: 1 1 0; display: grid; gap: 5px; min-width: 0; }
+.range__cap { font-size: 12px; color: var(--muted); }
+.range__dash { padding-bottom: 10px; color: var(--faint); }
+.range__input {
+  width: 100%;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.range__input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.range__lists { display: flex; gap: 10px; }
+.range__list {
+  flex: 1 1 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 168px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.range__step {
+  width: 100%;
+  padding: 8px 11px;
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.range__step:hover { background: var(--surface-sunken); }
+.range__unit { margin: 0; font-size: 12px; color: var(--faint); }
+.range__apply { justify-self: start; }
+
+/* ═══ أزرارُ العدد ═══ */
+.counts { margin: 0; padding: 0; border: 0; }
+.counts__title { padding: 0; font-weight: 700; font-size: 13.5px; color: var(--brand); }
+.counts__cap { margin: 2px 0 8px; font-size: 12px; color: var(--muted); }
+/*
+  **ستةُ أزرارٍ في صفٍّ واحد، لا التفافٌ.** كانت `flex-wrap` تُنزل السادسَ
+  وحدَه إلى سطرٍ ثانٍ ثم تدفع «أيّ عدد» خارج اللوحة فلا يراه أحد — فيبقى
+  الباحثُ حبيسَ أولِ عددٍ يختاره. والشبكةُ تقسم العرضَ بالتساوي بدل ذلك.
+*/
+.counts__row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.counts__opt--any { grid-column: 1 / -1; }
+.counts__opt {
+  padding: 8px 6px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  cursor: pointer;
+}
+.counts__opt:hover { border-color: var(--brand); }
+.counts__opt--on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+.counts__opt--any { font-size: 12.5px; }
+.counts__opt--any:not(.counts__opt--on) { color: var(--muted); }
+/*
+  **والافتراضُ ليس اختياراً، فلا يُصرخ به.** «أيّ عدد» مختارٌ ما لم يَختر
+  الباحثُ عدداً، فكان يأخذ تعبئةَ `--on` الكحلية على عرض الصفّ كلِّه — فيصير
+  أعلى ما في اللوحة صوتاً وهو **غيابُ ترشيح**، ويُقرأ «أنت اخترتَ هذا». رأيتُه
+  في اللقطة: شريطٌ كحليٌّ عريض يطغى على الستة التي جاء الباحثُ ليختار منها.
+*/
+.counts__opt--any.counts__opt--on {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--muted);
+  font-weight: 500;
+}
+.counts__opt--any.counts__opt--on:hover { border-color: var(--brand); color: var(--text); }
+.counts__opt:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ═══ قائمةُ اختيار ═══ */
+.picks { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 7px; }
+.picks--scroll {
+  display: grid;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+}
+.picks__opt {
+  display: block;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  cursor: pointer;
+}
+.picks--scroll .picks__opt { border-color: transparent; background: transparent; }
+.picks__opt:hover { border-color: var(--brand); }
+.picks__opt--on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+/*
+  **والتخصيصُ لا الترتيب.** `.picks--scroll .picks__opt` صنفان، و`.picks__opt--on`
+  صنفٌ واحد — فتغلبه ولو جاءت قبله، فيفقد المختارُ خلفيتَه ويبقى نصُّه أبيض
+  على أبيض. وهو نفسُ العطب الذي أخفى «أيّ عدد»، بسببٍ آخر.
+*/
+.picks--scroll .picks__opt--on { background: var(--brand); border-color: var(--brand); }
+.picks__opt:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* رقمُ الإعلان المعلن */
 .listing__ref, .detail__ref {
@@ -518,53 +700,62 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 .detail__ref { margin-top: 4px; font-size: 13px; }
 
 /* ═══ ذيلُ الموقع ═══ */
+/*
+  **الحاويةُ واحدةٌ مع بقية الصفحة.** كان الذيلُ على 1180 بكسل مُوسَّطاً على
+  الشاشة، وبقيةُ الصفحة على 1280 بحشوٍ 28 — فلا يقع عمودُه الأول تحت شيء،
+  ويقع شريطُه السفلي أبعدَ من أعمدته. والانضباطُ أن يتشارك الثلاثةُ نفسَ العرض
+  ونفسَ الحشو.
+*/
 .sitefoot {
   margin-top: 0;
   clear: both;
-  border-top: 1px solid var(--line);
-  background: var(--panel);
+  border-top: 1px solid var(--border);
+  background: var(--surface-sunken);
+}
+.sitefoot__inner {
+  max-width: 1280px;
+  margin-inline: auto;
+  padding-inline: 28px;
 }
 .sitefoot__cols {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  /* أربعةُ أعمدةٍ صريحة لا `auto-fit`: الأخيرُ كان يتمدّد على الشاشة العريضة
+     فتختلف مسافاتُ الأعمدة بعضِها عن بعض. */
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 26px 32px;
-  padding: 32px 28px 26px;
-  max-width: 1180px;
-  margin-inline: auto;
+  padding-block: 34px 26px;
 }
 .sitefoot__head {
   margin: 0 0 12px;
   font-family: var(--font-display);
   font-size: 14px;
   font-weight: 700;
-  color: var(--navy);
+  color: var(--brand);
 }
-.sitefoot__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.sitefoot__list a { font-size: 13px; color: var(--muted); }
-.sitefoot__list a:hover { color: var(--navy); text-decoration: underline; text-underline-offset: 3px; }
-.sitefoot__bar {
-  border-top: 1px solid var(--line);
-  padding: 16px 28px;
+.sitefoot__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
+.sitefoot__list a {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  text-decoration: none;
+}
+.sitefoot__list a:hover { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+.sitefoot__bar { border-top: 1px solid var(--border); }
+.sitefoot__barrow {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px 20px;
+  gap: 8px 24px;
+  align-items: baseline;
   justify-content: space-between;
+  padding-block: 16px;
   font-size: 12px;
   color: var(--faint);
 }
-.sitefoot__brand { font-family: var(--font-display); font-weight: 700; color: var(--navy); }
+.sitefoot__brand { font-family: var(--font-display); font-weight: 700; color: var(--brand); }
 
-/* الصندوقُ الحرُّ في شريط الواجهة — أوسعُ من حقول الاختيار بجانبه */
-.searchbar__field--text { flex: 1.7 1 240px; }
-.searchbar__text {
-  width: 100%;
-  padding: 0 4px;
-  font: inherit;
-  font-size: 14px;
-  color: var(--ink);
-  background: transparent;
-  border: 0;
+@media (max-width: 900px) {
+  .sitefoot__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-.searchbar__text::placeholder { color: var(--faint); }
-.searchbar__text:focus-visible { outline: none; }
-.searchbar__field--text:focus-within { box-shadow: inset 0 0 0 2px var(--gold); border-radius: 10px; }
+@media (max-width: 560px) {
+  .sitefoot__cols { grid-template-columns: 1fr; gap: 20px; }
+}

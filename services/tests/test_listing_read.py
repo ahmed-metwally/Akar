@@ -63,29 +63,41 @@ def seed():
             "insert into app_user (id, phone, display_name) values (%s,%s,%s),(%s,%s,%s)",
             (str(OWNER), f"+2010{SUF[:7]}", "مالك", str(DEV), f"+2011{SUF[:7]}", "مطوّر"),
         )
+        # **عُقَدٌ حقيقيةٌ من الشجرة لا نصٌّ حر** (MELK-0031): `area_id` صار
+        # إلزامياً على العقار، وقيدُه أمسك هذه البذرةَ حين كانت تزرع «الزقازيق»
+        # نصّاً. والعقدتان من مراكز الشرقية: EG1303 الزقازيق · EG1305 أبوكبير.
         rows = [
-            (P_FULL, OWNER, "الزقازيق", 160, '{"rooms":3,"bathrooms":2,"finishing":"سوبر لوكس","floor":4}', 1),
-            (P_BARE, OWNER, "الزقازيق", 120, "{}", 1),
-            (P_DEV, DEV, "الزقازيق", 140, "{}", 1),
-            (P_RENT, OWNER, "أبوكبير", 100, '{"rooms":2}', 1),
-            (P_DRAFT, OWNER, "الزقازيق", 90, "{}", 0),
+            (P_FULL, OWNER, "الزقازيق", "EG1303", 160, '{"rooms":3,"bathrooms":2,"finishing":"سوبر لوكس","floor":4}', 1),
+            (P_BARE, OWNER, "الزقازيق", "EG1303", 120, "{}", 1),
+            (P_DEV, DEV, "الزقازيق", "EG1303", 140, "{}", 1),
+            (P_RENT, OWNER, "أبوكبير", "EG1305", 100, '{"rooms":2}', 1),
+            (P_DRAFT, OWNER, "الزقازيق", "EG1303", 90, "{}", 0),
         ]
-        for pid, owner, markaz, area, attrs, count in rows:
+        AREA_OF, MARKAZ_OF, SIZE_OF = {}, {}, {}
+        for pid, owner, markaz, area_id, area, attrs, count in rows:
+            AREA_OF[pid] = area_id
+            MARKAZ_OF[pid] = markaz
+            SIZE_OF[pid] = area
             c.execute(
-                "insert into catalog.property (id, owner_id, type, markaz, area_size,"
-                " area_unit, location, approx_radius_m, attributes, public_listing_count)"
-                " values (%s,%s,'apartment',%s,%s,'sqm', st_point(%s,%s)::geography,"
+                "insert into catalog.property (id, owner_id, type, markaz, area_id,"
+                " area_size, area_unit, location, approx_radius_m, attributes,"
+                " public_listing_count)"
+                " values (%s,%s,'apartment',%s,%s,%s,'sqm', st_point(%s,%s)::geography,"
                 " 500, %s::jsonb, %s)",
-                (str(pid), str(owner), markaz, area, EXACT[0], EXACT[1], attrs, count),
+                (str(pid), str(owner), markaz, area_id, area, EXACT[0], EXACT[1],
+                 attrs, count),
             )
         # **أولاً** الإعلانُ السابق على نفس العقار: الفهرسُ الفريد يسمح بمنشورٍ
         # واحدٍ لكل (عقار · غرض)، فيُنشر ويُنهى قبل أن يُنشر الذي يخلفه. وهذا
         # تعاقبٌ حقيقي لا ترتيبُ أسطرٍ في اختبار.
         c.execute(
             "insert into listings.listing (id, property_id, owner_id, purpose, price,"
-            " status, published_at, seller_type, ownership_proven) values"
-            " (%s,%s,%s,'sale',1600000,'published', now() - interval '200 day','owner',true)",
-            (str(L_OLD), str(P_FULL), str(OWNER)),
+            " status, published_at, seller_type, ownership_proven, area_id, area_path,"
+            " markaz, property_type, area_size, area_unit)"
+            " values (%s,%s,%s,'sale',1600000,'published',"
+            " now() - interval '200 day','owner',true,%s,%s,%s,'apartment',%s,'sqm')",
+            (str(L_OLD), str(P_FULL), str(OWNER), AREA_OF[P_FULL],
+             [AREA_OF[P_FULL], "EG13"], MARKAZ_OF[P_FULL], SIZE_OF[P_FULL]),
         )
         c.execute(
             "update listings.listing set status='expired',"
@@ -104,11 +116,14 @@ def seed():
         for lid, pid, owner, purpose, price, status, days, seller in listings:
             c.execute(
                 "insert into listings.listing (id, property_id, owner_id, purpose, price,"
-                " status, published_at, seller_type, ownership_proven) values (%s,%s,%s,%s,%s,%s,"
+                " status, published_at, seller_type, ownership_proven, area_id,"
+                " area_path, markaz, property_type, area_size, area_unit)"
+                " values (%s,%s,%s,%s,%s,%s,"
                 + ("now() - make_interval(days => %s)" if days is not None else "null")
-                + ",%s, true)",
+                + ",%s, true, %s, %s, %s, 'apartment', %s, 'sqm')",
                 (str(lid), str(pid), str(owner), purpose, price, status,
-                 *( (days,) if days is not None else () ), seller),
+                 *((days,) if days is not None else ()), seller,
+                 AREA_OF[pid], [AREA_OF[pid], "EG13"], MARKAZ_OF[pid], SIZE_OF[pid]),
             )
     conn.close()
 
@@ -152,9 +167,15 @@ import inspect  # noqa: E402
 params = set(inspect.signature(read.feed).parameters)
 check("الأربعةُ مرشِّحات",
       {"purpose", "markaz", "property_type", "min_price", "max_price"} <= params)
-check("ولا مرشِّحَ صفةٍ بالانجراف",
-      not params & {"rooms", "bathrooms", "finishing", "floor", "area_size",
-                    "completeness", "boost"},
+# ثم أُضيفت `min_rooms` و`min_bathrooms` و`finishing` و`min_area`/`max_area`
+# (16 ديسمبر 2026، بطلب مالك المنتج بعد دراسة شريط البحث الحكومي) — **وأمسكها
+# الحارسُ**، وهذا عملُه. والقرارُ أن تُسمَح لأنها **الخصائصُ الأربعُ الإلزامية
+# نفسُها** (MELK-0016) والمساحة؛ وما كان الحارسُ يحرسه شيءٌ آخر: ألّا يدخل
+# الاكتمالُ أو الدفعُ ترشيحاً ولا ترتيباً (MELK-0016 §4 · MELK-0017).
+#
+# فالحراسةُ تنتقل من منع الأسماء إلى منع **ما لا يجوز أن يُرشَّح به أبداً**.
+check("ولا اكتمالَ ولا دفعَ في المرشِّحات",
+      not params & {"completeness", "boost", "is_paid", "rank", "payment_id"},
       f"params={sorted(params)}")
 
 with db_identity():
@@ -307,6 +328,44 @@ check("وترتيبٌ مجهولٌ يسقط على الأحدث نشراً ول�
 # المطابق من المخططين في كل طلب — فيسقط الترقيم. وهذا الفحصُ يمنع تسلُّلَها.
 check("والمساحةُ ليست في الترتيبات",
       not {"area", "area_size"} & set(read.ORDERINGS), f"orderings={sorted(read.ORDERINGS)}")
+
+print("\n=== 12. الترشيحُ بعقدة الشجرة، والترتيبُ بالمساحة ===")
+with db_identity():
+    rows = read.feed(page_size=50)["items"]
+check("الخلاصةُ غيرُ فارغة قبل فحص العقدة", bool(rows))
+
+with db_identity():
+    sample = read.Listing.objects.filter(status="published").first()
+    node = sample.area_id
+    parent = sample.area_path[-1] if sample.area_path else None
+    by_node = read.feed(area_id=node, page_size=50)
+    by_root = read.feed(area_id=parent, page_size=50) if parent else None
+check("الترشيحُ بالعقدة يُرجع ما عليها",
+      by_node["total"] >= 1 and all(i["listing_id"] for i in by_node["items"]),
+      f"total={by_node['total']}")
+# **والعقدةُ تُرشِّح ما تحتها**: محافظةٌ تَعرض مراكزَها وقراها، وإلا لكانت
+# صفحتُها فارغةً والسوقُ تحتها مملوءاً.
+check("والجذرُ يُرجع ما عليه وما تحته",
+      by_root is None or by_root["total"] >= by_node["total"],
+      f"root={by_root and by_root['total']} node={by_node['total']}")
+
+with db_identity():
+    missing = read.feed(area_id="EG99", page_size=50)
+check("وعقدةٌ لا إعلانَ عليها تُرجع صفراً لا كلَّ شيء",
+      missing["total"] == 0, f"total={missing['total']}")
+
+with db_identity():
+    asc = [float(i["area_size"]) for i in
+           read.feed(sort="area_asc", page_size=50)["items"] if i.get("area_size")]
+    desc = [float(i["area_size"]) for i in
+            read.feed(sort="area_desc", page_size=50)["items"] if i.get("area_size")]
+check("والترتيبُ بالمساحة تصاعدياً", asc == sorted(asc), f"asc={asc}")
+check("وتنازلياً", desc == sorted(desc, reverse=True), f"desc={desc}")
+# كان متعذّراً قبل إسقاط `0006`: فرزُ المساحة كان يستلزم قراءةَ كلِّ المطابق
+# من المخططين ثم فرزَه في الذاكرة — فيسقط الترقيم.
+check("وصارت المساحةُ في الترتيبات بعد الإسقاط",
+      {"area_asc", "area_desc"} <= set(read.ORDERINGS),
+      f"orderings={sorted(read.ORDERINGS)}")
 
 print("\n" + "=" * 48)
 print(f"نجح {ok} · فشل {fail}")

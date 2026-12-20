@@ -23,7 +23,7 @@ const FEATURED = ["الزقازيق", "أبوكبير", "بلبيس", "منيا 
 export function SiteFooter() {
   return (
     <footer className="sitefoot">
-      <div className="sitefoot__cols">
+      <div className="sitefoot__inner sitefoot__cols">
         <section className="sitefoot__col">
           <h2 className="sitefoot__head">تصفَّح بالمركز</h2>
           <ul className="sitefoot__list">
@@ -75,8 +75,10 @@ export function SiteFooter() {
       </div>
 
       <div className="sitefoot__bar">
-        <span className="sitefoot__brand">مِلْك — سوق عقارات محافظة الشرقية</span>
-        <span>التواصلُ داخل المنصة: لا يُعرض رقمُ تليفونٍ على أي صفحة.</span>
+        <div className="sitefoot__inner sitefoot__barrow">
+          <span className="sitefoot__brand">مِلْك — سوق عقارات محافظة الشرقية</span>
+          <span>التواصلُ داخل المنصة: لا يُعرض رقمُ تليفونٍ على أي صفحة.</span>
+        </div>
       </div>
     </footer>
   );

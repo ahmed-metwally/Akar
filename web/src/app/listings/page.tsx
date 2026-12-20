@@ -15,6 +15,8 @@ const ORDER_LABEL: Record<string, string> = {
   newest: "الأحدث نشراً",
   price_asc: "الأقلّ سعراً",
   price_desc: "الأعلى سعراً",
+  area_desc: "الأكبر مساحةً",
+  area_asc: "الأصغر مساحةً",
 };
 
 /** أولُ قيمةٍ فقط: `?markaz=أ&markaz=ب` لا يُوسِّع البحثَ من خلف المرشِّح. */
@@ -43,18 +45,27 @@ export default async function ListingsPage({
 }) {
   const params = await searchParams;
   const purpose = readPurpose(params.purpose);
-  const q = one(params.q);
-  const markaz = one(params.markaz);
-  const type = one(params.type);
-  const budget = one(params.budget);
-  const sort = one(params.sort);
-  const page = await searchListings({
-    q,
+  // **أسماءُ الرابط هي أسماءُ العقد هنا بقصد** (`min_price` لا `minPrice`):
+  // الرابطُ يُنسَخ ويُلصَق ويُشارَك، وتسميتان لشيءٍ واحد تجعلان قراءتَه حزراً.
+  const state = {
+    q: one(params.q),
     purpose,
-    markaz,
-    type,
-    budget,
-    sort,
+    markaz: one(params.markaz),
+    type: one(params.type),
+    minPrice: one(params.min_price),
+    maxPrice: one(params.max_price),
+    minRooms: one(params.min_rooms),
+    minBathrooms: one(params.min_bathrooms),
+    finishing: one(params.finishing),
+    minArea: one(params.min_area),
+    maxArea: one(params.max_area),
+    sort: one(params.sort),
+  };
+  const sort = state.sort;
+  const page = await searchListings({
+    ...state,
+    // `budget` نطاقٌ مُسمّى يُرسله شريطُ الواجهة وحدَه، ويغلبه الحدّان.
+    budget: one(params.budget),
     page: one(params.page),
   });
 
@@ -90,15 +101,7 @@ export default async function ListingsPage({
         الأسئلةَ نفسَها، فحُذف من هناك: سطحان على شاشةٍ واحدة لا يعرف الزائرُ
         أيَّهما يعمل.
       */}
-      <FilterBar
-        q={q}
-        purpose={purpose}
-        markaz={markaz}
-        type={type}
-        budget={budget}
-        sort={sort}
-        markazOptions={SHARQIA_MARKAZ}
-      />
+      <FilterBar state={state} markazOptions={SHARQIA_MARKAZ} />
 
       {/*
         السطرُ الثابت من MELK-0017: يُعرض مرةً على الصفحة، **لا وسماً على كل

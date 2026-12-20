@@ -132,6 +132,11 @@ EXPECTED_PATHS = {
     "/api/v1/listings",
     "/api/v1/listings/search",
     "/api/v1/listings/{listing_id}",
+    # شجرةُ مصر الإدارية (MELK-0031): عامّةٌ كخلاصة الإعلانات، لأنها ما يُبنى
+    # منه التصفُّحُ وفتاتُ الخبز — وصفحةٌ خلف تسجيلِ دخولٍ لا تُفهرَس
+    # (MELK-0029). ولا تكشف شيئاً: أسماءُ قرى مصر مرجعٌ عام.
+    "/api/v1/areas",
+    "/api/v1/areas/with-listings",
 }
 declared = set(CONTRACT["paths"])
 check("the published surface is exactly the paths this test expects",

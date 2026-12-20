@@ -58,57 +58,124 @@ describe("Sidebar", () => {
 
 describe("FilterBar", () => {
   const MARKAZ = ["الزقازيق", "أبوكبير", "منيا القمح", "ههيا"] as const;
+  const base = { purpose: "sale" } as const;
+
+  function bar(extra: Record<string, string> = {}) {
+    return render(<FilterBar state={{ ...base, ...extra }} markazOptions={MARKAZ} />);
+  }
 
   it("نموذجٌ يُرسَل إلى صفحة النتائج، فيعمل بلا جافاسكربت", () => {
-    const { container } = render(<FilterBar purpose="sale" markazOptions={MARKAZ} />);
+    const { container } = bar();
     const form = container.querySelector("form.filterbar")!;
     expect(form.getAttribute("action")).toBe("/listings");
     expect(form.getAttribute("method")).toBe("get");
-    expect(screen.getByRole("button", { name: /بحث/ })).toBeDefined();
+    expect(screen.getAllByRole("button", { name: /بحث/ }).length).toBeGreaterThan(0);
+  });
+
+  it("حقولُ اللوحات موجودةٌ في الـ DOM ولو كانت مطويّة", () => {
+    // **وهذا هو السبب في أنها `details` لا حالةُ React**: لوحةٌ تُركَّب عند
+    // الفتح تجعل حقولَها غائبةً عن النموذج حتى يُفتح — فالباحثُ بلا جافاسكربت
+    // لا يملك إلا صندوقَ النصّ.
+    const { container } = bar();
+    for (const name of ["min_price", "max_price", "min_rooms", "min_bathrooms",
+                        "min_area", "max_area", "finishing", "markaz", "type", "sort"]) {
+      expect(container.querySelector(`[name="${name}"]`)).not.toBeNull();
+    }
+    for (const chip of container.querySelectorAll("details.chip")) {
+      expect((chip as HTMLDetailsElement).open).toBe(false);
+    }
+  });
+
+  it("الشريحةُ تفتح وتُغلق", () => {
+    const { container } = bar();
+    const chip = container.querySelector<HTMLDetailsElement>('[data-chip="price"]')!;
+    const face = chip.querySelector("summary")!;
+    expect(chip.open).toBe(false);
+    fireEvent.click(face);
+    // jsdom لا يُحرّك `details` بالنقر كما يفعل المتصفّح، فالتبديلُ صريح.
+    chip.open = true;
+    expect(chip.open).toBe(true);
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(chip.open).toBe(false);
   });
 
   it("صندوقٌ حرٌّ واحد يقبل رقمَ الإعلان أو اسمَ المركز", () => {
-    render(<FilterBar purpose="sale" markazOptions={MARKAZ} q="100042" />);
+    bar({ q: "100042" });
     const box = screen.getByLabelText("ابحث برقم الإعلان أو باسم المركز") as HTMLInputElement;
     expect(box.getAttribute("name")).toBe("q");
     expect(box.value).toBe("100042");
   });
 
   it("يُعلِّم الغرضَ القائم على أنه المختار", () => {
-    render(<FilterBar purpose="rent" markazOptions={MARKAZ} />);
+    render(<FilterBar state={{ purpose: "rent" }} markazOptions={MARKAZ} />);
     expect((screen.getByRole("radio", { name: "للإيجار" }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole("radio", { name: "للبيع" }) as HTMLInputElement).checked).toBe(false);
   });
 
-  it("يعرض كلَّ المراكز في قائمةٍ واحدة، ويُبقي «كلُّ المراكز» خياراً", () => {
-    render(<FilterBar purpose="sale" markazOptions={MARKAZ} />);
-    const select = screen.getByLabelText("المركز") as HTMLSelectElement;
-    expect(select.getAttribute("name")).toBe("markaz");
-    expect(select.options).toHaveLength(MARKAZ.length + 1);
-    expect(select.options[0]!.textContent).toBe("كلُّ المراكز");
+  it("الغرفُ تُرسَل `min_rooms` لا `rooms`، لأن «‎+3‎» أقلُّ عددٍ لا عددٌ بعينه", () => {
+    const { container } = bar({ minRooms: "3" });
+    expect(container.querySelector('[name="rooms"]')).toBeNull();
+    const chosen = container.querySelector<HTMLInputElement>('[name="min_rooms"]:checked')!;
+    expect(chosen.value).toBe("3");
+    // «+3» مرتان: للغرف وللحمّامات. والصفّان متوازيان بقصد، فالتأكيدُ عليهما
+    // معاً لا على واحدٍ يُنتقى بالصدفة.
+    expect(screen.getAllByText("+3")).toHaveLength(2);
   });
 
   it("يُرجِع ما اختاره الباحثُ من قبل إلى حقوله", () => {
-    render(
-      <FilterBar
-        purpose="sale"
-        markazOptions={MARKAZ}
-        markaz="ههيا"
-        type="apartment"
-        sort="price_asc"
-      />,
-    );
-    expect((screen.getByLabelText("المركز") as HTMLSelectElement).value).toBe("ههيا");
-    expect((screen.getByLabelText("نوعُ العقار") as HTMLSelectElement).value).toBe("apartment");
-    expect((screen.getByLabelText("الترتيب") as HTMLSelectElement).value).toBe("price_asc");
+    const { container } = bar({
+      markaz: "ههيا", type: "apartment", sort: "price_asc",
+      minPrice: "500000", maxArea: "250", finishing: "finished",
+    });
+    const value = (name: string) =>
+      container.querySelector<HTMLInputElement>(`[name="${name}"]`)!.value;
+    expect(value("min_price")).toBe("500000");
+    expect(value("max_area")).toBe("250");
+    const checked = (name: string) =>
+      container.querySelector<HTMLInputElement>(`[name="${name}"]:checked`)!.value;
+    expect(checked("markaz")).toBe("ههيا");
+    expect(checked("type")).toBe("apartment");
+    expect(checked("sort")).toBe("price_asc");
+    expect(checked("finishing")).toBe("finished");
   });
 
-  it("يرتّب بالأحدث والسعر فقط — ولا ترتيبَ بالمساحة لأنها خلف الحدّ", () => {
-    render(<FilterBar purpose="sale" markazOptions={MARKAZ} />);
-    const sort = screen.getByLabelText("الترتيب") as HTMLSelectElement;
-    const values = Array.from(sort.options).map((o) => o.value);
-    expect(values).toEqual(["newest", "price_asc", "price_desc"]);
-    expect(sort.textContent).not.toContain("مساحة");
+  it("الشريحةُ تقول اختيارَها بدل اسمها، وتُعلَّم نشطة", () => {
+    const { container } = bar({ minPrice: "500000", maxPrice: "2000000" });
+    const chip = container.querySelector('[data-chip="price"]')!;
+    expect(chip.className).toContain("chip--on");
+    // بكلمتين لا بشَرطة: الشَّرطةُ بين رقمين لاتينيين في سياقٍ عربي تُعيد
+    // ترتيبَهما بالعين، فيرى الباحثُ حدَّه الأقصى في موضع الأدنى.
+    const face = chip.querySelector("summary")!.textContent ?? "";
+    expect(face).toContain("من");
+    expect(face).toContain("إلى");
+    const quiet = container.querySelector('[data-chip="area"]')!;
+    expect(quiet.className).not.toContain("chip--on");
+    expect(quiet.querySelector("summary")!.textContent).toContain("المساحة");
+  });
+
+  it("يرتّب بالأحدث والسعر والمساحة — وصارت المساحةُ ممكنةً بإسقاطها على الإعلان", () => {
+    const { container } = bar();
+    const values = Array.from(
+      container.querySelectorAll<HTMLInputElement>('[name="sort"]'),
+    ).map((i) => i.value);
+    expect(values).toEqual(["newest", "price_asc", "price_desc", "area_desc", "area_asc"]);
+  });
+
+  it("لا يَعِد بما لا بياناتِ له: لا إطلالةَ ولا دفعَ ولا وسائلَ راحة", () => {
+    const { container } = bar();
+    const text = container.textContent ?? "";
+    // صفاتُ شريحة المطوّرين، وموضعُها فهرسٌ ثانٍ (MELK-0012). وشريحةٌ تفتح
+    // على فراغٍ أسوأ من غيابها.
+    for (const absent of ["إطلالة", "الدفع", "وسائل الراحة", "كمبوند"]) {
+      expect(text).not.toContain(absent);
+    }
+  });
+
+  it("ولا رقمَ نتائجَ مخترعاً بجوار خيار", () => {
+    const { container } = bar();
+    for (const label of container.querySelectorAll(".picks__opt, .counts__opt")) {
+      expect(label.textContent).not.toMatch(/\(\s*\d+\s*\)/);
+    }
   });
 });
 
