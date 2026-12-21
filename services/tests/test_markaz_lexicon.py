@@ -9,8 +9,6 @@
 القاعدة (MELK-0011 §ت-11).
 """
 import os
-import pathlib
-import re
 import psycopg2
 
 FK_VIOLATION = "23503"
@@ -151,24 +149,19 @@ for priv in ("INSERT", "UPDATE", "DELETE"):
     )[0][0]
     check(f"ولا {priv} معلنةٌ له على المعجم", granted is False, str(granted))
 
-print("\n=== 4. ونسخةُ الواجهة تُطابق المصدر ===")
-
-# **ولمَ فحصٌ لا حذف**: النقطةُ `GET /api/v1/markaz` تذكرةُ عقدٍ أخرى، وحتى تنزل
-# تبقى القائمةُ في العميل. والفرقُ أن اختلافَها يحمرّ **في البوابة** بدل أن يظهر
-# على الشاشة فراغاً — فالنسخةُ مكشوفةٌ لا صامتة.
-ts = pathlib.Path(__file__).resolve().parents[2] / "web/src/lib/markaz.ts"
-raw = ts.read_text(encoding="utf-8")
-block = re.search(r"SHARQIA_MARKAZ\s*=\s*\[(.*?)\]\s*as const", raw, re.S)
-check("markaz.ts فيه قائمةٌ تُقرأ", block is not None)
-if block:
-    in_ts = re.findall(r'"([^"]+)"', block.group(1))
-    check("ولا اسمَ مكرَّرٌ فيها", len(in_ts) == len(set(in_ts)))
-    check(
-        "وهي نفسُ معجم القاعدة اسماً اسماً",
-        set(in_ts) == set(names),
-        f"في الملف لا القاعدة: {sorted(set(in_ts) - set(names))} · "
-        f"في القاعدة لا الملف: {sorted(set(names) - set(in_ts))}",
-    )
+# ═══════ §4 حُذف — نزلت نقطةُ العقد ═══════
+#
+# **وMELK-0030 نفسه أمر بحذفه**: «وحين تنزل [نقطةُ العقد]، يُحذف `markaz.ts`
+# ويُحذف معه فحصُ §4». وقد نزلت أوسعَ مما تَوقَّع القرار — لا `GET /api/v1/markaz`
+# بالمراكز الستةَ عشرَ، بل `GET /api/v1/areas` بشجرة مصر كلِّها من المصدر الرسمي
+# (MELK-0038 · MELK-0040). فحُذف `web/src/lib/markaz.ts`، وحُذف فحصُه هنا.
+#
+# وما كان §4 يحرسه لم يَعُد له موضع: الواجهةُ لم تعد نسخةً تُقارَن، بل تقرأ
+# الشجرةَ من العقد وترشِّح بمعرّفٍ من `pcode` لا باسمٍ يُملى — فاختلافُ الإملاء
+# الذي وُضع الفحصُ له لا يمكن أن يقع أصلاً.
+#
+# وأقسامُ 1 و2 و3 أعلاه باقيةٌ كما هي: معجمُ `catalog.markaz` وملكيتُه وقيدُه
+# وحدودُ صلاحياته — وهي حكمُ MELK-0030 لا آليةُ نسخته في العميل.
 
 print("\n" + "=" * 48)
 print(f"نجح {ok} · فشل {fail}")
