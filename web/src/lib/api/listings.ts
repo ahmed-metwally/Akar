@@ -68,8 +68,14 @@ function positive(raw?: string) {
   return Number.isFinite(value) && value > 0 ? String(value) : undefined;
 }
 
-/** الصفحةُ الأولى حين يكون الرقم غائباً أو غيرَ رقم. والعقدُ يأخذ عدداً لا نصّاً. */
-function pageNumber(raw?: string): number {
+/**
+ * الصفحةُ الأولى حين يكون الرقم غائباً أو غيرَ رقم. والعقدُ يأخذ عدداً لا نصّاً.
+ *
+ * **ومُصدَّرٌ ليُختبَر**: ترجمةُ عنوانِ صفحةٍ يكتبه إنسانٌ بيده إلى معامِلِ عقدٍ هي
+ * بالضبط ما يُدخل `page=0` أو `page=abc` إلى الطلب — فاختبارُه في
+ * `listings.test.ts`.
+ */
+export function pageNumber(raw?: string): number {
   const value = Number(raw);
   return Number.isInteger(value) && value > 0 ? value : 1;
 }
