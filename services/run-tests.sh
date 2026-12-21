@@ -8,6 +8,7 @@ set -a; . ../.env; set +a
 export PYTHONPATH="$PWD:$PWD/tests"
 python tests/test_db_identity.py
 python tests/test_document_retention.py
+python tests/test_document_gate_reviewer.py
 python tests/test_service_schemas.py
 
 # مسارُ قراءة الإعلانات: يحتاج القاعدةَ ومشروعَ الوحدة على المسار.
