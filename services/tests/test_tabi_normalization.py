@@ -125,7 +125,7 @@ check("ولا جدولَ معجمٍ للتوابع", exists is False)
 fks = q(
     """select count(*) from pg_constraint
        where conrelid = 'catalog.property'::regclass and contype = 'f'
-         and (select array_agg(attname) from pg_attribute
+         and (select array_agg(attname::text) from pg_attribute
               where attrelid = conrelid and attnum = any(conkey)) @> array['tabi']"""
 )[0][0]
 check("ولا مفتاحَ أجنبيَّ على العمود", fks == 0, str(fks))
