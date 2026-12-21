@@ -45,6 +45,9 @@ PLATFORM_SERIES=(
 # صامتة.
 POST_SERVICE_SERIES=(
   db/migrations/0007_function_privileges.sql
+  # وبعده بقصد: §3 فيه يجعل كلَّ دالّةٍ تُولد مغلقةً لـPUBLIC، ودالّةُ قراءة القيم
+  # تُنشأ بعده لترث ذلك بدل أن تُولد مفتوحة (#90).
+  db/migrations/0008_tunable_values.sql
 )
 
 # الحدود التسع (MELK-0014). وحداتُ النشر قد تكون أقل، والمخططات تسعةٌ بلا نقصان
