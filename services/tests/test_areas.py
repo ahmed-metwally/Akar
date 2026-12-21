@@ -16,6 +16,12 @@ from pathlib import Path
 
 import psycopg2
 
+# **الأعدادُ الثلاثةُ في موضعٍ واحد.** مصدرُها `catalog/0009_admin_area_cod.sql`
+# المُولَّدُ عن OCHA COD-AB (إصدار ٢٠٢٦/١٢/١٨). وتُفحَص بالضبط لا بالتقريب:
+# بذرةٌ نصفُ مُطبَّقةٍ تمرّ صامتةً لو كان الفحصُ «أكثر من صفر»، ثم تظهر صفحاتُ
+# مراكزَ ناقصة. وتغييرُ المصدر يُغيّر هذه الثلاثةَ وحدَها.
+N_GOV, N_MARKAZ, N_VILLAGE = 27, 402, 5866
+
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
@@ -50,9 +56,9 @@ print("=== 1. الشجرةُ كاملة ===")
 with conn.cursor() as c:
     c.execute("select level, count(*) from catalog.admin_area group by level order by level")
     counts = dict(c.fetchall())
-check("27 محافظة", counts.get(1) == 27, f"got={counts.get(1)}")
-check("365 مركزاً وقسماً", counts.get(2) == 365, f"got={counts.get(2)}")
-check("5716 قريةً وشياخة", counts.get(3) == 5716, f"got={counts.get(3)}")
+check(f"{N_GOV} محافظة", counts.get(1) == N_GOV, f"got={counts.get(1)}")
+check(f"{N_MARKAZ} مركزاً وقسماً", counts.get(2) == N_MARKAZ, f"got={counts.get(2)}")
+check(f"{N_VILLAGE} قريةً وشياخة", counts.get(3) == N_VILLAGE, f"got={counts.get(3)}")
 
 print("\n=== 2. كلُّ عقدةٍ تتبع أباً من مستوىً أعلى بواحد ===")
 with conn.cursor() as c:
@@ -74,7 +80,7 @@ with conn.cursor() as c:
         " where a.level = 2 and p.level = 1"
     )
     with_gov = c.fetchone()[0]
-check("365 مركزاً كلُّها لها أبٌ من المستوى 1", with_gov == 365, f"got={with_gov}")
+check(f"{N_MARKAZ} مركزاً كلُّها لها أبٌ من المستوى 1", with_gov == N_MARKAZ, f"got={with_gov}")
 
 print("\n=== 3. الـ slug فريدٌ داخل أبيه لا في الشجرة ===")
 with conn.cursor() as c:
@@ -114,7 +120,7 @@ def _connect(role):
 cat = _connect("akar_catalog")
 with cat.cursor() as c:
     c.execute("select count(*) from catalog.admin_area")
-    check("دورُ catalog يقرأ المرجع", c.fetchone()[0] == 6108)
+    check("دورُ catalog يقرأ المرجع", c.fetchone()[0] == N_GOV + N_MARKAZ + N_VILLAGE)
     try:
         c.execute("insert into catalog.admin_area (id, level, name_ar, name_en, slug)"
                   " values ('XX99', 1, 'وهم', 'Fake', 'fake')")
@@ -152,7 +158,7 @@ from catalog_listings.api import areas  # noqa: E402
 
 SUF = uuid.uuid4().hex[:8]
 ADMIN, OWNER = uuid.uuid4(), uuid.uuid4()
-MARKAZ = "EG1305"          # مركز أبوكبير
+MARKAZ = "EG007014"          # مركز أبوكبير
 with conn.cursor() as c:
     c.execute("select id from catalog.admin_area where parent_id = %s order by id limit 1",
               (MARKAZ,))
@@ -190,8 +196,8 @@ def seed(area_id, path, price):
 with db_identity(str(ADMIN), "catalog_listings"):
     base = {n["id"]: n["listing_count"] for n in areas.with_listings()}
 
-on_markaz = seed(MARKAZ, [MARKAZ, "EG13"], 1000000)
-on_village = seed(VILLAGE, [VILLAGE, MARKAZ, "EG13"], 800000)
+on_markaz = seed(MARKAZ, [MARKAZ, "EG007"], 1000000)
+on_village = seed(VILLAGE, [VILLAGE, MARKAZ, "EG007"], 800000)
 
 with db_identity(str(ADMIN), "catalog_listings"):
     after = {n["id"]: n["listing_count"] for n in areas.with_listings()}
@@ -200,19 +206,19 @@ gain = {k: after.get(k, 0) - base.get(k, 0) for k in set(base) | set(after)}
 check("المركزُ كسب اثنين: واحدٌ عليه وواحدٌ على قريته",
       gain.get(MARKAZ) == 2, f"gain={gain.get(MARKAZ)}")
 check("والمحافظةُ كسبت اثنين كذلك",
-      gain.get("EG13") == 2, f"gain={gain.get('EG13')}")
+      gain.get("EG007") == 2, f"gain={gain.get('EG007')}")
 
 # **ولا يُحسب مرتين في المستوى الواحد**: المسارُ يحمل من كل مستوىً عقدةً واحدة،
 # فصفٌّ واحدٌ لا يُضاعِف عدَّ محافظته.
 with db_identity(str(ADMIN), "catalog_listings"):
     governorates = [n for n in areas.with_listings(levels=[1])]
 check("والمحافظةُ تظهر مرةً واحدة في المستوى الأول",
-      len([g for g in governorates if g["id"] == "EG13"]) == 1,
+      len([g for g in governorates if g["id"] == "EG007"]) == 1,
       f"rows={len(governorates)}")
 
 # **والعدُّ ملّاكٌ وحدَهم، كالخلاصة** (MELK-0012): وحداتُ المطوّرين فهرسٌ ثانٍ.
 # وبغيره تقول صفحةُ المحافظة عدداً وتَعرض أقلَّ منه.
-dev = seed(MARKAZ, [MARKAZ, "EG13"], 3000000)
+dev = seed(MARKAZ, [MARKAZ, "EG007"], 3000000)
 with conn.cursor() as c:
     c.execute("update listings.listing set seller_type='developer' where id=%s", (str(dev),))
 with db_identity(str(ADMIN), "catalog_listings"):
@@ -233,16 +239,16 @@ check("والقريةُ تُرجَع حين تُطلب صراحةً", VILLAGE in
       f"got={len(asked_village)}")
 
 with db_identity(str(ADMIN), "catalog_listings"):
-    kids = areas.children("EG1305")
-    kids_all = areas.children("EG1305", levels=[3])
+    kids = areas.children("EG007014")
+    kids_all = areas.children("EG007014", levels=[3])
 check("وأبناءُ مركزٍ بالافتراض لا يحملون قرىً", kids == [], f"kids={len(kids)}")
 check("ويحملونها حين تُطلب", len(kids_all) == 28, f"kids={len(kids_all)}")
 
 print("\n=== 7. حلُّ المسار بالـ slug داخل الأب ===")
 with db_identity(str(ADMIN), "catalog_listings"):
-    node = areas.by_slug(["sharkia", "abu-kabir"])
+    node = areas.by_slug(["sharqia", "abu-kbeer"])
     missing = areas.by_slug(["sharkia", "la-wujuda-lah"])
-check("sharkia/abu-kabir يُحلّ إلى EG1305", node and node["id"] == "EG1305",
+check("sharqia/abu-kbeer يُحلّ إلى EG007014", node and node["id"] == "EG007014",
       f"node={node}")
 check("ومسارٌ لا وجودَ له يُرجع None", missing is None)
 

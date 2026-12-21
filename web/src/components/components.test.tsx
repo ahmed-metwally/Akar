@@ -64,8 +64,8 @@ describe("FilterBar", () => {
   const node = (id: string, level: number, parent: string | null, ar: string) => ({
     id, level, parent_id: parent, name_ar: ar, name_en: id, slug: id.toLowerCase(),
   });
-  const GOVS = [node("EG13", 1, null, "الشرقية"), node("EG01", 1, null, "القاهرة")];
-  const MARKAZ = [node("EG1305", 2, "EG13", "أبوكبير"), node("EG1315", 2, "EG13", "ههيا")];
+  const GOVS = [node("EG007", 1, null, "الشرقية"), node("EG001", 1, null, "القاهرة")];
+  const MARKAZ = [node("EG007014", 2, "EG007", "أبوكبير"), node("EG007011", 2, "EG007", "ههيا")];
   const base = { purpose: "sale" } as const;
 
   function bar(extra: Record<string, string> = {}) {
@@ -135,7 +135,7 @@ describe("FilterBar", () => {
 
   it("يُرجِع ما اختاره الباحثُ من قبل إلى حقوله", () => {
     const { container } = bar({
-      governorate: "EG13", areaId: "EG1315", type: "apartment", sort: "price_asc",
+      governorate: "EG007", areaId: "EG007011", type: "apartment", sort: "price_asc",
       minPrice: "500000", maxArea: "250", finishing: "finished",
     });
     const value = (name: string) =>
@@ -147,8 +147,8 @@ describe("FilterBar", () => {
     // المحافظةُ والمركزُ منسدلتان لا أزرارَ راديو: 365 مركزاً لا تُعرض أزراراً.
     const selected = (name: string) =>
       container.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!.value;
-    expect(selected("gov")).toBe("EG13");
-    expect(selected("area_id")).toBe("EG1315");
+    expect(selected("gov")).toBe("EG007");
+    expect(selected("area_id")).toBe("EG007011");
     expect(checked("type")).toBe("apartment");
     expect(checked("sort")).toBe("price_asc");
     expect(checked("finishing")).toBe("finished");
@@ -198,14 +198,14 @@ describe("SiteFooter", () => {
   // عُقَدٌ كما تصل من `‎/areas/with-listings‎`. والأعمدةُ تُبنى منها لا من قائمةٍ
   // مكتوبةٍ بيد: تلك كانت تنحاز إلى محافظةٍ بعينها وتَعِد بمخزونٍ قد لا يوجد.
   const PLACES = [
-    { id: "EG1305", name_ar: "أبوكبير" },
-    { id: "EG13", name_ar: "الشرقية" },
+    { id: "EG007014", name_ar: "أبوكبير" },
+    { id: "EG007", name_ar: "الشرقية" },
   ];
 
   it("يبني روابطَه من عُقَدٍ حقيقيةٍ تقصد صفحةَ النتائج بالمعرّف", () => {
     render(<SiteFooterView browse={PLACES} />);
     const link = screen.getAllByRole("link", { name: /عقاراتٌ للبيع في أبوكبير/ })[0]!;
-    expect(link.getAttribute("href")).toBe("/listings?purpose=sale&area_id=EG1305");
+    expect(link.getAttribute("href")).toBe("/listings?purpose=sale&area_id=EG007014");
   });
 
   it("ولا محافظةَ مكتوبةً بيدٍ في سطر العلامة", () => {
@@ -349,11 +349,11 @@ describe("ResultsToolbar", () => {
 
 describe("AreaPicker", () => {
   const GOVS = [
-    { id: "EG13", level: 1, parent_id: null, name_ar: "الشرقية", name_en: "Sharkia", slug: "sharkia" },
-    { id: "EG01", level: 1, parent_id: null, name_ar: "القاهرة", name_en: "Cairo", slug: "cairo" },
+    { id: "EG007", level: 1, parent_id: null, name_ar: "الشرقية", name_en: "Sharqia", slug: "sharqia" },
+    { id: "EG001", level: 1, parent_id: null, name_ar: "القاهرة", name_en: "Cairo", slug: "cairo" },
   ];
   const MARKAZ = [
-    { id: "EG1305", level: 2, parent_id: "EG13", name_ar: "أبوكبير", name_en: "Abu Kabir", slug: "abu-kabir" },
+    { id: "EG007014", level: 2, parent_id: "EG007", name_ar: "أبوكبير", name_en: "Abu Kbeer", slug: "abu-kbeer" },
   ];
 
   it("المركزُ مُعطَّلٌ حتى تُختار المحافظة — ولا يُخفى", () => {
@@ -367,21 +367,21 @@ describe("AreaPicker", () => {
 
   it("ويفتح بأبناء المحافظة المختارة", () => {
     render(
-      <AreaPicker idPrefix="t" governorates={GOVS} markazes={MARKAZ} governorate="EG13" />,
+      <AreaPicker idPrefix="t" governorates={GOVS} markazes={MARKAZ} governorate="EG007" />,
     );
     const markaz = screen.getByLabelText("المركز") as HTMLSelectElement;
     expect(markaz.disabled).toBe(false);
-    expect((screen.getByLabelText("المحافظة") as HTMLSelectElement).value).toBe("EG13");
+    expect((screen.getByLabelText("المحافظة") as HTMLSelectElement).value).toBe("EG007");
     expect(markaz.textContent).toContain("أبوكبير");
   });
 
   it("يُرسل معرّفاً لا اسماً، لأن أسماءَ المراكز تتكرّر بين المحافظات", () => {
     const { container } = render(
       <AreaPicker idPrefix="t" governorates={GOVS} markazes={MARKAZ}
-                  governorate="EG13" areaId="EG1305" />,
+                  governorate="EG007" areaId="EG007014" />,
     );
-    expect(container.querySelector<HTMLSelectElement>('[name="gov"]')!.value).toBe("EG13");
-    expect(container.querySelector<HTMLSelectElement>('[name="area_id"]')!.value).toBe("EG1305");
+    expect(container.querySelector<HTMLSelectElement>('[name="gov"]')!.value).toBe("EG007");
+    expect(container.querySelector<HTMLSelectElement>('[name="area_id"]')!.value).toBe("EG007014");
     // ولا حقلَ `markaz` نصّيّ: بقاؤه كان يُرسل اسماً يوافق أكثرَ من موضع.
     expect(container.querySelector('[name="markaz"]')).toBeNull();
   });

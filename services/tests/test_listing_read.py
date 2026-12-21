@@ -65,13 +65,13 @@ def seed():
         )
         # **عُقَدٌ حقيقيةٌ من الشجرة لا نصٌّ حر** (MELK-0031): `area_id` صار
         # إلزامياً على العقار، وقيدُه أمسك هذه البذرةَ حين كانت تزرع «الزقازيق»
-        # نصّاً. والعقدتان من مراكز الشرقية: EG1303 الزقازيق · EG1305 أبوكبير.
+        # نصّاً. والعقدتان من مراكز الشرقية: EG007003 الزقازيق · EG007014 أبوكبير.
         rows = [
-            (P_FULL, OWNER, "الزقازيق", "EG1303", 160, '{"rooms":3,"bathrooms":2,"finishing":"سوبر لوكس","floor":4}', 1),
-            (P_BARE, OWNER, "الزقازيق", "EG1303", 120, "{}", 1),
-            (P_DEV, DEV, "الزقازيق", "EG1303", 140, "{}", 1),
-            (P_RENT, OWNER, "أبوكبير", "EG1305", 100, '{"rooms":2}', 1),
-            (P_DRAFT, OWNER, "الزقازيق", "EG1303", 90, "{}", 0),
+            (P_FULL, OWNER, "الزقازيق", "EG007003", 160, '{"rooms":3,"bathrooms":2,"finishing":"سوبر لوكس","floor":4}', 1),
+            (P_BARE, OWNER, "الزقازيق", "EG007003", 120, "{}", 1),
+            (P_DEV, DEV, "الزقازيق", "EG007003", 140, "{}", 1),
+            (P_RENT, OWNER, "أبوكبير", "EG007014", 100, '{"rooms":2}', 1),
+            (P_DRAFT, OWNER, "الزقازيق", "EG007003", 90, "{}", 0),
         ]
         AREA_OF, MARKAZ_OF, SIZE_OF = {}, {}, {}
         for pid, owner, markaz, area_id, area, attrs, count in rows:
@@ -97,7 +97,7 @@ def seed():
             " values (%s,%s,%s,'sale',1600000,'published',"
             " now() - interval '200 day','owner',true,%s,%s,%s,'apartment',%s,'sqm')",
             (str(L_OLD), str(P_FULL), str(OWNER), AREA_OF[P_FULL],
-             [AREA_OF[P_FULL], "EG13"], MARKAZ_OF[P_FULL], SIZE_OF[P_FULL]),
+             [AREA_OF[P_FULL], "EG007"], MARKAZ_OF[P_FULL], SIZE_OF[P_FULL]),
         )
         c.execute(
             "update listings.listing set status='expired',"
@@ -123,7 +123,7 @@ def seed():
                 + ",%s, true, %s, %s, %s, 'apartment', %s, 'sqm')",
                 (str(lid), str(pid), str(owner), purpose, price, status,
                  *((days,) if days is not None else ()), seller,
-                 AREA_OF[pid], [AREA_OF[pid], "EG13"], MARKAZ_OF[pid], SIZE_OF[pid]),
+                 AREA_OF[pid], [AREA_OF[pid], "EG007"], MARKAZ_OF[pid], SIZE_OF[pid]),
             )
     conn.close()
 
@@ -350,7 +350,7 @@ check("والجذرُ يُرجع ما عليه وما تحته",
       f"root={by_root and by_root['total']} node={by_node['total']}")
 
 with db_identity():
-    missing = read.feed(area_id="EG99", page_size=50)
+    missing = read.feed(area_id="EG999", page_size=50)
 check("وعقدةٌ لا إعلانَ عليها تُرجع صفراً لا كلَّ شيء",
       missing["total"] == 0, f"total={missing['total']}")
 

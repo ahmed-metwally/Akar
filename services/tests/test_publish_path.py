@@ -57,7 +57,7 @@ def service_conn(role):
 
 SUF = uuid.uuid4().hex[:8]
 REVIEWER, LISTER, STRANGER, ADMIN = (uuid.uuid4() for _ in range(4))
-AREA = "EG1305"  # مركز أبوكبير
+AREA = "EG007014"  # مركز أبوكبير
 
 conn = owner_conn()
 conn.autocommit = True
@@ -103,7 +103,7 @@ def make_listing(prop, owner, purpose="sale", price=1000000, proven=False):
             " status, seller_type, ownership_proven, markaz, property_type, area_id,"
             " area_path, area_size, area_unit, entered_by, entered_at, created_at)"
             " values (%s,%s,%s,%s,'draft','owner',%s,'أبوكبير','apartment',%s,"
-            "   array[%s,'EG13'],120,'sqm',%s, now(), now()) returning id",
+            "   array[%s,'EG007'],120,'sqm',%s, now(), now()) returning id",
             (str(prop), str(owner), purpose, price, proven, AREA, AREA, str(ADMIN)),
         )
         return c.fetchone()[0]

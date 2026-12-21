@@ -60,7 +60,7 @@ env = {
 run = subprocess.run(
     [sys.executable, str(ROOT / "catalog_listings" / "manage.py"), "enter_listing",
      "--admin-id", str(ADMIN), "--owner-id", str(OWNER),
-     "--area-id", "EG1305", "--type", "house", "--area", "200",
+     "--area-id", "EG007014", "--type", "house", "--area", "200",
      "--purpose", "sale", "--price", "2200000", "--rooms", "4",
      "--lat", "30.728", "--lon", "31.671", "--note", "اختبار"],
     capture_output=True, text=True, env=env,
