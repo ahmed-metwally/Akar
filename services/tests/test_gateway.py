@@ -136,6 +136,7 @@ EXPECTED_PATHS = {
     # منه التصفُّحُ وفتاتُ الخبز — وصفحةٌ خلف تسجيلِ دخولٍ لا تُفهرَس
     # (MELK-0029). ولا تكشف شيئاً: أسماءُ قرى مصر مرجعٌ عام.
     "/api/v1/areas",
+    "/api/v1/areas/shapes",
     "/api/v1/areas/with-listings",
 }
 declared = set(CONTRACT["paths"])

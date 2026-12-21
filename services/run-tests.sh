@@ -21,8 +21,18 @@ PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/verification:$PWD/tests" \
   python tests/test_publish_path.py
 
+# دورةُ حياة الإعلان: الحالاتُ الثمانُ، والفترةُ السوقية سلسلةً، والنبضةُ بقفلةٍ
+# في اتجاهٍ واحد. وأثرُ الردّ على الحالة في القاعدة لا في التطبيق.
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" \
+  python tests/test_listing_lifecycle.py
+
 # شجرةُ مصر الإدارية: كاملةٌ ومُتّسقةٌ، وعدُّها مُجمَّعٌ صعوداً.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_areas.py
+
+# حدودُ مصر: الاشتقاقُ من الدبوس، وGeoJSON للخريطة. **يعمل في وضعين ويقول
+# أيَّهما**: بلا هندسةٍ يفحص البنيةَ وحدَها، فالمضلّعاتُ ليست في الهجرات
+# (٧٫٢ مليون نقطة) بل يملؤها db/reference/load_boundaries.py.
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_boundaries.py
 
 # The inter-service client needs neither a database nor a service project.
 python tests/test_service_client.py

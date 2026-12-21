@@ -50,6 +50,48 @@ paths:
         '503':
           description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
             بدلاً منها شيءٌ مصنوع.
+  /api/v1/areas/shapes:
+    get:
+      operationId: areaShapes
+      description: |-
+        حدودُ الأبناءِ للرسم على الخريطة — GeoJSON.
+
+        **شاشةُ الدخول خريطةٌ لا قائمة** (قرارُ مالك المنتج، ٢١ ديسمبر ٢٠٢٦): يذهب
+        المستخدمُ إلى محافظته ثم مركزه ثم قريته على خريطة مصر. وهذا ما يُغذّيها.
+
+        وأبناءُ عقدةٍ واحدةٍ في كلِّ نداء: محافظاتُ مصر ١٨٣ كيلوبايت، ومراكزُ
+        محافظةٍ واحدةٍ بين ٤٥ و٩٢ — ومراكزُ مصر كلُّها دفعةً واحدةً ١٫٤ ميجابايت.
+        **فالتدرُّجُ هو ما يجعلها محتمَلةً على شبكةٍ مصرية.**
+
+        وتُرجع مجموعةً فارغةً ما لم يُشغَّل `db/reference/load_boundaries.py`:
+        المضلّعاتُ ليست في الهجرات (٧٫٢ مليون نقطة)، والواجهةُ ترجع عندها إلى
+        القائمة المنسدلة.
+      summary: حدودُ الأبناء GeoJSON للخريطة
+      parameters:
+      - in: query
+        name: level
+        schema:
+          type: integer
+        description: حصرُ المُرجَع في مستوىً واحد.
+      - in: query
+        name: parent_id
+        schema:
+          type: string
+        description: أبناءُ هذه العقدة. وبلا قيمةٍ تُرجع المحافظاتِ السبعَ والعشرين.
+      tags:
+      - areas
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AreaShapes'
+          description: ''
+        '503':
+          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
+            بدلاً منها شيءٌ مصنوع.
   /api/v1/areas/with-listings:
     get:
       operationId: areasWithListings
@@ -422,6 +464,26 @@ components:
       - name_en
       - parent_id
       - slug
+    AreaShapes:
+      type: object
+      description: |-
+        مجموعةُ معالمَ GeoJSON — عقدٌ بحدودها المُبسَّطة.
+
+        **الهندسةُ تمرّ كما هي بلا وصفِ حقول.** GeoJSON معيارٌ قائمٌ بذاته
+        (RFC 7946)، ووصفُ تعشيقِ إحداثياته في OpenAPI يُنتج مخططاً لا يقرؤه أحدٌ
+        ولا يحرس شيئاً — ويُكلِّف مولِّدَ العميل نوعاً لا يُستعمَل. والعميلُ يُسلِّمها
+        إلى مكتبة الخرائط كما وصلت.
+      properties:
+        type:
+          type: string
+        features:
+          type: array
+          items:
+            type: object
+            additionalProperties: {}
+      required:
+      - features
+      - type
     AreaTree:
       type: object
       properties:

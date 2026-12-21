@@ -40,3 +40,11 @@ def areas_with_listings(**params) -> dict:
     return _client().get_json(
         "/internal/areas/with-listings" + (f"?{query}" if query else "")
     )
+
+
+def areas_shapes(**params) -> dict:
+    """حدودُ الأبناء GeoJSON — للخريطة وحدَها."""
+    query = urlencode({k: v for k, v in params.items() if v not in (None, "")})
+    return _client().get_json(
+        "/internal/areas/shapes" + (f"?{query}" if query else "")
+    )

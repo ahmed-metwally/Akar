@@ -139,3 +139,16 @@ class AreaTreeSerializer(serializers.Serializer):
 
 class AreaCountPageSerializer(serializers.Serializer):
     items = AreaCountSerializer(many=True)
+
+
+class AreaShapesSerializer(serializers.Serializer):
+    """مجموعةُ معالمَ GeoJSON — عقدٌ بحدودها المُبسَّطة.
+
+    **الهندسةُ تمرّ كما هي بلا وصفِ حقول.** GeoJSON معيارٌ قائمٌ بذاته
+    (RFC 7946)، ووصفُ تعشيقِ إحداثياته في OpenAPI يُنتج مخططاً لا يقرؤه أحدٌ
+    ولا يحرس شيئاً — ويُكلِّف مولِّدَ العميل نوعاً لا يُستعمَل. والعميلُ يُسلِّمها
+    إلى مكتبة الخرائط كما وصلت.
+    """
+
+    type = serializers.CharField()
+    features = serializers.ListField(child=serializers.DictField())

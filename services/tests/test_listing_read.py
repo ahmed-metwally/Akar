@@ -100,7 +100,11 @@ def seed():
              [AREA_OF[P_FULL], "EG007"], MARKAZ_OF[P_FULL], SIZE_OF[P_FULL]),
         )
         c.execute(
-            "update listings.listing set status='expired',"
+            # **مؤرشفٌ بسبب، لا «منتهي المدة».** `expired` لم تعد حالةً
+            # (0009): المنتهي يُخفى، والمنتهي **الذي له `ended_at`** مؤرشفٌ —
+            # والأرشفةُ لا تكون بغير سبب. و«اتسحب» لا يدّعي بيعاً لم يقع.
+            "update listings.listing set status='archived',"
+            " archive_reason='withdrawn',"
             " ended_at = now() - interval '150 day' where id=%s",
             (str(L_OLD),),
         )

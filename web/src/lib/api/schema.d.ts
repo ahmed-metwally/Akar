@@ -27,6 +27,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/areas/shapes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * حدودُ الأبناء GeoJSON للخريطة
+         * @description حدودُ الأبناءِ للرسم على الخريطة — GeoJSON.
+         *
+         *     **شاشةُ الدخول خريطةٌ لا قائمة** (قرارُ مالك المنتج، ٢١ ديسمبر ٢٠٢٦): يذهب
+         *     المستخدمُ إلى محافظته ثم مركزه ثم قريته على خريطة مصر. وهذا ما يُغذّيها.
+         *
+         *     وأبناءُ عقدةٍ واحدةٍ في كلِّ نداء: محافظاتُ مصر ١٨٣ كيلوبايت، ومراكزُ
+         *     محافظةٍ واحدةٍ بين ٤٥ و٩٢ — ومراكزُ مصر كلُّها دفعةً واحدةً ١٫٤ ميجابايت.
+         *     **فالتدرُّجُ هو ما يجعلها محتمَلةً على شبكةٍ مصرية.**
+         *
+         *     وتُرجع مجموعةً فارغةً ما لم يُشغَّل `db/reference/load_boundaries.py`:
+         *     المضلّعاتُ ليست في الهجرات (٧٫٢ مليون نقطة)، والواجهةُ ترجع عندها إلى
+         *     القائمة المنسدلة.
+         */
+        get: operations["areaShapes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/areas/with-listings": {
         parameters: {
             query?: never;
@@ -211,6 +242,20 @@ export interface components {
             /** @description للرابط. فريدٌ داخل الأب لا في الشجرة. */
             slug: string;
         };
+        /**
+         * @description مجموعةُ معالمَ GeoJSON — عقدٌ بحدودها المُبسَّطة.
+         *
+         *     **الهندسةُ تمرّ كما هي بلا وصفِ حقول.** GeoJSON معيارٌ قائمٌ بذاته
+         *     (RFC 7946)، ووصفُ تعشيقِ إحداثياته في OpenAPI يُنتج مخططاً لا يقرؤه أحدٌ
+         *     ولا يحرس شيئاً — ويُكلِّف مولِّدَ العميل نوعاً لا يُستعمَل. والعميلُ يُسلِّمها
+         *     إلى مكتبة الخرائط كما وصلت.
+         */
+        AreaShapes: {
+            type: string;
+            features: {
+                [key: string]: unknown;
+            }[];
+        };
         AreaTree: {
             node: components["schemas"]["AreaNode"] | null;
             children: components["schemas"]["AreaNode"][];
@@ -393,6 +438,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    areaShapes: {
+        parameters: {
+            query?: {
+                /** @description حصرُ المُرجَع في مستوىً واحد. */
+                level?: number;
+                /** @description أبناءُ هذه العقدة. وبلا قيمةٍ تُرجع المحافظاتِ السبعَ والعشرين. */
+                parent_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaShapes"];
+                };
             };
             /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
             503: {

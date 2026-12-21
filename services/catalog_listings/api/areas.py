@@ -11,6 +11,8 @@
 استعلاماً.
 """
 
+import json
+
 from django.db import connections
 
 PUBLISHED = "published"
@@ -187,3 +189,55 @@ def with_listings(levels=None, parent_id=None, seller_type="owner"):
         item["listing_count"] = counts.get(item["id"], 0)
         item["level_name"] = LEVEL_NAME.get(item["level"], "")
     return nodes
+
+
+def shapes(parent_id=None, level=None):
+    """حدودُ الأبناءِ للرسم على الخريطة — GeoJSON جاهزٌ بلا تحويلٍ في العميل.
+
+    **هذا ما تُبنى عليه شاشةُ الدخول**: خريطةُ مصر ← المحافظة ← المركز ←
+    القرية. ولا تُرجع إلا المُبسَّط: الحدُّ الكامل ١٧١ ميجابايت، والمُبسَّطُ
+    ٣٪ منه — ومحافظاتُ مصر السبعُ والعشرون ١٩٢ كيلوبايت مجتمعةً.
+
+    **وأبناءُ عقدةٍ واحدةٍ في كلِّ نداء**، لا الطبقةُ كلُّها: مراكزُ مصر كلُّها
+    ١٫٤ ميجابايت، ومراكزُ محافظةٍ واحدةٍ عشراتُ الكيلوبايتات. فالتدرُّجُ هو ما
+    يجعل الخريطةَ محتمَلةً على شبكةٍ مصرية.
+
+    و`geom_simple` الفارغُ يعني أن `load_boundaries.py` لم يُشغَّل بعد:
+    تُرجع الدالةُ مجموعةً فارغةً، فتُظهِر الواجهةُ القائمةَ المنسدلةَ بدل
+    الخريطة — تعطُّلٌ ظاهرٌ لا صامت.
+    """
+    where = ["geom_simple is not null", "selectable"]
+    params = []
+    if parent_id is None:
+        where.append("parent_id is null")
+    else:
+        where.append("parent_id = %s")
+        params.append(parent_id)
+    if level is not None:
+        where.append("level = %s")
+        params.append(level)
+
+    with connections["default"].cursor() as cur:
+        cur.execute(
+            # **الـ`coalesce` داخلَ الكائن لا حولَه.** التجميعُ بلا `group by`
+            # يُرجع صفّاً واحداً دائماً، وعلى صفرِ صفوفٍ يُعطي `jsonb_agg`
+            # قيمةَ `null` **داخل** الكائن — فالكائنُ نفسُه ليس فارغاً ولا
+            # يلتقطه `coalesce` خارجي، فيصل إلى العميل `features: null`
+            # فينكسر عنده لا عندنا.
+            "select jsonb_build_object("
+            "    'type', 'FeatureCollection',"
+            "    'features', coalesce(jsonb_agg("
+            "      jsonb_build_object("
+            "        'type', 'Feature',"
+            "        'id', id,"
+            "        'properties', jsonb_build_object("
+            "          'id', id, 'name_ar', name_ar, 'slug', slug, 'level', level),"
+            "        'geometry', public.st_asgeojson(geom_simple)::jsonb)"
+            "      order by name_ar), '[]'::jsonb))"
+            "  from catalog.admin_area where " + " and ".join(where),
+            params,
+        )
+        built = cur.fetchone()[0]
+    # المُشغِّلُ يُعيد `jsonb` نصّاً أحياناً وقاموساً أحياناً بحسب نسخته.
+    # والفرقُ لا يظهر إلا عند أول نداءٍ حقيقي، فيُحسَم هنا مرّةً.
+    return json.loads(built) if isinstance(built, str) else built

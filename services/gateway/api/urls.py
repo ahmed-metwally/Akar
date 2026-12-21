@@ -1,6 +1,7 @@
 from django.urls import path
 
 from api.views import (
+    AreaShapesView,
     AreasWithListingsView,
     AreaTreeView,
     ListingDetailView,
@@ -20,4 +21,5 @@ urlpatterns = [
     path("areas", AreaTreeView.as_view(), name="area-tree"),
     path("areas/with-listings", AreasWithListingsView.as_view(),
          name="areas-with-listings"),
+    path("areas/shapes", AreaShapesView.as_view(), name="area-shapes"),
 ]

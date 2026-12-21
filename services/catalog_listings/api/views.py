@@ -148,3 +148,20 @@ class AreasWithListingsView(APIView):
                              else "owner"),
             )
         })
+
+
+class AreaShapesView(APIView):
+    """حدودُ الأبناءِ للرسم — GeoJSON جاهز.
+
+    **شاشةُ الدخول خريطة**: مصرُ ← المحافظةُ ← المركزُ ← القرية. وأبناءُ عقدةٍ
+    واحدةٍ في كلِّ نداء، لا الطبقةُ كلُّها.
+    """
+
+    permission_classes = [AllowAny]
+
+    def get(self, request):
+        level = request.query_params.get("level")
+        return Response(areas.shapes(
+            parent_id=request.query_params.get("parent_id"),
+            level=int(level) if level and level.isdigit() else None,
+        ))

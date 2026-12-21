@@ -12,6 +12,7 @@ from _shared.service_client import DownstreamError, DownstreamUnavailable
 from api.authentication import SessionTokenAuthentication
 from api.serializers import (
     AreaCountPageSerializer,
+    AreaShapesSerializer,
     AreaTreeSerializer,
     AccountSerializer,
     ListingDetailSerializer,
@@ -303,5 +304,45 @@ class AreasWithListingsView(APIView):
             level=request.query_params.get("level"),
             parent_id=request.query_params.get("parent_id"),
             section=request.query_params.get("section"),
+        )
+        return failure or Response(payload)
+
+
+class AreaShapesView(APIView):
+    """حدودُ الأبناءِ للرسم على الخريطة — GeoJSON.
+
+    **شاشةُ الدخول خريطةٌ لا قائمة** (قرارُ مالك المنتج، ٢١ ديسمبر ٢٠٢٦): يذهب
+    المستخدمُ إلى محافظته ثم مركزه ثم قريته على خريطة مصر. وهذا ما يُغذّيها.
+
+    وأبناءُ عقدةٍ واحدةٍ في كلِّ نداء: محافظاتُ مصر ١٨٣ كيلوبايت، ومراكزُ
+    محافظةٍ واحدةٍ بين ٤٥ و٩٢ — ومراكزُ مصر كلُّها دفعةً واحدةً ١٫٤ ميجابايت.
+    **فالتدرُّجُ هو ما يجعلها محتمَلةً على شبكةٍ مصرية.**
+
+    وتُرجع مجموعةً فارغةً ما لم يُشغَّل `db/reference/load_boundaries.py`:
+    المضلّعاتُ ليست في الهجرات (٧٫٢ مليون نقطة)، والواجهةُ ترجع عندها إلى
+    القائمة المنسدلة.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    serializer_class = AreaShapesSerializer
+
+    @extend_schema(
+        operation_id="areaShapes",
+        summary="حدودُ الأبناء GeoJSON للخريطة",
+        parameters=[
+            OpenApiParameter("parent_id", str,
+                             description="أبناءُ هذه العقدة. وبلا قيمةٍ تُرجع "
+                                         "المحافظاتِ السبعَ والعشرين."),
+            OpenApiParameter("level", int,
+                             description="حصرُ المُرجَع في مستوىً واحد."),
+        ],
+        responses={200: AreaShapesSerializer, 503: _DOWNSTREAM},
+    )
+    def get(self, request):
+        payload, failure = _from_unit(
+            catalog_listings.areas_shapes,
+            parent_id=request.query_params.get("parent_id"),
+            level=request.query_params.get("level"),
         )
         return failure or Response(payload)
