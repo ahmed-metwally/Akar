@@ -19,6 +19,10 @@ python tests/test_tabi_normalization.py
 # مسارُ قراءة الإعلانات: يحتاج القاعدةَ ومشروعَ الوحدة على المسار.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_read.py
 
+# **ولا تصنيفَ ثقةٍ يصل الباحث** (MELK-0019): مسحٌ على جسم الاستجابة، على
+# العائلة لا على الصياغة — فالفكرةُ عادت ثلاثَ مرّاتٍ بثلاثِ صياغات.
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_no_trust_tiers.py
+
 # الإدخالُ الإداري: أثرٌ لا يُفلت، وبوّابةُ ملكيةٍ لا تُتجاوز.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry.py
 
