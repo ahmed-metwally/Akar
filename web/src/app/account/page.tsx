@@ -1,4 +1,5 @@
 import { PageShell } from "@/components/PageShell";
+import { btnClass } from "@/components/Btn";
 
 export const metadata = { title: "حسابي — مِلْك" };
 
@@ -11,7 +12,7 @@ export default function AccountPage() {
           التسجيلُ برقم موبايل ورمزٍ لمرة واحدة، ثم بوّابةُ إثبات الملكية لمن
           يريد النشر. وحتى تُفتح، التصفُّحُ لا يحتاج حساباً.
         </p>
-        <a className="btn" href="/listings">
+        <a className={btnClass()} href="/listings">
           تصفَّح الإعلانات
         </a>
       </section>

@@ -50,22 +50,41 @@ const DOORS = [
 
 export function DoorGrid() {
   return (
-    <section className="doors" aria-labelledby="doors-title">
-      <h2 className="doors__title" id="doors-title">ادخل من بابك</h2>
-      <div className="doors__grid">
+    <section className="mt-[26px] mb-2" aria-labelledby="doors-title">
+      <h2 className="mb-3.5 text-lg font-bold text-brand" id="doors-title">ادخل من بابك</h2>
+      {/* **ثلاثةُ أعمدةٍ لثلاثة أبواب.** كانت أربعةً حين كان بابُ
+          المقاولات معها، وبقيت أربعةً بعد حذفه — فظلّ عمودٌ فارغٌ
+          يُزيح الأبوابَ عن وسط الصفحة. */}
+      <div className="grid grid-cols-3 gap-3.5">
         {DOORS.map((door) => (
-          <a key={door.href} className="door" href={door.href}>
-            <span className="door__icon" aria-hidden="true">{door.icon}</span>
-            <span className="door__head">
-              <span className="door__title">{door.title}</span>
+          <a
+            key={door.href}
+            href={door.href}
+            data-door={door.href}
+            className={[
+              "grid content-start gap-2 rounded-2xl border border-hair",
+              "bg-surface-sunken px-4 py-[18px] text-ink no-underline",
+              "transition-[border-color,transform] duration-[120ms]",
+              "hover:border-brand hover:-translate-y-0.5 hover:no-underline",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+            ].join(" ")}
+          >
+            <span className="flex text-accent" aria-hidden="true">{door.icon}</span>
+            <span className="flex flex-wrap items-center gap-2">
+              <span className="text-[15px] font-bold text-brand">{door.title}</span>
               {/*
                 «قريباً» وسمٌ صادقٌ لا زينة: القسمُ مفتوحٌ للقراءة والتسجيل،
                 ولا مخزونَ فيه بعد. وإخفاءُ ذلك حتى ينقر الزائرُ أسوأ.
               */}
-              {door.ready ? null : <span className="door__soon">قريباً</span>}
+              {door.ready ? null : <span
+                  data-soon
+                  className="rounded-full bg-hair px-2 py-0.5 text-[11px] text-muted"
+                >
+                  قريباً
+                </span>}
             </span>
-            <span className="door__body">{door.body}</span>
-            <span className="door__cta">{door.cta}</span>
+            <span className="text-[13px] leading-[1.7] text-muted">{door.body}</span>
+            <span className="text-[13px] font-semibold text-accent underline underline-offset-4">{door.cta}</span>
           </a>
         ))}
       </div>

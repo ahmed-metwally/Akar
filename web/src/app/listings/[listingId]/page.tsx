@@ -12,6 +12,7 @@ import {
   readPurpose,
 } from "@/lib/display";
 import { listingTitle, typeLabel, unitLabel } from "@/lib/listing-view";
+import { btnClass } from "@/components/Btn";
 
 type Props = { params: Promise<{ listingId: string }> };
 
@@ -126,7 +127,7 @@ export default async function ListingPage({ params }: Props) {
           <p className="detail__body">
             المراسلةُ داخل المنصة، ولا يُعرض رقمُ تليفونٍ على أي صفحة.
           </p>
-          <a className="btn" href="/account">
+          <a className={btnClass()} href="/account">
             راسِل المالك
           </a>
         </section>

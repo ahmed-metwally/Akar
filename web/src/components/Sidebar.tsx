@@ -43,12 +43,25 @@ export function Sidebar({ current }: { current: string }) {
 
 
   return (
-    <aside className={railed ? "sidebar sidebar--rail" : "sidebar"}>
-      <div className="sidebar__head">
-        <p className="sidebar__brand">التنقُّل</p>
+    // **الطيُّ حالةٌ على الأب تقرؤها الأبناء** — `group-data-rail:` بدل
+    // تتابعٍ في CSS. فالشرطُ يُقرأ في موضع العنصر نفسِه لا في ورقةٍ بعيدة.
+    <aside
+      data-rail={railed || undefined}
+      style={{ ["--sidebar-w" as string]: railed ? "68px" : undefined }}
+      className={[
+        "group sticky top-(--topbar-h) self-stretch overflow-y-auto",
+        "w-(--sidebar-w) flex-[0_0_var(--sidebar-w)] max-h-[calc(100dvh-var(--topbar-h))]",
+        "border-s border-hair bg-surface pt-[18px] pb-6",
+        "[scrollbar-width:thin] transition-[width,flex-basis] duration-[240ms]",
+      ].join(" ")}
+    >
+      <div className="mb-4 flex items-center justify-between border-b border-hair px-[18px] pb-3.5 group-data-rail:justify-center group-data-rail:px-0">
+        <p className="text-[12.5px] font-bold tracking-[.03em] text-muted group-data-rail:hidden">
+          التنقُّل
+        </p>
         <button
           type="button"
-          className="sidebar__toggle"
+          className="inline-flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-[9px] border border-hair bg-surface text-muted transition-[background,color,border-color] duration-150 hover:border-accent hover:bg-chip hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={toggleRail}
           aria-expanded={!railed}
           aria-label={railed ? "توسيع القائمة الجانبية" : "طيّ القائمة الجانبية"}
@@ -58,39 +71,52 @@ export function Sidebar({ current }: { current: string }) {
         </button>
       </div>
 
-      <nav className="sidebar__group" aria-label="تنقّل الباحث">
-        <p className="sidebar__label">الباحث</p>
+      <nav className="mb-[22px] px-[18px] group-data-rail:px-2.5" aria-label="تنقّل الباحث">
+        <p className="mb-[9px] text-[10.5px] font-bold uppercase tracking-[.05em] text-faint group-data-rail:hidden">
+          الباحث
+        </p>
         {NAV.map(({ href, label, Icon, ready }) =>
           ready ? (
             <a
               key={href}
               href={href}
-              className={
-                href === current ? "sidebar__item sidebar__item--current" : "sidebar__item"
-              }
+              data-current={href === current || undefined}
+              className={[
+                "relative flex items-center gap-2.5 rounded-pill px-[11px] py-[9px] text-sm transition-[background,color] duration-150 group-data-rail:justify-center group-data-rail:px-0 group-data-rail:py-[11px]",
+                "hover:bg-chip hover:text-ink hover:no-underline",
+                href === current
+                  ? // شريطُ الصفحة الحالية على الحافة الداخلية، و`start-` تتبع الاتجاه
+                    "bg-accent-wash font-bold text-accent-dark " +
+                    "after:absolute after:-start-[11px] after:top-[7px] after:bottom-[7px] " +
+                    "after:w-[3px] after:rounded-[3px] after:bg-accent after:content-['']"
+                  : "text-ink",
+              ].join(" ")}
               aria-current={href === current ? "page" : undefined}
               title={label}
             >
               <Icon />
-              <span className="sidebar__text">{label}</span>
+              <span className="flex-1 group-data-rail:hidden">{label}</span>
             </a>
           ) : (
             <span
               key={href}
-              className="sidebar__item sidebar__item--pending"
+              data-pending
+              className={["relative flex items-center gap-2.5 rounded-pill px-[11px] py-[9px] text-sm transition-[background,color] duration-150 group-data-rail:justify-center group-data-rail:px-0 group-data-rail:py-[11px]", "cursor-default text-faint"].join(" ")}
               aria-disabled="true"
               title={`${label} — قريباً`}
             >
               <Icon />
-              <span className="sidebar__text">{label}</span>
-              <em className="sidebar__soon">قريباً</em>
+              <span className="flex-1 group-data-rail:hidden">{label}</span>
+              <em className="rounded-full border border-hair bg-surface-sunken px-[7px] py-0.5 text-[10px] font-bold not-italic tracking-[.03em] text-faint group-data-rail:hidden">
+                قريباً
+              </em>
             </span>
           ),
         )}
       </nav>
 
-      <div className="sidebar__group">
-        <p className="sidebar__note">
+      <div className="mb-[22px] px-[18px] group-data-rail:px-2.5">
+        <p className="rounded-card bg-surface-sunken p-3 text-[12px] leading-[1.7] text-muted group-data-rail:hidden">
           الاكتمالُ يُعرض ولا يُرتِّب: الخاصيةُ الغائبة تُكتب «غير متوفر»، ولا
           يتغيّر بها ترتيبُ النتائج.
         </p>

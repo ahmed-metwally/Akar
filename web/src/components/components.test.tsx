@@ -51,7 +51,7 @@ describe("Sidebar", () => {
 
   it("يعلن أن الرسائل ليست متاحةً بعد، ويُبقي حسابي طريقاً مفتوحاً", () => {
     const { container } = render(<Sidebar current="/listings" />);
-    const pending = container.querySelector(".sidebar__item--pending")!;
+    const pending = container.querySelector("[data-pending]")!;
     expect(pending.getAttribute("aria-disabled")).toBe("true");
     expect(pending.textContent).toContain("رسائلي");
     expect(screen.getByRole("link", { name: /حسابي/ }).getAttribute("href")).toBe("/account");
@@ -397,7 +397,7 @@ describe("AreaPicker", () => {
 describe("DoorGrid", () => {
   it("أربعةُ أبوابٍ بمقاصدها", () => {
     const { container } = render(<DoorGrid />);
-    const hrefs = Array.from(container.querySelectorAll("a.door")).map((a) =>
+    const hrefs = Array.from(container.querySelectorAll("a[data-door]")).map((a) =>
       a.getAttribute("href"),
     );
     expect(hrefs).toEqual(["/listings", "/owners", "/developers"]);
@@ -405,8 +405,8 @@ describe("DoorGrid", () => {
 
   it("ويُوسَم ما لم يُبنَ «قريباً» بدل أن يُكتشف بالنقر", () => {
     const { container } = render(<DoorGrid />);
-    const soon = Array.from(container.querySelectorAll("a.door"))
-      .filter((a) => a.querySelector(".door__soon"))
+    const soon = Array.from(container.querySelectorAll("a[data-door]"))
+      .filter((a) => a.querySelector("[data-soon]"))
       .map((a) => a.getAttribute("href"));
     // المطوّرون (MELK-0012) لم تُبنَ بياناتُهم بعد.
     expect(soon).toEqual(["/developers"]);

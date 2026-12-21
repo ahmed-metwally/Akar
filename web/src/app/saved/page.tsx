@@ -1,4 +1,5 @@
 import { AppShell } from "@/components/AppShell";
+import { btnClass } from "@/components/Btn";
 
 // مخرجُ حالة «لا نتائج» (MELK-0011) لا يصحّ أن يكون رابطاً مكسوراً. وحفظُ البحث
 // نفسه في تذكرة 13، فالصفحةُ تقول ما هي عليه الآن بلا ادّعاء.
@@ -15,7 +16,7 @@ export default function SavedSearchesPage() {
           حفظُ البحث والتنبيهُ عند أول إعلانٍ مطابق قيدَ الإعداد. حتى يفتح،
           تصفَّح المعروض الآن.
         </p>
-        <a className="btn" href="/listings">
+        <a className={btnClass()} href="/listings">
           تصفَّح الإعلانات
         </a>
       </section>

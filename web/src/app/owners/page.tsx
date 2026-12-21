@@ -1,4 +1,5 @@
 import { PageShell } from "@/components/PageShell";
+import { btnClass } from "@/components/Btn";
 
 export const metadata = {
   title: "مالكُ عقار",
@@ -74,7 +75,7 @@ export default function OwnersPage() {
             ابدأ بحسابك، ثم أضف عقارك وقدّم إثباته.
           </p>
         </div>
-        <a className="btn btn--lg" href="/account">ابدأ الآن</a>
+        <a className={btnClass("accent", "lg")} href="/account">ابدأ الآن</a>
       </div>
     </PageShell>
   );

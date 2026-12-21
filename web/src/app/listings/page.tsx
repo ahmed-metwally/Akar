@@ -7,6 +7,7 @@ import { searchListings } from "@/lib/api/listings";
 import { readPurpose } from "@/lib/display";
 import { toCardView } from "@/lib/listing-view";
 import { fetchAreaChildren, fetchGovernorates } from "@/lib/api/areas";
+import { btnClass } from "@/components/Btn";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -128,7 +129,7 @@ export default async function ListingsPage({
       {page && (current > 1 || page.has_next) ? (
         <nav className="pager" aria-label="صفحاتُ النتائج">
           {current > 1 ? (
-            <a className="btn btn--outline btn--sm" href={pageHref(current - 1)}>
+            <a className={btnClass("outline", "sm")} href={pageHref(current - 1)}>
               الصفحةُ السابقة
             </a>
           ) : (
@@ -136,7 +137,7 @@ export default async function ListingsPage({
           )}
           <span className="pager__at">صفحة {current}</span>
           {page.has_next ? (
-            <a className="btn btn--outline btn--sm" href={pageHref(current + 1)}>
+            <a className={btnClass("outline", "sm")} href={pageHref(current + 1)}>
               الصفحةُ التالية
             </a>
           ) : (

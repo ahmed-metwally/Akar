@@ -10,6 +10,7 @@ import { Sidebar } from "@/components/Sidebar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { TopBar } from "@/components/TopBar";
 import { readPurpose } from "@/lib/display";
+import { btnClass } from "@/components/Btn";
 
 export async function generateMetadata({
   searchParams,
@@ -67,7 +68,7 @@ export default async function HomePage({
             <section className="section">
               <div className="section__head">
                 <h2 className="section__title">أبرزُ العقارات</h2>
-                <a className="btn btn--outline btn--sm" href="/listings">
+                <a className={btnClass("outline", "sm")} href="/listings">
                   مشاهدةُ المزيد
                 </a>
               </div>

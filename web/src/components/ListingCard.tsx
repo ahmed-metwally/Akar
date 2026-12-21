@@ -31,12 +31,16 @@ export type ListingCardView = {
 
 export function ListingCard({ listing }: { listing: ListingCardView }) {
   return (
-    <article className="card listing">
-      <div className="listing__media">صورة العقار</div>
-      <span className="listing__tag">{purposeLabel(listing.purpose)}</span>
+    <article className="card relative">
+      <div className="flex aspect-16/11 items-center justify-center bg-chip text-[11.5px] text-faint">
+        صورة العقار
+      </div>
+      {/* `end-3` لا `right-3`: الشارةُ على طرف النهاية — يسارٌ في
+          العربية، يمينٌ لو قُلبت الواجهةُ يوماً. */}
+      <span className="absolute end-3 top-3 rounded-full bg-brand px-3.5 py-1 text-[11.5px] font-bold text-white">{purposeLabel(listing.purpose)}</span>
 
-      <div className="listing__body">
-        <a className="listing__title" href={`/listings/${listing.id}`}>
+      <div className="px-4 pt-4 pb-[18px]">
+        <a className="mb-3 block text-base font-bold text-brand hover:text-accent-dark hover:no-underline" href={`/listings/${listing.id}`}>
           {listing.title}
         </a>
 
@@ -44,27 +48,29 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
           رقمُ الإعلان: ستُّ خاناتٍ تُقال في التليفون ويُبحث بها. والمعرّفُ
           الطويل في الرابط لا يُملى ولا يُحفظ.
         */}
-        <p className="listing__ref">رقم الإعلان {listing.reference}</p>
+        <p className="m-0 text-xs text-faint">رقم الإعلان {listing.reference}</p>
 
-        <div className="listing__meta">
-          <span className="listing__metaitem">
+        <div className="flex flex-wrap items-center gap-3.5 border-b border-hair pb-3">
+          <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted [&>svg]:shrink-0 [&>svg]:text-faint">
             <PinIcon size={15} />
             {listing.markaz}
           </span>
-          <span className="listing__metaitem">
+          <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted [&>svg]:shrink-0 [&>svg]:text-faint">
             <BedIcon />
             {attributeOrMissing(listing.rooms)} غرف
           </span>
-          <span className="listing__metaitem">
+          <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted [&>svg]:shrink-0 [&>svg]:text-faint">
             <AreaIcon />
             {listing.areaSize === null ? attributeOrMissing(null) : formatArea(listing.areaSize)}{" "}
             {listing.areaUnit}
           </span>
         </div>
 
-        <p className="listing__price">
+        <p className="mt-3 text-[21px] font-bold text-accent-dark">
           {formatPrice(listing.price)}{" "}
-          <span>{listing.purpose === "rent" ? "جنيه / شهر" : "جنيه"}</span>
+          <span className="text-[13px] font-medium">
+            {listing.purpose === "rent" ? "جنيه / شهر" : "جنيه"}
+          </span>
         </p>
       </div>
     </article>

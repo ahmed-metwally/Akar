@@ -1,4 +1,5 @@
 import { ListingCard, type ListingCardView } from "./ListingCard";
+import { btnClass } from "./Btn";
 
 /**
  * حالةُ «لا نتائج» تقود إلى حفظ بحثٍ لا إلى طريقٍ مسدود (MELK-0011).
@@ -17,9 +18,9 @@ export function ListingGrid({
 }) {
   if (unavailable) {
     return (
-      <section className="empty">
-        <h2 className="empty__title">تعذّر عرضُ الإعلانات الآن</h2>
-        <p className="empty__body">
+      <section className="rounded-card border border-dashed border-hair-strong bg-surface-sunken px-8 py-[52px] text-center">
+        <h2 className="mb-2.5 text-xl text-brand">تعذّر عرضُ الإعلانات الآن</h2>
+        <p className="mx-auto mb-[22px] max-w-[54ch] text-[14.5px] text-muted">
           الخللُ عندنا لا في بحثك، ولا نعرض لك نتائجَ قديمة بدلاً منها. أعِد
           المحاولة بعد قليل.
         </p>
@@ -29,12 +30,12 @@ export function ListingGrid({
 
   if (listings.length === 0) {
     return (
-      <section className="empty">
-        <h2 className="empty__title">لا إعلانات معروضة بعد</h2>
-        <p className="empty__body">
+      <section className="rounded-card border border-dashed border-hair-strong bg-surface-sunken px-8 py-[52px] text-center">
+        <h2 className="mb-2.5 text-xl text-brand">لا إعلانات معروضة بعد</h2>
+        <p className="mx-auto mb-[22px] max-w-[54ch] text-[14.5px] text-muted">
           احفظ بحثك، ونُنبّهك عند أول إعلانٍ مطابق — فلا تحتاج أن تعود تتفقّد.
         </p>
-        <a className="btn" href="/saved">
+        <a className={btnClass()} href="/saved">
           احفظ هذا البحث
         </a>
       </section>
@@ -42,7 +43,7 @@ export function ListingGrid({
   }
 
   return (
-    <div className="grid grid--listings">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(268px,1fr))] gap-5">
       {listings.map((listing) => (
         <ListingCard key={listing.id} listing={listing} />
       ))}

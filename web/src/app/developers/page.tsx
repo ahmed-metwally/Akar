@@ -1,4 +1,5 @@
 import { PageShell } from "@/components/PageShell";
+import { btnClass } from "@/components/Btn";
 
 export const metadata = {
   title: "مطوّرٌ عقاري",
@@ -54,7 +55,7 @@ export default function DevelopersPage() {
             اترك بيانات شركتك، ونتواصل معك حين يُفتح القسم.
           </p>
         </div>
-        <a className="btn btn--lg" href="/contact?topic=developer">سجّل اهتمامك</a>
+        <a className={btnClass("accent", "lg")} href="/contact?topic=developer">سجّل اهتمامك</a>
       </div>
     </PageShell>
   );
