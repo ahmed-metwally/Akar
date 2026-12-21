@@ -122,6 +122,10 @@ exists = q("select to_regclass('catalog.tabi') is not null")[0][0]
 check("ولا جدولَ معجمٍ للتوابع", exists is False)
 
 # ولا مفتاحَ أجنبيَّ عليه — فالقيدُ وعدٌ بمجموعةٍ مغلقةٍ لا نملكها.
+#
+# و`attname::text` لازمٌ لا تجميل: `attname` نوعُه `name`، و`array_agg` عليه
+# يُعطي `name[]`، ولا عاملَ `name[] @> text[]` في PostgreSQL — فالاستعلامُ كان
+# يرفع `UndefinedFunction` قبل أن يصل إلى أيِّ تأكيد.
 fks = q(
     """select count(*) from pg_constraint
        where conrelid = 'catalog.property'::regclass and contype = 'f'
