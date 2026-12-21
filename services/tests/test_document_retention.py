@@ -41,15 +41,19 @@ app = conn(os.environ["APP_DB_USER"], os.environ["APP_DB_PASSWORD"])
 
 U_OWNER = str(uuid.uuid4())
 U_OTHER = str(uuid.uuid4())
-U_ADMIN = str(uuid.uuid4())
+U_REVIEWER = str(uuid.uuid4())
 V_ID    = str(uuid.uuid4())
 SUF     = uuid.uuid4().hex[:8]
 
 # ── تهيئة بدور المالك: RLS يمنع الدور التطبيقي من إنشاء غير صفه ──
 with owner.cursor() as c:
     c.execute("""insert into app_user (id, phone, display_name, is_admin) values
-        (%s, %s, 'مالك', false), (%s, %s, 'آخر', false), (%s, %s, 'إدارة', true)""",
-        (U_OWNER, f"+2010{SUF}1", U_OTHER, f"+2010{SUF}2", U_ADMIN, f"+2010{SUF}3"))
+        (%s, %s, 'مالك', false), (%s, %s, 'آخر', false), (%s, %s, 'مراجِع', false)""",
+        (U_OWNER, f"+2010{SUF}1", U_OTHER, f"+2010{SUF}2", U_REVIEWER, f"+2010{SUF}3"))
+    # **المراجِعُ لا الإدارة** منذ 0009: بوّابةُ المستند تسأل `app_is_reviewer()`.
+    # والفهرسُ الجزئيُّ يسمح بواحدٍ في القاعدة كلِّها، فيُنزَع الوسمُ عمّن يحمله.
+    c.execute("update app_user set is_reviewer = false where is_reviewer")
+    c.execute("update app_user set is_reviewer = true where id = %s", (U_REVIEWER,))
     c.execute("""insert into verification (id, user_id, level, document_hash)
                  values (%s, %s, 'utility_bill', %s)""",
               (V_ID, U_OWNER, f"h-{SUF}"))
@@ -159,19 +163,19 @@ check("حساب آخر لا يُصدر إذناً على مستند غيره",
       raises(lambda: cur.execute("select authorize_document_read(%s)", (DOC,)), "لا صلاحية"))
 app.rollback()
 
-cur = as_user(U_ADMIN)
+cur = as_user(U_REVIEWER)
 cur.execute("select authorize_document_read(%s)", (DOC,))
 GA = cur.fetchone()[0]
 app.commit()
-cur = as_user(U_ADMIN)
+cur = as_user(U_REVIEWER)
 cur.execute("select id from read_verification_document(%s,%s)", (DOC, GA))
-check("الإدارة تقرأ المستند", cur.fetchone() is not None)
+check("المراجِعُ يقرأ المستند", cur.fetchone() is not None)
 app.commit()
 with owner.cursor() as c:
-    c.execute("""select payload->>'as_admin' from event
+    c.execute("""select payload->>'as_reviewer' from event
                  where type='document.read_authorized' and actor_id = %s
-                 order by occurred_at desc limit 1""", (U_ADMIN,))
-    check("الحدث يميّز قراءة الإدارة", c.fetchone()[0] == "true")
+                 order by occurred_at desc limit 1""", (U_REVIEWER,))
+    check("الحدث يميّز قراءة المراجِع", c.fetchone()[0] == "true")
 
 print("\n— السحب —")
 

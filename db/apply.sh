@@ -39,6 +39,8 @@ PLATFORM_SERIES=(
   # `verification` تقوم على `app_is_reviewer()`، فلا بدّ أن توجد قبل جداولها.
   # والترتيبُ هو هذه المصفوفات لا أسماءُ الملفات.
   db/migrations/0008_named_reviewer.sql
+  # وبعده: بوّابةُ المستند تستدعي `app_is_reviewer()` فلا بدّ أن توجد (#162).
+  db/migrations/0009_document_gate_reviewer.sql
 )
 
 # وما يجري **بعد** سلاسل الخدمات: هجرةٌ عابرةٌ تمسّ أدوارها، وهي تُنشأ في سلاسلها.
