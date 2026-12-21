@@ -88,16 +88,16 @@ end $$;
 -- لا مفتوحة، فكاتبُ الهجرة يرى النقص في أول نداء بدل أن يراه مراجِعٌ بعد سنة.
 alter default privileges revoke execute on functions from public;
 
--- ═════════════ 4. دوالُّ الحدّ: لدور `public` وحده اليوم ═════════════
--- مسارُ المستندات كلُّه في `public` ما دامت جداولُه فيه، فدورُه `akar_app`. وحين
--- تنقلها تذكرةُ ترحيل `verification` إلى مخططها، ينتقل المنحُ إلى `akar_verification`
--- في سلسلتها — والفاحصُ يُحمِّر إن بقي هنا، لأن الدالةَ تصير خارج مخطط `akar_app`.
-grant execute on function active_consent_id(uuid, consent_kind)         to akar_app;
-grant execute on function current_retention_policy()                    to akar_app;
-grant execute on function store_verification_document(uuid, document_kind, text, text, bytea, text, integer) to akar_app;
-grant execute on function authorize_document_read(uuid)                 to akar_app;
-grant execute on function read_verification_document(uuid, uuid)        to akar_app;
-grant execute on function withdraw_consent(uuid, text)                  to akar_app;
+-- ═════════════ 4. دوالُّ الحدّ: انتقل منحُها إلى سلسلة مخططها ═════════════
+-- كان المنحُ هنا، لـ`akar_app`، ما دامت الدوالُّ في `public`. ونقلتها تذكرةُ 04
+-- إلى مخطط `verification`، فانتقل المنحُ معها إلى
+-- `db/verification/migrations/0002_verification_tables.sql` كما كان هذا الموضعُ
+-- يقول صراحةً.
+--
+-- **ولمَ لا يبقى هنا سطرٌ واحد**: `0007` يُطبَّق **بعد** سلاسل الخدمات، فالاسمُ
+-- غيرُ المؤهَّل لم يعد يُحَلّ — سقط التطبيقُ هنا بـ«function active_consent_id
+-- does not exist» عند أول تشغيلٍ بعد النقل. والتأهيلُ كان يُصلح العطب ويُبقي
+-- المنحَ بعيداً عن مخططه، وهو ما يرصده الفاحصُ خللاً.
 
 -- والفاحصُ نفسه: يُنادى في الاختبارات بدور التطبيق، ولا يُترك لـ PUBLIC — خريطةُ
 -- مواضع الضعف ليست مما يُقرأ بأي دورٍ في العنقود.

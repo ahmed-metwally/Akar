@@ -38,6 +38,11 @@ def conn(user, password):
 owner = conn("postgres", os.environ.get("POSTGRES_PASSWORD", ""))
 owner.autocommit = True
 app = conn(os.environ["APP_DB_USER"], os.environ["APP_DB_PASSWORD"])
+# ودورُ الخدمة: بعد تذكرة 04 صار مسارُ المستندات في مخطط `verification`، ومنحُ
+# النداء لدوره هو — و`0006` الفرع (س) لا يُعفي الموروثَ هنا بقصد: «نقلُ دالةٍ إلى
+# مخططها نقلٌ للحدّ نفسه». فما كان يُنادى بدور التطبيق يُنادى به، وبقي دورُ
+# التطبيق مفحوصاً أدناه على أنه لا يملك منفذاً — صار لا يملك النداءَ كذلك.
+svc = conn("akar_verification", os.environ["SERVICE_DB_PASSWORD"])
 
 U_OWNER = str(uuid.uuid4())
 U_OTHER = str(uuid.uuid4())
@@ -47,23 +52,30 @@ SUF     = uuid.uuid4().hex[:8]
 
 # ── تهيئة بدور المالك: RLS يمنع الدور التطبيقي من إنشاء غير صفه ──
 with owner.cursor() as c:
-    c.execute("""insert into app_user (id, phone, display_name, is_admin) values
+    c.execute("""insert into identity.app_user (id, phone, display_name, is_admin) values
         (%s, %s, 'مالك', false), (%s, %s, 'آخر', false), (%s, %s, 'إدارة', true)""",
         (U_OWNER, f"+2010{SUF}1", U_OTHER, f"+2010{SUF}2", U_ADMIN, f"+2010{SUF}3"))
-    c.execute("""insert into verification (id, user_id, level, document_hash)
+    c.execute("""insert into verification.verification (id, user_id, level, document_hash)
                  values (%s, %s, 'utility_bill', %s)""",
               (V_ID, U_OWNER, f"h-{SUF}"))
-    c.execute("insert into retention_policy (version, policy_hash) values (%s, %s)",
+    c.execute("insert into verification.retention_policy (version, policy_hash) values (%s, %s)",
               (f"v1-{SUF}", f"hash-v1-{SUF}"))
 
 def as_user(uid):
     """معاملة جديدة بهوية مضبوطة، كما تفعل الطبقة الوسيطة."""
+    cur = svc.cursor()
+    cur.execute("select set_config('app.user_id', %s, true)", (uid,))
+    return cur
+
+
+def as_app(uid):
+    """ومعاملةٌ بدور التطبيق، لفحص أنه لا يملك منفذاً مباشراً."""
     cur = app.cursor()
     cur.execute("select set_config('app.user_id', %s, true)", (uid,))
     return cur
 
 def store(cur, kind="national_id_front"):
-    cur.execute("""select store_verification_document(%s, %s, %s, %s, %s, %s, %s)""",
+    cur.execute("""select verification.store_verification_document(%s, %s, %s, %s, %s, %s, %s)""",
                 (V_ID, kind, f"minio/{uuid.uuid4()}", f"ch-{uuid.uuid4().hex[:10]}",
                  psycopg2.Binary(b"wrapped"), "kms/key-1", 1024))
     return cur.fetchone()[0]
@@ -73,100 +85,100 @@ print("\n— الموافقة —")
 cur = as_user(U_OWNER)
 check("الرفع بلا موافقة يُرفض بصوت",
       raises(lambda: store(cur), "موافقة سارية"))
-app.rollback()
+svc.rollback()
 
 # موافقة على v1، ثم تُنسخ السياسة بـ v2 — الموافقة القديمة لا تكفي
 with owner.cursor() as c:
-    c.execute("insert into consent (user_id, kind, policy_version) values (%s,'document_retention',%s)",
+    c.execute("insert into verification.consent (user_id, kind, policy_version) values (%s,'document_retention',%s)",
               (U_OWNER, f"v1-{SUF}"))
-    c.execute("update retention_policy set superseded_at = now() where version = %s", (f"v1-{SUF}",))
-    c.execute("insert into retention_policy (version, policy_hash) values (%s,%s)",
+    c.execute("update verification.retention_policy set superseded_at = now() where version = %s", (f"v1-{SUF}",))
+    c.execute("insert into verification.retention_policy (version, policy_hash) values (%s,%s)",
               (f"v2-{SUF}", f"hash-v2-{SUF}"))
 
 cur = as_user(U_OWNER)
 check("موافقة على نسخة سابقة لا تسمح بالرفع تحت النسخة السارية",
       raises(lambda: store(cur), "موافقة سارية"))
-app.rollback()
+svc.rollback()
 
 with owner.cursor() as c:
-    c.execute("insert into consent (user_id, kind, policy_version) values (%s,'document_retention',%s) returning id",
+    c.execute("insert into verification.consent (user_id, kind, policy_version) values (%s,'document_retention',%s) returning id",
               (U_OWNER, f"v2-{SUF}"))
     CONSENT_V2 = c.fetchone()[0]
 
 cur = as_user(U_OWNER)
 DOC = store(cur)
-app.commit()
+svc.commit()
 check("الرفع ينجح بموافقة على النسخة السارية", DOC is not None)
 
 with owner.cursor() as c:
-    c.execute("select consent_id from verification_document where id = %s", (DOC,))
+    c.execute("select consent_id from verification.verification_document where id = %s", (DOC,))
     check("المستند يحمل الموافقة التي جُمع تحتها", c.fetchone()[0] == CONSENT_V2)
 
 print("\n— أثر القراءة —")
 
 cur = as_user(U_OWNER)
 check("القراءة بإذن غير موجود تُرفض",
-      raises(lambda: cur.execute("select * from read_verification_document(%s,%s)",
+      raises(lambda: cur.execute("select * from verification.read_verification_document(%s,%s)",
                                  (DOC, str(uuid.uuid4())))))
-app.rollback()
+svc.rollback()
 
 # الإذن والقراءة في نفس المعاملة: يجب أن يُرفض، وإلا رجع الأثر مع rollback
 cur = as_user(U_OWNER)
-cur.execute("select authorize_document_read(%s)", (DOC,))
+cur.execute("select verification.authorize_document_read(%s)", (DOC,))
 g_same = cur.fetchone()[0]
 check("إذن أُنشئ في نفس المعاملة لا يُستخدم",
-      raises(lambda: cur.execute("select * from read_verification_document(%s,%s)", (DOC, g_same)),
+      raises(lambda: cur.execute("select * from verification.read_verification_document(%s,%s)", (DOC, g_same)),
              "هذه المعاملة"))
-app.rollback()
+svc.rollback()
 
 # المسار الصحيح: إذن يُودَع، ثم قراءة في معاملة تالية
 cur = as_user(U_OWNER)
-cur.execute("select authorize_document_read(%s)", (DOC,))
+cur.execute("select verification.authorize_document_read(%s)", (DOC,))
 GRANT = cur.fetchone()[0]
-app.commit()
+svc.commit()
 
 with owner.cursor() as c:
     c.execute("select count(*) from event where type='document.read_authorized' and payload->>'document_id' = %s", (DOC,))
     check("حدث الإذن مُودَع قبل أي تسليم", c.fetchone()[0] == 1)
 
 cur = as_user(U_OWNER)
-cur.execute("select storage_path, wrapped_key from read_verification_document(%s,%s)", (DOC, GRANT))
+cur.execute("select storage_path, wrapped_key from verification.read_verification_document(%s,%s)", (DOC, GRANT))
 row = cur.fetchone()
 check("القراءة بإذن مُودَع تُسلِّم المسار والمفتاح", row is not None and row[0].startswith("minio/"))
-app.rollback()   # ← rollback بعد القراءة
+svc.rollback()   # ← rollback بعد القراءة
 
 with owner.cursor() as c:
     c.execute("select count(*) from event where type='document.read_authorized' and payload->>'document_id' = %s", (DOC,))
     check("الأثر باقٍ بعد rollback معاملة القراءة", c.fetchone()[0] == 1)
 
 cur = as_user(U_OWNER)
-cur.execute("select authorize_document_read(%s)", (DOC,))
+cur.execute("select verification.authorize_document_read(%s)", (DOC,))
 G2 = cur.fetchone()[0]
-app.commit()
+svc.commit()
 cur = as_user(U_OWNER)
-cur.execute("select id from read_verification_document(%s,%s)", (DOC, G2))
+cur.execute("select id from verification.read_verification_document(%s,%s)", (DOC, G2))
 cur.fetchone()
-app.commit()
+svc.commit()
 cur = as_user(U_OWNER)
 check("الإذن لا يُستخدم مرتين",
-      raises(lambda: cur.execute("select * from read_verification_document(%s,%s)", (DOC, G2)), "استُهلك"))
-app.rollback()
+      raises(lambda: cur.execute("select * from verification.read_verification_document(%s,%s)", (DOC, G2)), "استُهلك"))
+svc.rollback()
 
 print("\n— الصلاحية —")
 
 cur = as_user(U_OTHER)
 check("حساب آخر لا يُصدر إذناً على مستند غيره",
-      raises(lambda: cur.execute("select authorize_document_read(%s)", (DOC,)), "لا صلاحية"))
-app.rollback()
+      raises(lambda: cur.execute("select verification.authorize_document_read(%s)", (DOC,)), "لا صلاحية"))
+svc.rollback()
 
 cur = as_user(U_ADMIN)
-cur.execute("select authorize_document_read(%s)", (DOC,))
+cur.execute("select verification.authorize_document_read(%s)", (DOC,))
 GA = cur.fetchone()[0]
-app.commit()
+svc.commit()
 cur = as_user(U_ADMIN)
-cur.execute("select id from read_verification_document(%s,%s)", (DOC, GA))
+cur.execute("select id from verification.read_verification_document(%s,%s)", (DOC, GA))
 check("الإدارة تقرأ المستند", cur.fetchone() is not None)
-app.commit()
+svc.commit()
 with owner.cursor() as c:
     c.execute("""select payload->>'as_admin' from event
                  where type='document.read_authorized' and actor_id = %s
@@ -176,48 +188,66 @@ with owner.cursor() as c:
 print("\n— السحب —")
 
 cur = as_user(U_OWNER)
-cur.execute("select withdraw_consent(%s, 'اختبار')", (CONSENT_V2,))
+cur.execute("select verification.withdraw_consent(%s, 'اختبار')", (CONSENT_V2,))
 cur.fetchone()
-app.commit()
+svc.commit()
 
 cur = as_user(U_OWNER)
 check("بعد السحب لا رفع جديد",
       raises(lambda: store(cur, "ownership_proof"), "موافقة سارية"))
-app.rollback()
+svc.rollback()
 
 with owner.cursor() as c:
-    c.execute("select count(*) from verification_document where id = %s", (DOC,))
+    c.execute("select count(*) from verification.verification_document where id = %s", (DOC,))
     check("السحب لا يحذف مستنداً قائماً (ADR-0007)", c.fetchone()[0] == 1)
-    c.execute("select count(*) from consent where id = %s", (CONSENT_V2,))
+    c.execute("select count(*) from verification.consent where id = %s", (CONSENT_V2,))
     check("السحب لا يحذف الموافقة الأصلية", c.fetchone()[0] == 1)
 
 cur = as_user(U_OWNER)
-cur.execute("select authorize_document_read(%s)", (DOC,))
+cur.execute("select verification.authorize_document_read(%s)", (DOC,))
 G3 = cur.fetchone()[0]
-app.commit()
+svc.commit()
 cur = as_user(U_OWNER)
-cur.execute("select id from read_verification_document(%s,%s)", (DOC, G3))
+cur.execute("select id from verification.read_verification_document(%s,%s)", (DOC, G3))
 check("المستند القائم يبقى مقروءاً بأثره بعد السحب", cur.fetchone() is not None)
-app.commit()
+svc.commit()
 
 print("\n— إنفاذ الحدّ —")
 
-cur = as_user(U_OWNER)
+cur = as_app(U_OWNER)
 check("لا قراءة مباشرة لدور التطبيق على verification_document",
-      raises(lambda: cur.execute("select * from verification_document limit 1"), sqlstate=DENIED))
+      raises(lambda: cur.execute("select * from verification.verification_document limit 1"), sqlstate=DENIED))
 app.rollback()
 
-cur = as_user(U_OWNER)
+cur = as_app(U_OWNER)
 check("لا حذف على verification_document",
-      raises(lambda: cur.execute("delete from verification_document where id = %s", (DOC,)), sqlstate=DENIED))
+      raises(lambda: cur.execute("delete from verification.verification_document where id = %s", (DOC,)), sqlstate=DENIED))
 app.rollback()
 
-cur = as_user(U_OWNER)
+cur = as_app(U_OWNER)
 check("لا قراءة مباشرة على document_read_grant",
-      raises(lambda: cur.execute("select * from document_read_grant limit 1"), sqlstate=DENIED))
+      raises(lambda: cur.execute("select * from verification.document_read_grant limit 1"), sqlstate=DENIED))
 app.rollback()
 
-cur = as_user(U_OWNER)
+# **وصار لا يملك النداءَ كذلك.** قبل تذكرة 04 كان مسارُ المستندات مغلقاً على
+# الجداول مفتوحاً على الدوالّ لدور التطبيق. وبعد النقل صار الحدُّ لدور
+# `verification` وحده — و`0006` الفرع (س) يرصد عودةَ المنح: «نقلُ دالةٍ إلى
+# مخططها نقلٌ للحدّ نفسه».
+cur = as_app(U_OWNER)
+check("ولا نداءَ لدور التطبيق على authorize_document_read",
+      raises(lambda: cur.execute("select verification.authorize_document_read(%s)", (DOC,)),
+             sqlstate=DENIED))
+app.rollback()
+
+cur = as_app(U_OWNER)
+check("ولا على store_verification_document",
+      raises(lambda: cur.execute(
+          "select verification.store_verification_document(%s,%s,%s,%s,%s,%s,%s)",
+          (V_ID, "national_id_front", "minio/x", "ch-x",
+           psycopg2.Binary(b"w"), "kms/key-1", 1)), sqlstate=DENIED))
+app.rollback()
+
+cur = as_app(U_OWNER)
 cur.execute("select problem from rls_enforcement_problems()")
 problems = [r[0] for r in cur.fetchall()]
 check("الحدّ نافذ: صفر خلل", len(problems) == 0, problems)

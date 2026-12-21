@@ -14,7 +14,7 @@ begin;
 -- الأسعار ومدةَ العرض كأنه إعلانُ مالك، فيُفسد القياسَ الذي بُني عليه تاريخُ
 -- السعر (MELK-0007 · MELK-0013). فالعمودُ شرطُ أن يكون الاستبعادُ ممكناً أصلاً.
 alter table listings.listing
-  add column if not exists entered_by uuid references public.app_user(id),
+  add column if not exists entered_by uuid references identity.app_user(id),
   add column if not exists entered_at timestamptz;
 
 comment on column listings.listing.entered_by is
@@ -101,7 +101,7 @@ create table if not exists listings.listing_event (
   id          bigserial     primary key,
   listing_id  uuid          not null references listings.listing(id),
   type        text          not null check (type <> ''),
-  actor_id    uuid          references public.app_user(id),
+  actor_id    uuid          references identity.app_user(id),
   payload     jsonb         not null default '{}',
   occurred_at timestamptz   not null default now()
 );

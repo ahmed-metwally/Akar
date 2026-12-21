@@ -34,8 +34,20 @@ fi
 #
 # والمستثنى من حدّ العميل هو **الملفُّ المولَّد وحده** لا المجلد: `client.ts` مكتوبٌ
 # بيد وفيه يُضبَط `baseUrl`، فاستثناؤه يفتح الباب الذي وُضع هذا الفحص ليغلقه.
-hardcoded="$(grep -rnE 'https?://' src \
-  --include='*.ts' --include='*.tsx' \
+#
+# **والنطاقُ ليس `src` وحدها**: `next.config.ts` يحمل `rewrites()` و`headers()`
+# و`images.remotePatterns` — وكلُّها تُنشئ نداءً من الخادم أو من المتصفح إلى
+# عنوانٍ مكتوب. جُرِّب: إضافةُ إعادةِ توجيهٍ إلى خدمةٍ خلف البوّابة في
+# `next.config.ts` كانت تمرّ خضراء. وكذلك `instrumentation.ts` و`middleware.ts`:
+# كلاهما يعمل على الخادم قبل أيِّ صفحة.
+CONFIG_FILES=()
+for candidate in next.config.ts next.config.mjs next.config.js \
+                 instrumentation.ts middleware.ts src/middleware.ts; do
+  [ -f "$candidate" ] && CONFIG_FILES+=("$candidate")
+done
+
+hardcoded="$(grep -rnE 'https?://' src "${CONFIG_FILES[@]}" \
+  --include='*.ts' --include='*.tsx' --include='*.mjs' --include='*.js' \
   | grep -v '^src/lib/api/schema\.d\.ts:' \
   | grep -vE '\.test\.(ts|tsx):' \
   | sed -E 's#(xmlns(:xlink)?|xlink:href)="https?://[^"]*"##g' \

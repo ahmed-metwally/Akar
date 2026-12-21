@@ -60,7 +60,7 @@ def seed():
     conn.autocommit = True
     with conn.cursor() as c:
         c.execute(
-            "insert into app_user (id, phone, display_name) values (%s,%s,%s),(%s,%s,%s)",
+            "insert into identity.app_user (id, phone, display_name) values (%s,%s,%s),(%s,%s,%s)",
             (str(OWNER), f"+2010{SUF[:7]}", "مالك", str(DEV), f"+2011{SUF[:7]}", "مطوّر"),
         )
         # **عُقَدٌ حقيقيةٌ من الشجرة لا نصٌّ حر** (MELK-0031): `area_id` صار

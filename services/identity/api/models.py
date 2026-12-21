@@ -8,7 +8,11 @@ Table names are schema-qualified on purpose. search_path is kept minimal
 (see _shared.settings_base), so an unqualified name cannot resolve to another
 service's table by accident.
 
-The tables still live in `public` until #28 moves them into the `identity`
-schema. This module stays empty until that move lands, so the models are
-written once against their final location.
+The tables now live in the `identity` schema (#28 ·
+db/identity/migrations/0002_identity_tables.sql), so a model written here
+carries `identity"."<table>` as its db_table.
+
+This module is still empty: a model with no caller is a model no test runs,
+and the service has no endpoint yet. The first endpoint that needs a table
+writes its model, qualified as above.
 """
