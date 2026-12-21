@@ -144,7 +144,7 @@ check(
 
 print("\n=== 4. والخدمةُ تقرأ ولا تكتب ===")
 
-svc = _connect("akar_catalog", os.environ.get("CATALOG_DB_PASSWORD", ""))
+svc = _connect("akar_catalog", os.environ.get("SERVICE_DB_PASSWORD", ""))
 
 
 def svc_try(sql):
