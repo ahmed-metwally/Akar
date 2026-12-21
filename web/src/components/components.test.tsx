@@ -4,9 +4,11 @@ import { HeroVideo } from "./HeroVideo";
 import { ListingCard, type ListingCardView } from "./ListingCard";
 import { ListingGrid } from "./ListingGrid";
 import { ResultsToolbar } from "./ResultsToolbar";
+import { AreaPicker } from "./AreaPicker";
+import { DoorGrid } from "./DoorGrid";
 import { FilterBar } from "./FilterBar";
 import { Sidebar } from "./Sidebar";
-import { SiteFooter } from "./SiteFooter";
+import { SiteFooterView } from "./SiteFooter";
 import { TopBar } from "./TopBar";
 
 afterEach(cleanup);
@@ -57,11 +59,19 @@ describe("Sidebar", () => {
 });
 
 describe("FilterBar", () => {
-  const MARKAZ = ["الزقازيق", "أبوكبير", "منيا القمح", "ههيا"] as const;
+  // عُقَدٌ على شكل ما يُرجعه العقد، لا أسماءٌ مجرّدة: المُرسَلُ معرّفٌ ثابت
+  // لأن أسماءَ المراكز تتكرّر بين المحافظات (MELK-0034).
+  const node = (id: string, level: number, parent: string | null, ar: string) => ({
+    id, level, parent_id: parent, name_ar: ar, name_en: id, slug: id.toLowerCase(),
+  });
+  const GOVS = [node("EG13", 1, null, "الشرقية"), node("EG01", 1, null, "القاهرة")];
+  const MARKAZ = [node("EG1305", 2, "EG13", "أبوكبير"), node("EG1315", 2, "EG13", "ههيا")];
   const base = { purpose: "sale" } as const;
 
   function bar(extra: Record<string, string> = {}) {
-    return render(<FilterBar state={{ ...base, ...extra }} markazOptions={MARKAZ} />);
+    return render(
+      <FilterBar state={{ ...base, ...extra }} governorates={GOVS} markazes={MARKAZ} />,
+    );
   }
 
   it("نموذجٌ يُرسَل إلى صفحة النتائج، فيعمل بلا جافاسكربت", () => {
@@ -78,7 +88,8 @@ describe("FilterBar", () => {
     // لا يملك إلا صندوقَ النصّ.
     const { container } = bar();
     for (const name of ["min_price", "max_price", "min_rooms", "min_bathrooms",
-                        "min_area", "max_area", "finishing", "markaz", "type", "sort"]) {
+                        "min_area", "max_area", "finishing", "gov", "area_id",
+                        "type", "sort"]) {
       expect(container.querySelector(`[name="${name}"]`)).not.toBeNull();
     }
     for (const chip of container.querySelectorAll("details.chip")) {
@@ -99,7 +110,7 @@ describe("FilterBar", () => {
     expect(chip.open).toBe(false);
   });
 
-  it("صندوقٌ حرٌّ واحد يقبل رقمَ الإعلان أو اسمَ المركز", () => {
+  it("صندوقٌ حرٌّ واحد يقبل رقمَ الإعلان أو اسمَ المكان", () => {
     bar({ q: "100042" });
     const box = screen.getByLabelText("ابحث برقم الإعلان أو باسم المركز") as HTMLInputElement;
     expect(box.getAttribute("name")).toBe("q");
@@ -107,7 +118,7 @@ describe("FilterBar", () => {
   });
 
   it("يُعلِّم الغرضَ القائم على أنه المختار", () => {
-    render(<FilterBar state={{ purpose: "rent" }} markazOptions={MARKAZ} />);
+    render(<FilterBar state={{ purpose: "rent" }} governorates={GOVS} markazes={MARKAZ} />);
     expect((screen.getByRole("radio", { name: "للإيجار" }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole("radio", { name: "للبيع" }) as HTMLInputElement).checked).toBe(false);
   });
@@ -124,7 +135,7 @@ describe("FilterBar", () => {
 
   it("يُرجِع ما اختاره الباحثُ من قبل إلى حقوله", () => {
     const { container } = bar({
-      markaz: "ههيا", type: "apartment", sort: "price_asc",
+      governorate: "EG13", areaId: "EG1315", type: "apartment", sort: "price_asc",
       minPrice: "500000", maxArea: "250", finishing: "finished",
     });
     const value = (name: string) =>
@@ -133,7 +144,11 @@ describe("FilterBar", () => {
     expect(value("max_area")).toBe("250");
     const checked = (name: string) =>
       container.querySelector<HTMLInputElement>(`[name="${name}"]:checked`)!.value;
-    expect(checked("markaz")).toBe("ههيا");
+    // المحافظةُ والمركزُ منسدلتان لا أزرارَ راديو: 365 مركزاً لا تُعرض أزراراً.
+    const selected = (name: string) =>
+      container.querySelector<HTMLSelectElement>(`select[name="${name}"]`)!.value;
+    expect(selected("gov")).toBe("EG13");
+    expect(selected("area_id")).toBe("EG1315");
     expect(checked("type")).toBe("apartment");
     expect(checked("sort")).toBe("price_asc");
     expect(checked("finishing")).toBe("finished");
@@ -148,9 +163,9 @@ describe("FilterBar", () => {
     const face = chip.querySelector("summary")!.textContent ?? "";
     expect(face).toContain("من");
     expect(face).toContain("إلى");
-    const quiet = container.querySelector('[data-chip="area"]')!;
+    const quiet = container.querySelector('[data-chip="place"]')!;
     expect(quiet.className).not.toContain("chip--on");
-    expect(quiet.querySelector("summary")!.textContent).toContain("المساحة");
+    expect(quiet.querySelector("summary")!.textContent).toContain("المكان");
   });
 
   it("يرتّب بالأحدث والسعر والمساحة — وصارت المساحةُ ممكنةً بإسقاطها على الإعلان", () => {
@@ -180,24 +195,39 @@ describe("FilterBar", () => {
 });
 
 describe("SiteFooter", () => {
-  it("يبني روابطَه من مراكزَ حقيقية تقصد صفحةَ النتائج", () => {
-    render(<SiteFooter />);
-    const link = screen.getAllByRole("link", { name: /عقاراتٌ للبيع في الزقازيق/ })[0]!;
-    expect(link.getAttribute("href")).toBe(`/listings?purpose=sale&markaz=${encodeURIComponent("الزقازيق")}`);
+  // عُقَدٌ كما تصل من `‎/areas/with-listings‎`. والأعمدةُ تُبنى منها لا من قائمةٍ
+  // مكتوبةٍ بيد: تلك كانت تنحاز إلى محافظةٍ بعينها وتَعِد بمخزونٍ قد لا يوجد.
+  const PLACES = [
+    { id: "EG1305", name_ar: "أبوكبير" },
+    { id: "EG13", name_ar: "الشرقية" },
+  ];
+
+  it("يبني روابطَه من عُقَدٍ حقيقيةٍ تقصد صفحةَ النتائج بالمعرّف", () => {
+    render(<SiteFooterView browse={PLACES} />);
+    const link = screen.getAllByRole("link", { name: /عقاراتٌ للبيع في أبوكبير/ })[0]!;
+    expect(link.getAttribute("href")).toBe("/listings?purpose=sale&area_id=EG1305");
+  });
+
+  it("ولا محافظةَ مكتوبةً بيدٍ في سطر العلامة", () => {
+    const { container } = render(<SiteFooterView browse={PLACES} />);
+    const brand = container.querySelector(".sitefoot__brand")!.textContent ?? "";
+    // المنصةُ تغطّي مصر كلَّها؛ وذكرُ محافظةٍ في العلامة يُضيّقها بلا سبب.
+    expect(brand).toContain("مصر");
+    expect(brand).not.toContain("محافظة الشرقية");
   });
 
   it("لا يَعِد بما لا نملك: لا متاجرَ تطبيقاتٍ ولا تواصلاً اجتماعياً ولا كمبوندات", () => {
-    const { container } = render(<SiteFooter />);
+    const { container } = render(<SiteFooterView browse={PLACES} />);
     const text = container.textContent ?? "";
-    // شارةُ متجرٍ لا تَنقر، وأيقونةُ حسابٍ لا وجودَ له، وعمودُ كمبوندات في
-    // سوقٍ ثانويّ — كلُّها زينةٌ تكذب. وتعود حين تصير حقيقية.
-    for (const empty of ["App Store", "Google Play", "فيسبوك", "إنستغرام", "كمبوند", "مطوّر", "الأكثر بحثاً"]) {
+    // شارةُ متجرٍ لا تَنقر، وأيقونةُ حسابٍ لا وجودَ له، وعمودُ كمبوندات —
+    // كلُّها زينةٌ تكذب. وتعود حين تصير حقيقية.
+    for (const empty of ["App Store", "Google Play", "فيسبوك", "إنستغرام", "كمبوند", "الأكثر بحثاً"]) {
       expect(text).not.toContain(empty);
     }
   });
 
   it("يُكرّر قاعدةَ التواصل داخل المنصة في كل صفحة", () => {
-    render(<SiteFooter />);
+    render(<SiteFooterView browse={PLACES} />);
     expect(screen.getByText(/لا يُعرض رقمُ تليفونٍ على أي صفحة/)).toBeDefined();
   });
 });
@@ -313,5 +343,84 @@ describe("ResultsToolbar", () => {
     );
     expect(container.textContent).toContain("—");
     expect(container.textContent).not.toContain("لا إعلانات");
+  });
+});
+
+
+describe("AreaPicker", () => {
+  const GOVS = [
+    { id: "EG13", level: 1, parent_id: null, name_ar: "الشرقية", name_en: "Sharkia", slug: "sharkia" },
+    { id: "EG01", level: 1, parent_id: null, name_ar: "القاهرة", name_en: "Cairo", slug: "cairo" },
+  ];
+  const MARKAZ = [
+    { id: "EG1305", level: 2, parent_id: "EG13", name_ar: "أبوكبير", name_en: "Abu Kabir", slug: "abu-kabir" },
+  ];
+
+  it("المركزُ مُعطَّلٌ حتى تُختار المحافظة — ولا يُخفى", () => {
+    // **مُعطَّلٌ لا مخفيّ**: الحقلُ المخفيُّ يُفاجئ من يبحث عنه، والمُعطَّلُ
+    // يقول لماذا لا يعمل.
+    render(<AreaPicker idPrefix="t" governorates={GOVS} markazes={[]} />);
+    const markaz = screen.getByLabelText("المركز") as HTMLSelectElement;
+    expect(markaz.disabled).toBe(true);
+    expect(markaz.textContent).toContain("اختر المحافظة أولاً");
+  });
+
+  it("ويفتح بأبناء المحافظة المختارة", () => {
+    render(
+      <AreaPicker idPrefix="t" governorates={GOVS} markazes={MARKAZ} governorate="EG13" />,
+    );
+    const markaz = screen.getByLabelText("المركز") as HTMLSelectElement;
+    expect(markaz.disabled).toBe(false);
+    expect((screen.getByLabelText("المحافظة") as HTMLSelectElement).value).toBe("EG13");
+    expect(markaz.textContent).toContain("أبوكبير");
+  });
+
+  it("يُرسل معرّفاً لا اسماً، لأن أسماءَ المراكز تتكرّر بين المحافظات", () => {
+    const { container } = render(
+      <AreaPicker idPrefix="t" governorates={GOVS} markazes={MARKAZ}
+                  governorate="EG13" areaId="EG1305" />,
+    );
+    expect(container.querySelector<HTMLSelectElement>('[name="gov"]')!.value).toBe("EG13");
+    expect(container.querySelector<HTMLSelectElement>('[name="area_id"]')!.value).toBe("EG1305");
+    // ولا حقلَ `markaz` نصّيّ: بقاؤه كان يُرسل اسماً يوافق أكثرَ من موضع.
+    expect(container.querySelector('[name="markaz"]')).toBeNull();
+  });
+
+  it("ويُعرض 27 محافظة لا 365 مركزاً في منسدلةٍ واحدة", () => {
+    render(<AreaPicker idPrefix="t" governorates={GOVS} markazes={[]} />);
+    const gov = screen.getByLabelText("المحافظة") as HTMLSelectElement;
+    expect(gov.options).toHaveLength(GOVS.length + 1);
+    expect(gov.options[0]!.textContent).toBe("كلُّ المحافظات");
+  });
+});
+
+describe("DoorGrid", () => {
+  it("أربعةُ أبوابٍ بمقاصدها", () => {
+    const { container } = render(<DoorGrid />);
+    const hrefs = Array.from(container.querySelectorAll("a.door")).map((a) =>
+      a.getAttribute("href"),
+    );
+    expect(hrefs).toEqual(["/listings", "/owners", "/developers"]);
+  });
+
+  it("ويُوسَم ما لم يُبنَ «قريباً» بدل أن يُكتشف بالنقر", () => {
+    const { container } = render(<DoorGrid />);
+    const soon = Array.from(container.querySelectorAll("a.door"))
+      .filter((a) => a.querySelector(".door__soon"))
+      .map((a) => a.getAttribute("href"));
+    // المطوّرون (MELK-0012) لم تُبنَ بياناتُهم بعد.
+    expect(soon).toEqual(["/developers"]);
+  });
+
+  it("ولا بابَ لخدماتٍ أُخرجت من المنصة", () => {
+    // قرارُ مالك المنتج (21 ديسمبر 2026): المقاولاتُ والخدماتُ تخرج إلى منصةٍ
+    // مستقلة. و«قريباً» على بابٍ لن يأتي هنا وعدٌ لا يُوفى، فحُذف البابُ
+    // وصفحتُه معاً — وهذا الفحصُ يمنع عودتَهما سهواً.
+    const { container } = render(<DoorGrid />);
+    const text = container.textContent ?? "";
+    for (const gone of ["مقاول", "المقاولات", "حِرَفي"]) {
+      expect(text).not.toContain(gone);
+    }
+    expect(container.querySelector('a[href="/contracting"]')).toBeNull();
   });
 });

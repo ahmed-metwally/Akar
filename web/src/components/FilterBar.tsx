@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import type { AreaNode } from "@/lib/api/areas";
 import type { Purpose } from "@/lib/display";
 import { formatPrice, purposeLabel } from "@/lib/display";
 import {
@@ -10,6 +11,7 @@ import {
   PRICE_STEPS,
   PROPERTY_TYPES,
 } from "@/lib/search-filters";
+import { AreaPicker } from "./AreaPicker";
 import { ChevronIcon, SearchIcon } from "./icons";
 
 const SORTS = [
@@ -25,7 +27,10 @@ const SORTS = [
 export type FilterState = {
   q?: string;
   purpose: Purpose;
-  markaz?: string;
+  /** معرّفُ المحافظة المختارة. */
+  governorate?: string;
+  /** معرّفُ العقدة المُرشَّح بها: المركزُ إن اختير، وإلا المحافظة. */
+  areaId?: string;
   type?: string;
   minPrice?: string;
   maxPrice?: string;
@@ -234,10 +239,13 @@ function CountRow({
  */
 export function FilterBar({
   state,
-  markazOptions,
+  governorates,
+  markazes,
 }: {
   state: FilterState;
-  markazOptions: readonly string[];
+  governorates: readonly AreaNode[];
+  /** أبناءُ المحافظة المختارة. فارغةٌ حين لا محافظةَ بعد. */
+  markazes: readonly AreaNode[];
 }) {
   const form = useRef<HTMLFormElement>(null);
 
@@ -309,6 +317,12 @@ export function FilterBar({
     .join(" · ");
   const finishingLabel = FINISHING_KINDS.find((f) => f.value === state.finishing)?.label;
   const typeLabel = PROPERTY_TYPES.find((t) => t.value === state.type)?.label;
+
+  // **اسمُ العقدة لا معرّفُها** على الشريحة: `EG1305` لا يقول للباحث شيئاً.
+  // ويُبحث في المركز أولاً لأنه الأدقّ، ثم المحافظة.
+  const placeSummary =
+    markazes.find((m) => m.id === state.areaId)?.name_ar ??
+    governorates.find((g) => g.id === state.governorate)?.name_ar;
   const sortLabel = SORTS.find((s) => s.value === (state.sort ?? "newest"))?.label;
 
   return (
@@ -426,14 +440,19 @@ export function FilterBar({
           </div>
         </Chip>
 
-        <Chip id="markaz" label="المركز" summary={state.markaz} active={!!state.markaz}>
+        {/*
+          **المحافظةُ ثم المركز، لا قائمةٌ واحدة.** كانت قائمةً بستةَ عشرَ مركزاً
+          من محافظةٍ واحدة؛ والشجرةُ الآن 365 مركزاً في 27 محافظة، ولا تُعرض
+          365 خياراً في منسدلةٍ واحدة. والتفصيل في `AreaPicker`.
+        */}
+        <Chip id="place" label="المكان" summary={placeSummary} active={!!placeSummary}>
           <div className="panelstack">
-            <PickList
-              name="markaz"
-              value={state.markaz}
-              anyLabel="كلُّ المراكز"
-              options={markazOptions.map((m) => ({ value: m, label: m }))}
-              scroll
+            <AreaPicker
+              idPrefix="filter"
+              governorates={governorates}
+              markazes={markazes}
+              governorate={state.governorate}
+              areaId={state.areaId === state.governorate ? undefined : state.areaId}
             />
             <button type="submit" className="btn btn--sm">تطبيق</button>
           </div>

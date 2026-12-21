@@ -343,6 +343,66 @@ check("لقبٌ وهمزةٌ وألفٌ مقصورة لا تمنع المطاب�
 with conn.cursor() as c:
     c.execute("update app_user set is_reviewer = false where id = %s", (str(REVIEWER),))
 
+print("\n=== الانحرافُ يقع، وحلقةُ الاستدراك تُصلحه ===")
+# **العدُّ كان يَعُدّ ما تُسقطه الخلاصةُ بعده**، فظهر للباحث «4 إعلانات» فوق
+# ثلاث بطاقات. وأمسكته لقطةٌ لا اختبار، فصار هذا الفحص.
+#
+# والسببُ ليس في العدّ: `property_read` تشترط `public_listing_count > 0`،
+# و**`publish_listing()` تَنشر ولا تلمس ذلك الإسقاط** — لأنها لا تستطيع: هو في
+# مخطط `catalog` بدورٍ آخر (MELK-0022). فمسارُ `apply_ownership_proof` يضبطه
+# حولها، والنداءُ المباشر — كما في هذا الملف كلِّه — يتركه منحرفاً.
+#
+# فالانحرافُ **ثمنٌ مُقَرٌّ للحدّ، لا عطبٌ يُنكَر**. وما يجعله محتمَلاً شيئان:
+# حلقةُ استدراكٍ تُصلحه، وفحصٌ يُثبت أنها تُصلحه فعلاً. وهذا الفحصُ يُثبت
+# الاثنين: يُؤكّد أن النداءَ المباشر خلّف انحرافاً، ثم يُشغّل الحلقة، ثم يُؤكّد
+# أنه ذهب. ولو صار `publish_listing` يوماً يضبط الإسقاطَ بنفسه، احمرّ أولُ
+# تأكيدٍ هنا — وذلك خبرٌ سارّ يُقرأ لا عطبٌ يُسكَت.
+
+
+def _drift():
+    conn = owner_conn()
+    conn.autocommit = True
+    with conn.cursor() as cur:
+        cur.execute("""
+            select l.reference, p.public_listing_count,
+                   (select count(*) from listings.listing x
+                     where x.property_id = p.id and x.status = 'published')
+              from listings.listing l
+              join catalog.property p on p.id = l.property_id
+             where l.status = 'published'
+               and p.public_listing_count <> (
+                     select count(*) from listings.listing x
+                      where x.property_id = p.id and x.status = 'published')
+        """)
+        rows = cur.fetchall()
+    conn.close()
+    return rows
+
+
+before = _drift()
+check("النداءُ المباشر يُخلِّف إسقاطاً منحرفاً", bool(before),
+      f"before={[(r[0], r[1], r[2]) for r in before]}")
+
+# الحلقةُ نفسُها التي يُنادَى بها في التشغيل: تُحسب على `listings` وتُكتب على
+# `catalog`، فلا انضمامَ عبر الحدّ.
+repair = owner_conn()
+repair.autocommit = True
+with repair.cursor() as cur:
+    cur.execute("""
+        update catalog.property p
+           set public_listing_count = (
+                 select count(*) from listings.listing x
+                  where x.property_id = p.id and x.status = 'published')
+         where p.public_listing_count <> (
+                 select count(*) from listings.listing x
+                  where x.property_id = p.id and x.status = 'published')
+    """)
+repair.close()
+
+after = _drift()
+check("وحلقةُ الاستدراك تُصلحه بالكامل", not after,
+      f"after={[(r[0], r[1], r[2]) for r in after]}")
+
 print("\n" + "=" * 48)
 print(f"نجح {ok} · فشل {fail}")
 raise SystemExit(1 if fail else 0)

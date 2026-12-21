@@ -1,14 +1,15 @@
 import type { Metadata } from "next";
 import { CtaBand } from "@/components/CtaBand";
+import { DoorGrid } from "@/components/DoorGrid";
 import { Hero } from "@/components/Hero";
 import { ListingGrid } from "@/components/ListingGrid";
 import { searchListings } from "@/lib/api/listings";
+import { fetchAreaChildren, fetchGovernorates } from "@/lib/api/areas";
 import { toCardView } from "@/lib/listing-view";
 import { Sidebar } from "@/components/Sidebar";
 import { SiteFooter } from "@/components/SiteFooter";
 import { TopBar } from "@/components/TopBar";
 import { readPurpose } from "@/lib/display";
-import { SHARQIA_MARKAZ } from "@/lib/markaz";
 
 export async function generateMetadata({
   searchParams,
@@ -19,26 +20,50 @@ export async function generateMetadata({
   return { alternates: { canonical: purpose === "rent" ? "/?purpose=rent" : "/" } };
 }
 
+function one(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 export default async function HomePage({
   searchParams,
 }: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const purpose = readPurpose((await searchParams).purpose);
-  // أبرزُ العقارات = الصفحةُ الأولى بالأحدث نشراً. ولا ترتيبَ مدفوع ولا اختيارَ
-  // يدويّ: «أبرز» هنا وصفٌ للترتيب المعلن لا دعوى تمييز.
-  const featured = await searchListings({ purpose });
+  const params = await searchParams;
+  const purpose = readPurpose(params.purpose);
+  const governorate = one(params.gov);
+
+  // **التعاقبُ خادميّ**: اختيارُ المحافظة يُعيد الصفحةَ ومعها مراكزُها، فيعمل
+  // بلا جافاسكربت. والتفصيل في `AreaPicker`.
+  const [featured, governorates, markazes] = await Promise.all([
+    // أبرزُ العقارات = الصفحةُ الأولى بالأحدث نشراً. ولا ترتيبَ مدفوع ولا
+    // اختيارَ يدويّ: «أبرز» هنا وصفٌ للترتيب المعلن لا دعوى تمييز.
+    searchListings({ purpose }),
+    fetchGovernorates(),
+    governorate ? fetchAreaChildren(governorate, "2") : Promise.resolve([]),
+  ]);
 
   return (
     <>
       <TopBar current="/" />
-      <Hero purpose={purpose} markazOptions={SHARQIA_MARKAZ} />
+      <Hero
+        purpose={purpose}
+        governorates={governorates}
+        markazes={markazes}
+        governorate={governorate}
+      />
 
       {/* القائمةُ الجانبية تحت الواجهة لا بجوارها: الواجهةُ بعرض الشاشة. */}
       <div className="shell">
         <Sidebar current="/" />
         <main className="main">
           <div className="page">
+            {/*
+              الأبوابُ بعد صندوق البحث لا قبله: الباحثُ أكثرُ الزوّار، ونقرةٌ
+              تفصله عن البحث خسارة. ومن جاء مالكاً أو مطوّراً يجد بابه هنا.
+            */}
+            <DoorGrid />
+
             <section className="section">
               <div className="section__head">
                 <h2 className="section__title">أبرزُ العقارات</h2>
@@ -47,9 +72,9 @@ export default async function HomePage({
                 </a>
               </div>
               <ListingGrid
-            listings={(featured?.items ?? []).slice(0, 6).map(toCardView)}
-            unavailable={featured === null}
-          />
+                listings={(featured?.items ?? []).slice(0, 6).map(toCardView)}
+                unavailable={featured === null}
+              />
               <p className="section__hint" style={{ marginTop: 12 }}>
                 مرتَّبة بالأحدث نشراً — لا ترتيبَ مدفوع ولا ترتيبَ بالاكتمال.
               </p>
@@ -89,7 +114,6 @@ export default async function HomePage({
 
             <CtaBand />
           </div>
-
         </main>
       </div>
 

@@ -6,7 +6,7 @@ import { ResultsToolbar } from "@/components/ResultsToolbar";
 import { searchListings } from "@/lib/api/listings";
 import { readPurpose } from "@/lib/display";
 import { toCardView } from "@/lib/listing-view";
-import { SHARQIA_MARKAZ } from "@/lib/markaz";
+import { fetchAreaChildren, fetchGovernorates } from "@/lib/api/areas";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -19,7 +19,7 @@ const ORDER_LABEL: Record<string, string> = {
   area_asc: "الأصغر مساحةً",
 };
 
-/** أولُ قيمةٍ فقط: `?markaz=أ&markaz=ب` لا يُوسِّع البحثَ من خلف المرشِّح. */
+/** أولُ قيمةٍ فقط: `?area_id=أ&area_id=ب` لا يُوسِّع البحثَ من خلف المرشِّح. */
 function one(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -47,10 +47,16 @@ export default async function ListingsPage({
   const purpose = readPurpose(params.purpose);
   // **أسماءُ الرابط هي أسماءُ العقد هنا بقصد** (`min_price` لا `minPrice`):
   // الرابطُ يُنسَخ ويُلصَق ويُشارَك، وتسميتان لشيءٍ واحد تجعلان قراءتَه حزراً.
+  // **المحافظةُ والمركزُ معرّفان لا اسمان** (MELK-0034): الشجرةُ 365 مركزاً في
+  // 27 محافظة، وأسماءٌ تتكرّر بينها. والمُرسَلُ `area_id`، والترشيحُ عليه يشمل
+  // العقدةَ وما تحتها — فاختيارُ محافظةٍ وحدَها يُرجع كلَّ مراكزها.
+  const governorate = one(params.gov);
+  const chosenArea = one(params.area_id);
   const state = {
     q: one(params.q),
     purpose,
-    markaz: one(params.markaz),
+    governorate,
+    areaId: chosenArea || governorate,
     type: one(params.type),
     minPrice: one(params.min_price),
     maxPrice: one(params.max_price),
@@ -62,12 +68,16 @@ export default async function ListingsPage({
     sort: one(params.sort),
   };
   const sort = state.sort;
-  const page = await searchListings({
-    ...state,
-    // `budget` نطاقٌ مُسمّى يُرسله شريطُ الواجهة وحدَه، ويغلبه الحدّان.
-    budget: one(params.budget),
-    page: one(params.page),
-  });
+  const [page, governorates, markazes] = await Promise.all([
+    searchListings({
+      ...state,
+      // `budget` نطاقٌ مُسمّى يُرسله شريطُ الواجهة وحدَه، ويغلبه الحدّان.
+      budget: one(params.budget),
+      page: one(params.page),
+    }),
+    fetchGovernorates(),
+    governorate ? fetchAreaChildren(governorate, "2") : Promise.resolve([]),
+  ]);
 
   const items = page?.items ?? [];
   const current = page?.page ?? 1;
@@ -101,7 +111,7 @@ export default async function ListingsPage({
         الأسئلةَ نفسَها، فحُذف من هناك: سطحان على شاشةٍ واحدة لا يعرف الزائرُ
         أيَّهما يعمل.
       */}
-      <FilterBar state={state} markazOptions={SHARQIA_MARKAZ} />
+      <FilterBar state={state} governorates={governorates} markazes={markazes} />
 
       {/*
         السطرُ الثابت من MELK-0017: يُعرض مرةً على الصفحة، **لا وسماً على كل

@@ -1,14 +1,22 @@
+import type { AreaNode } from "@/lib/api/areas";
 import type { Purpose } from "@/lib/display";
 import { BUDGET_BANDS, PROPERTY_TYPES } from "@/lib/search-filters";
+import { AreaPicker } from "./AreaPicker";
 import { HeroVideo } from "./HeroVideo";
-import { CashIcon, HomeIcon, PinIcon, SearchIcon } from "./icons";
+import { CashIcon, HomeIcon, SearchIcon } from "./icons";
 
 export function Hero({
   purpose,
-  markazOptions,
+  governorates,
+  markazes,
+  governorate,
+  areaId,
 }: {
   purpose: Purpose;
-  markazOptions: readonly string[];
+  governorates: readonly AreaNode[];
+  markazes: readonly AreaNode[];
+  governorate?: string;
+  areaId?: string;
 }) {
   return (
     <>
@@ -25,27 +33,28 @@ export function Hero({
           <div className="searchbar__field searchbar__field--text">
             <span className="searchbar__icon"><SearchIcon /></span>
             <label className="visually-hidden" htmlFor="hero-q">
-              ابحث برقم الإعلان أو باسم المركز
+              ابحث برقم الإعلان أو باسم المكان
             </label>
             <input
               id="hero-q"
               name="q"
               type="search"
               className="searchbar__text"
-              placeholder="رقم الإعلان أو اسم المركز"
+              placeholder="رقم الإعلان أو اسم المكان"
             />
           </div>
 
-          <div className="searchbar__field">
-            <span className="searchbar__icon"><PinIcon /></span>
-            <label className="visually-hidden" htmlFor="hero-markaz">المركز</label>
-            <select id="hero-markaz" name="markaz" className="searchbar__select" defaultValue="">
-              <option value="">المركز</option>
-              {markazOptions.map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
-          </div>
+          {/*
+            المحافظةُ ثم المركز: الشجرةُ 365 مركزاً في 27 محافظة، وقائمةٌ واحدة
+            بـ365 خياراً لا يختار منها أحد. والتفصيل في `AreaPicker`.
+          */}
+          <AreaPicker
+            idPrefix="hero"
+            governorates={governorates}
+            markazes={markazes}
+            governorate={governorate}
+            areaId={areaId}
+          />
 
           <div className="searchbar__field">
             <span className="searchbar__icon"><HomeIcon size={19} /></span>

@@ -7,7 +7,7 @@ export default function AboutPage() {
     <PageShell
       current="/about"
       title="عن مِلْك"
-      lead="سوقُ عقاراتٍ في محافظة الشرقية، هدفه أن يعرض المالكُ عقاره للباحث مباشرةً بأقلّ وسيطٍ ممكن."
+      lead="سوقُ عقاراتٍ في مصر، هدفه أن يعرض المالكُ عقاره للباحث مباشرةً بأقلّ وسيطٍ ممكن."
     >
       <div className="grid grid--3" style={{ marginTop: 22 }}>
         <article className="card card--step">

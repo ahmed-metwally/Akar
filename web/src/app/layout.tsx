@@ -14,7 +14,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "مِلْك — العقار من صاحبه إلى صاحبه",
   description:
-    "عقاراتٌ معروضة من ملّاكها مباشرةً في محافظة الشرقية، بإثبات ملكيةٍ مُراجَع، والتواصلُ داخل المنصة.",
+    "عقاراتٌ معروضة من ملّاكها مباشرةً في محافظات مصر، بإثبات ملكيةٍ مُراجَع، والتواصلُ داخل المنصة.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };

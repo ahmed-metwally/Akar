@@ -12,7 +12,6 @@ import {
   readPurpose,
 } from "@/lib/display";
 import { listingTitle, typeLabel, unitLabel } from "@/lib/listing-view";
-import { SHARQIA_MARKAZ } from "@/lib/markaz";
 
 type Props = { params: Promise<{ listingId: string }> };
 

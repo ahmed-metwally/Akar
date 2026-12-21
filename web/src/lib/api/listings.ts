@@ -9,7 +9,16 @@ export type ListingPage = components["schemas"]["ListingPage"];
 export type SeekerQuery = {
   q?: string;
   purpose?: string;
-  markaz?: string;
+  /** معرّفُ المحافظة المختارة — يُستعمل حين لا مركزَ بعدها. */
+  governorate?: string;
+  /**
+   * معرّفُ العقدة المُرشَّح بها: مركزٌ إن اختير، وإلا محافظتُه.
+   *
+   * **ومعرّفٌ لا اسم** (MELK-0034): أسماءُ المراكز تتكرّر بين المحافظات، فنصٌّ
+   * مثل «قسم أول» لا يُعرِّف موضعاً في مصر كلِّها. والترشيحُ على المعرّف يشمل
+   * العقدةَ وما تحتها.
+   */
+  areaId?: string;
   type?: string;
   /** نطاقٌ مُسمّى من شريط الواجهة. يُترجَم إلى حدّين، ويغلبه الحدّان الصريحان. */
   budget?: string;
@@ -100,7 +109,7 @@ export async function searchListings(query: SeekerQuery): Promise<ListingPage | 
           ...(query.q?.trim() ? { q: query.q.trim() } : {}),
           ...(query.sort && SORTS.has(query.sort) ? { sort: query.sort } : {}),
           purpose: query.purpose,
-          markaz: query.markaz,
+          ...(query.areaId ? { area_id: query.areaId } : {}),
           property_type: query.type,
           // **الحدّان الصريحان يغلبان النطاقَ المُسمّى.** شريطُ الواجهة يُرسل
           // `budget`، ولوحةُ السعر تُرسل حدّين — ولو جُمعا بلا أولويةٍ لظهر
