@@ -60,7 +60,7 @@ describe("Sidebar", () => {
 
 describe("FilterBar", () => {
   // عُقَدٌ على شكل ما يُرجعه العقد، لا أسماءٌ مجرّدة: المُرسَلُ معرّفٌ ثابت
-  // لأن أسماءَ المراكز تتكرّر بين المحافظات (MELK-0034).
+  // لأن أسماءَ المراكز تتكرّر بين المحافظات (MELK-0038).
   const node = (id: string, level: number, parent: string | null, ar: string) => ({
     id, level, parent_id: parent, name_ar: ar, name_en: id, slug: id.toLowerCase(),
   });

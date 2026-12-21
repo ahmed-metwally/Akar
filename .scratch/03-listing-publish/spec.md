@@ -307,7 +307,7 @@ create policy property_write on property for all
 
 `approx_radius_m` يفقد قيمته الافتراضية الثابتة `500` ويقرأ من `settings` (MELK-0011).
 
-**`0008_named_reviewer.sql` — المراجِع الواحد المسمّى (MELK-0002).** الصلاحية اليوم
+**`0009_named_reviewer.sql` — المراجِع الواحد المسمّى (MELK-0002).** الصلاحية اليوم
 `app_user.is_admin` منطقية، و`docs/adr/README.md` يسجّلها فجوة قائمة: MELK-0002 يحصر مستندات
 التحقق في **شخص واحد مسمّى**، و`is_admin` تمنحها لكل إداري. يُضاف `app_user.is_reviewer boolean
 not null default false` مع فهرس جزئي فريد `on app_user ((true)) where is_reviewer` — **مراجِع

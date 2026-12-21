@@ -57,7 +57,7 @@ def rows(gdb, level):
         for feat in src:
             prop, geom = feat["properties"], feat["geometry"]
             if prop.get("adm1_pcode") == "XHT" or not geom:
-                continue          # مثلّثُ حلايب خارجَ الشجرة (MELK-0037)
+                continue          # مثلّثُ حلايب خارجَ الشجرة (MELK-0040)
             shaped = shape(geom)
             if shaped.geom_type == "Polygon":
                 from shapely.geometry import MultiPolygon

@@ -67,7 +67,7 @@ create index if not exists listing_feed_type_idx
 
 -- والترتيبُ بالمساحة صار ممكناً بهذا الإسقاط، وكان متعذّراً: فرزُها كان يستلزم
 -- قراءةَ كلِّ المطابق من المخططين ثم فرزَه في الذاكرة. وهذا الفهرسُ يجعله
--- استعلاماً مرتَّباً كغيره (MELK-0030 — يُصحَّح سطرُه هناك).
+-- استعلاماً مرتَّباً كغيره (MELK-0037 — يُصحَّح سطرُه هناك).
 create index if not exists listing_feed_area_idx
   on listings.listing (status, area_size);
 
