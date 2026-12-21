@@ -220,11 +220,11 @@ describe("HeroVideo", () => {
   });
 });
 
-describe("الأبوابُ الأربعة", () => {
-  it("تعرض أربعةَ أبوابٍ، ولكلٍّ صفحةٌ على القرص", () => {
+describe("الأبوابُ الثلاثة", () => {
+  it("تعرض ثلاثةَ أبوابٍ، ولكلٍّ صفحةٌ على القرص", () => {
     const { container } = render(<Doors />);
     const links = Array.from(container.querySelectorAll("a"));
-    expect(links).toHaveLength(4);
+    expect(links).toHaveLength(3);
     for (const a of links) {
       const href = a.getAttribute("href") ?? "";
       expect(href, "رابطٌ داخليٌّ نسبيّ").toMatch(/^\//);
@@ -236,29 +236,24 @@ describe("الأبوابُ الأربعة", () => {
     }
   });
 
-  it("وتحمل العناوينَ الأربعة التي طلبها مالكُ المنتج", () => {
+  it("وتحمل العناوينَ الثلاثة التي طلبها مالكُ المنتج", () => {
     const { container } = render(<Doors />);
     const text = container.textContent ?? "";
-    for (const label of [
-      "مالك عقار",
-      "مطوّر عقارات",
-      "باحث عن عقار",
-      "خدمات المقاولات",
-    ]) {
+    for (const label of ["مالك عقار", "مطوّر عقارات", "باحث عن عقار"]) {
       expect(text).toContain(label);
     }
   });
 
-  // **والبابُ الرابع ليس كالثلاثة** (MELK-0035 §3): القسمُ بلا بوّابةٍ أصلاً، ومصداقيةُ
-  // المنصة مبنيةٌ على أن النشرَ لا يمرّ إلا ببوّابةِ دليل. فالتمييزُ على البابِ نفسِه —
-  // وغيابُه يجعل الأربعةَ تبدو سواءً في ضمان المنصة، وهي ليست.
-  it("وبابُ المقاولات يقول إن ملفّاته مُقَرَّةٌ من أصحابها", () => {
+  // **والمقاولاتُ تنتقل إلى منصةٍ مستقلة** (MELK-0036): فلا بابَ لها هنا، ولا
+  // صفحة. والحالةُ تحرس أن عودتَها تكون قراراً مكتوباً لا سهواً في تحرير.
+  it("ولا بابَ لخدمات المقاولات — منصةٌ مستقلة", () => {
     const { container } = render(<Doors />);
-    const pros = Array.from(container.querySelectorAll("a")).find(
-      (a) => a.getAttribute("href") === "/pros",
+    expect(container.textContent ?? "").not.toMatch(/مقاولات|تشطيبات|ديكور/);
+    const hrefs = Array.from(container.querySelectorAll("a")).map((a) =>
+      a.getAttribute("href"),
     );
-    expect(pros, "بابُ المقاولات موجود").toBeTruthy();
-    expect(pros?.textContent ?? "").toMatch(/مُقَرَّةٌ من أصحابها/);
+    expect(hrefs).not.toContain("/pros");
+    expect(existsSync(resolve(APP_DIR, "pros", "page.tsx"))).toBe(false);
   });
 
   // ولا شارةَ ولا كلمةَ «موثَّق» على أيِّ بابٍ: MELK-0035 يمنعها نصّاً على المهنيين،

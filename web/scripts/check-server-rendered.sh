@@ -39,7 +39,7 @@ fail() {
 # المشتري والمستأجر عنوانُه. **وصفحةُ الإعلان منها**: هي أولُ ما يُلصق في محادثة،
 # وكانت خارج القائمة فلا يُفحص عرضُها من الخادم ولا تسرُّبُها.
 FIXTURE_ID="$(node -e 'import("./scripts/stub-gateway.mjs").then(m=>process.stdout.write(m.FIXTURE_LISTING_ID))')"
-ROUTES=("/" "/listings" "/listings?purpose=rent" "/listings/${FIXTURE_ID}" "/saved" "/about" "/contact" "/owner" "/developer" "/pros")
+ROUTES=("/" "/listings" "/listings?purpose=rent" "/listings/${FIXTURE_ID}" "/saved" "/about" "/contact" "/owner" "/developer")
 
 # قيمةُ عنوان الـ Gateway تُقرأ من الصدفة، وإلا من ملفات البيئة التي يقرؤها Next
 # وقتَ البناء — فتشغيلُ المطوّر المكتوب في README يضعها في .env.local لا في
