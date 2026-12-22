@@ -59,7 +59,7 @@ export function TopBar({ current }: { current: string }) {
 
         {/* `mx-auto` على القائمة وحدَها تدفعها إلى الوسط وتترك العلامةَ
             والأزرارَ على الطرفين — بلا عنصرٍ فارغٍ للمباعدة. */}
-        <nav className="mx-auto flex items-center gap-2" aria-label="التنقّل الرئيسي">
+        <nav className="mx-auto flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1" aria-label="التنقّل الرئيسي">
           {NAV.map((item) => (
             <NavLink
               key={item.href}
@@ -72,7 +72,7 @@ export function TopBar({ current }: { current: string }) {
 
         <div className="flex items-stretch gap-5">
           <a
-            className="inline-flex items-center gap-[7px] text-sm text-navy hover:text-gold-deep hover:no-underline"
+            className="inline-flex items-center gap-[7px] text-sm text-on-dark/80 hover:text-gold hover:no-underline"
             href="/saved"
           >
             <HeartIcon />

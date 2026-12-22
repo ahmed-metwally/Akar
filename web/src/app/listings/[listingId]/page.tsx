@@ -74,7 +74,7 @@ export default async function ListingPage({ params }: Props) {
         <TopBar current="/listings" />
         <Band tone="light">
           <div className="mx-auto max-w-[60ch] text-center">
-            <h1 className="font-display text-display text-navy">
+            <h1 className="font-display text-display text-title">
               تعذّر عرضُ هذا الإعلان
             </h1>
             <p className="mt-4 text-body text-muted">

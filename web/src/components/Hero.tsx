@@ -23,33 +23,35 @@ export function Hero({
       {/* وهجٌ ذهبيٌّ خافتٌ على طرف البداية — عمقٌ بلا تدرّجٍ صارخ. */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute -top-40 -start-40 size-[32rem] rounded-full bg-gold/10 blur-3xl"
+        className="pointer-events-none absolute inset-x-0 -top-56 mx-auto size-[40rem] max-w-full rounded-full bg-gold/10 blur-3xl"
       />
 
-      <div className="relative mx-auto max-w-[1180px] px-6 pt-20 pb-14">
+      <div className="relative mx-auto max-w-[1180px] px-6 pt-20 pb-14 text-center">
         <div>
-          {/* بلا سقفِ عرضٍ على العنوان: البانرُ كان يملأ نصفَ الصفّ، وبعد
-              حذفه صار حدُّ `20ch` يترك ثلثَ العرض فارغاً. */}
-          <h1 className="font-display text-[3.25rem]/[1.2] text-balance">
+          {/* **موسَّطٌ كبقية الصفحة.** كان محاذياً للبداية، فكان الكتلةَ
+              الوحيدةَ المحاذيةَ في صفحةٍ كلُّ عناوينها موسَّطة — وبعد حذف
+              البانر بقي نصفُ عرضه أرضيةً كحليةً فارغة. والتوسيطُ يُغلق
+              الفراغَ ويُوحّد التأليف. */}
+          <h1 className="mx-auto max-w-[26ch] font-display text-[clamp(2.25rem,4.4vw,3.25rem)]/[1.25] text-balance">
             كلُّ إعلانٍ هنا{" "}
             {/* الكلمةُ الوحيدةُ بالذهبي في الصفحة: هي دعوى المنصة كلُّها. */}
             <span className="text-gold">من مالكه</span>.
           </h1>
 
-          <p className="mt-6 max-w-[62ch] text-[1.0625rem] text-on-dark/70">
+          <p className="mx-auto mt-6 max-w-[58ch] text-pretty text-[1.0625rem] text-on-dark/70">
             لا وسيط، ولا رقمٌ مجهول. إثباتُ ملكيةٍ مقبولٌ قبل النشر، وتاريخُ
             السعر مرصودٌ كما جرى — لا كما يُقال.
           </p>
 
           {/* ثلاثُ دعاوى بخيطٍ ذهبيٍّ رفيع، لا ثلاثُ بطاقاتٍ بظلال.
               الخيطُ يفصل ويُرتّب بثُمن ما يُكلّفه الصندوق. */}
-          <ul className="mt-12 grid gap-x-10 gap-y-3 text-small text-on-dark/75 sm:grid-cols-3">
+          <ul className="mx-auto mt-12 grid max-w-[900px] gap-x-8 gap-y-3 text-small text-on-dark/75 sm:grid-cols-3">
             {[
               "إثباتُ ملكيةٍ قبل النشر",
               "تاريخُ السعر مرصود",
               "التواصلُ داخل المنصة",
             ].map((claim) => (
-              <li key={claim} className="border-t-2 border-gold pt-3">
+              <li key={claim} className="border-t-2 border-gold pt-3 text-center">
                 {claim}
               </li>
             ))}
@@ -70,18 +72,18 @@ export function Hero({
           <div className="flex flex-col gap-2 lg:flex-row lg:items-stretch">
             {/* حقلُ النصّ الحرّ أوسعُ من غيره: هو الأكثرُ استعمالاً، ويقبل
                 رقمَ إعلانٍ يُقال في التليفون كما يقبل اسمَ مكان. */}
-            <label className="flex flex-[1.6] items-center gap-3 rounded-card bg-paper px-4 py-3">
-              <SearchIcon />
+            <label className="flex min-h-12 flex-[1.5] min-w-0 items-center gap-2 rounded-card border border-edge bg-paper px-3 text-faint">
+              <SearchIcon size={18} />
               <span className="sr-only">ابحث</span>
               <input
                 type="search"
                 name="q"
                 placeholder="رقم الإعلان، أو اسم المركز"
-                className="min-h-11 w-full border-0 bg-transparent text-body text-ink outline-none placeholder:text-faint"
+                className="w-full border-0 bg-transparent py-2 text-body text-ink outline-none placeholder:text-faint"
               />
             </label>
 
-            <div className="flex flex-[2] gap-2">
+            <div className="flex flex-[2.6] min-w-0 gap-2">
               <AreaPicker
                 governorates={governorates}
                 markazes={markazes}
@@ -91,13 +93,13 @@ export function Hero({
               />
             </div>
 
-            <label className="flex flex-1 items-center gap-3 rounded-card bg-paper px-4 py-3">
-              <HomeIcon size={19} />
+            <label className="flex min-h-12 flex-1 min-w-0 items-center gap-2 rounded-card border border-edge bg-paper px-3 text-faint">
+              <HomeIcon size={18} />
               <span className="sr-only">نوع العقار</span>
               <select
                 name="type"
                 defaultValue=""
-                className="min-h-11 w-full cursor-pointer border-0 bg-transparent text-body text-ink outline-none"
+                className="w-full cursor-pointer border-0 bg-transparent py-2 text-body text-ink outline-none"
               >
                 <option value="">كلُّ الأنواع</option>
                 {PROPERTY_TYPES.map((t) => (
@@ -108,13 +110,13 @@ export function Hero({
               </select>
             </label>
 
-            <label className="flex flex-1 items-center gap-3 rounded-card bg-paper px-4 py-3">
-              <CashIcon />
+            <label className="flex min-h-12 flex-1 min-w-0 items-center gap-2 rounded-card border border-edge bg-paper px-3 text-faint">
+              <CashIcon size={18} />
               <span className="sr-only">الميزانية</span>
               <select
                 name="budget"
                 defaultValue=""
-                className="min-h-11 w-full cursor-pointer border-0 bg-transparent text-body text-ink outline-none"
+                className="w-full cursor-pointer border-0 bg-transparent py-2 text-body text-ink outline-none"
               >
                 <option value="">أيُّ ميزانية</option>
                 {BUDGET_BANDS.map((b) => (
@@ -128,14 +130,14 @@ export function Hero({
             <input type="hidden" name="purpose" value={purpose} />
             <button
               type="submit"
-              className="min-h-11 rounded-card bg-gold px-8 text-body font-semibold text-navy-deep transition-colors hover:bg-on-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-dark"
+              className="min-h-12 rounded-card bg-gold px-10 text-body font-semibold text-navy-deep transition-colors hover:bg-on-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-dark"
             >
               بحث
             </button>
           </div>
         </form>
 
-        <p className="mt-3 text-small text-on-dark/55">
+        <p className="mt-3 text-center text-small text-on-dark/55">
           كلُّ العقارات المنشورة على مِلْك مُتحقَّقة بنفس الشرط — فلا وسمَ
           تحقُّقٍ على بطاقةٍ دون أخرى.
         </p>

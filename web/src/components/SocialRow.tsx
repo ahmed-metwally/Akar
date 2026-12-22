@@ -5,10 +5,10 @@
  *  منصّةٍ مرسومٌ بالتقريب يُعرَف أنه تقريبٌ، وحزمةٌ بثلاثة آلاف أيقونةٍ ثمنٌ
  *  غالٍ لخمسٍ لا تتغيّر.
  *
- *  **ودوائرُ كحليةٌ بحرفٍ ذهبيّ، لا خمسةُ ألوانٍ متنافرة.** الأيقوناتُ بألوان
- *  منصّاتها تُشتّت شريطاً ذهبياً ضيّقاً وتسحب العينَ عن اسم المنصة. وهنا
- *  تلبس هويةَ مِلْك ساكنةً، وتكشف لونَ منصّتها عند المرور — فتُعرَف عند
- *  الحاجة ولا تزاحم قبلها.
+ *  **حروفٌ كحليةٌ عاريةٌ على الذهبيّ.** كانت أقراصاً كحليةً مصمتة، فنقَبت
+ *  خمسةَ ثقوبٍ داكنةٍ في شريطٍ ارتفاعُه 34 بكسل وصيّرته ثلاثَ أرضياتٍ
+ *  متتابعة. وألوانُ المنصّات نفسُها تُشتّت أكثر. فهي ساكنةٌ بلون النصّ
+ *  المحيط، وتكشف لونَ منصّتها عند المرور وحدَه.
  *
  *  **والرابطُ الفارغُ يُعطّل الأيقونةَ ولا يُخفيها.** القاعدةُ في هذا المشروع
  *  ألّا نَعِد بما لا نملك، وأيقونةٌ تنقر فتذهب إلى حسابٍ لا وجودَ له أسوأُ من
@@ -65,19 +65,23 @@ const ACCOUNTS: readonly Account[] = [
 
 export function SocialRow() {
   return (
-    <ul className="flex items-center gap-2">
+    <ul className="flex items-center gap-1.5">
       {ACCOUNTS.map((account) => {
         const glyph = (
-          <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true">
             <path d={account.path} />
           </svg>
         );
         // اللونُ يظهر عند المرور بمتغيّرٍ موضعيّ، فلا صنفَ ديناميكيٌّ يحتاج
         // أن يعرفه Tailwind وقتَ البناء.
         const style = { "--brand": account.brand } as React.CSSProperties;
+        // **حرفٌ كحليٌّ عارٍ على الذهبيّ، لا قرصٌ كحليّ.** الأقراصُ كانت
+        // خمسَ ثقوبٍ داكنةٍ تنقُب شريطاً ذهبياً ارتفاعُه 34 بكسل، فصار
+        // الشريطُ ثلاثَ أرضياتٍ متتابعة: ذهبيٌّ، فأقراصٌ، فكتلةٌ كحليةٌ في
+        // طرفه. والحرفُ العاري يُبقيه أرضيتين.
         const box =
-          "flex size-7 items-center justify-center rounded-full bg-navy-deep text-gold " +
-          "transition-[background-color,color,transform] duration-150";
+          "flex size-6 items-center justify-center rounded-[3px] text-navy-deep/75 " +
+          "transition-colors duration-150";
 
         return (
           <li key={account.id}>
@@ -88,7 +92,7 @@ export function SocialRow() {
                 rel="noreferrer noopener"
                 aria-label={account.label}
                 style={style}
-                className={`${box} hover:-translate-y-px hover:bg-(--brand) hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-deep`}
+                className={`${box} hover:text-(--brand) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-deep`}
               >
                 {glyph}
               </a>
@@ -97,7 +101,7 @@ export function SocialRow() {
                 title={`${account.label} — قريباً`}
                 aria-label={`${account.label} — الحساب لم يُفتح بعد`}
                 style={style}
-                className={`${box} cursor-default hover:bg-(--brand) hover:text-white`}
+                className={`${box} cursor-default hover:text-(--brand)`}
               >
                 {glyph}
               </span>

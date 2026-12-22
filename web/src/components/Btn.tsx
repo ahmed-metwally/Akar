@@ -17,7 +17,7 @@ const TONE: Record<Tone, string> = {
   accent: "border-transparent bg-gold text-navy-deep hover:bg-gold-lift hover:text-navy-deep",
   navy: "border-transparent bg-navy text-paper hover:bg-navy-deep hover:text-paper",
   outline:
-    "border-navy bg-transparent font-semibold text-navy " +
+    "border-title bg-transparent font-semibold text-title " +
     "hover:bg-navy hover:text-paper",
 };
 

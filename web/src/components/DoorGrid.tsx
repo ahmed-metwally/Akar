@@ -27,7 +27,7 @@ const DOORS = [
     title: "باحثٌ عن عقار",
     body: "ابحث في المعروض من ملّاكه مباشرةً، وقارِن، وتابِع تاريخَ السعر على الوحدة نفسِها.",
     cta: "ابدأ البحث",
-    icon: <SearchIcon />,
+    icon: <SearchIcon size={24} />,
     ready: true,
   },
   {
@@ -35,7 +35,7 @@ const DOORS = [
     title: "مالكُ عقار",
     body: "اعرض وحدتك بنفسك بلا وسيط. المراجعةُ مجانية، والتحصيلُ بعد القبول لا قبله.",
     cta: "اعرض عقارك",
-    icon: <HomeIcon size={22} />,
+    icon: <HomeIcon size={24} />,
     ready: true,
   },
   {
@@ -43,7 +43,7 @@ const DOORS = [
     title: "مطوّرٌ عقاري",
     body: "اعرض مشاريعك ووحداتها في قسمٍ مستقلٍّ لا يختلط بإعلانات الملّاك.",
     cta: "تعرَّف على القسم",
-    icon: <CashIcon />,
+    icon: <CashIcon size={24} />,
     ready: false,
   },
 ] as const;
@@ -62,15 +62,15 @@ export function DoorGrid() {
             data-door={door.href}
             className={[
               "grid content-start gap-2 rounded-card border border-hair",
-              "bg-panel px-5 py-6 text-ink no-underline",
+              "bg-paper px-5 py-6 text-ink no-underline",
               "transition-[border-color,transform] duration-[120ms]",
               "hover:border-gold hover:no-underline",
               "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
             ].join(" ")}
           >
-            <span className="flex text-gold" aria-hidden="true">{door.icon}</span>
-            <span className="flex flex-wrap items-center gap-2">
-              <span className="font-display text-body font-bold text-navy">{door.title}</span>
+            <span className="flex size-6 items-center text-gold" aria-hidden="true">{door.icon}</span>
+            <span className="flex min-h-7 flex-wrap items-center gap-2">
+              <span className="font-display text-body font-bold text-title">{door.title}</span>
               {/*
                 «قريباً» وسمٌ صادقٌ لا زينة: القسمُ مفتوحٌ للقراءة والتسجيل،
                 ولا مخزونَ فيه بعد. وإخفاءُ ذلك حتى ينقر الزائرُ أسوأ.

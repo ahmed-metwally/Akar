@@ -48,7 +48,7 @@ export function UtilityBar() {
         </div>
 
         <div className="flex items-stretch gap-4">
-          <div className="hidden items-center sm:flex">
+          <div className="hidden items-center pe-2 sm:flex">
             <SocialRow />
           </div>
           {/* **الكتلةُ الكحليةُ تحمل أدواتِ الواجهة** — اللغةَ والوضعَ
@@ -60,7 +60,7 @@ export function UtilityBar() {
             <ThemeToggle />
             <span className="hidden h-4 w-px bg-on-dark/25 lg:block" aria-hidden="true" />
             <span className="hidden text-micro font-semibold text-gold lg:block">
-              الإثنين — السبت · ٩ص إلى ٥م
+              الإثنين — السبت · 9ص إلى 5م
             </span>
           </div>
         </div>

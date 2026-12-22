@@ -88,17 +88,17 @@ export default async function HomePage({
         <ol className="grid gap-6 md:grid-cols-3">
           {[
             {
-              n: "١",
+              n: "1",
               t: "المالك يثبت هويته",
               b: "بطاقةٌ وتحقّقٌ حيّ. والمستنداتُ محفوظةٌ مشفّرة، لا يراها إلا المراجِع المسمّى، وكلُّ قراءةٍ لها تُسجَّل.",
             },
             {
-              n: "٢",
+              n: "2",
               t: "إثباتُ الملكية يُراجَع",
               b: "مستندٌ أساسيٌّ وملكيةُ عدّاد، يُطابَق اسمُهما آلياً حيث يَصحّ، ويحكم فيما عداه إنسانٌ يكتب القاعدة التي حكم بها.",
             },
             {
-              n: "٣",
+              n: "3",
               t: "تاريخُ السعر يبقى",
               b: "وقائعُ مُلاحَظة بتواريخها على العقار نفسه، تُقرأ عبر إعلاناتٍ متعاقبة على الوحدة — لا سعرَ إعلانٍ واحدٍ معزول.",
             },
@@ -106,7 +106,7 @@ export default async function HomePage({
             <li key={step.n} className="border-t-2 border-gold pt-5">
               {/* الرقمُ ذهبيٌّ كبيرٌ بلا دائرةٍ حوله: الدائرةُ تُضيف شكلاً ولا
                   تُضيف معنى، والخيطُ الذهبيُّ فوقه يكفي للترقيم البصري. */}
-              <span className="font-display text-display text-gold">{step.n}</span>
+              <span className="font-display text-display font-bold tabular-nums text-gold">{step.n}</span>
               <h3 className="mt-2 font-display text-title text-on-dark">{step.t}</h3>
               <p className="mt-2 text-small text-on-dark/70">{step.b}</p>
             </li>

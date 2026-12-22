@@ -46,7 +46,7 @@ export function SectionHeading({
   accent?: string;
   tone?: "light" | "dark";
 }) {
-  const ink = tone === "dark" ? "text-on-dark" : "text-navy";
+  const ink = tone === "dark" ? "text-on-dark" : "text-title";
   const rule = tone === "dark" ? "bg-on-dark/25" : "bg-edge";
 
   return (

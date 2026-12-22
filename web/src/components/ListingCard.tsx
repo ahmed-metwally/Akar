@@ -66,9 +66,9 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
 
   return (
     <article className="card group flex h-full flex-col transition-colors hover:border-navy-soft">
-      <div className="relative flex aspect-[16/7] items-center justify-center bg-mist">
+      <div className="relative flex aspect-[16/9] items-center justify-center border-b border-hair bg-panel">
         <span className="text-micro text-faint">صورة العقار</span>
-        <span className="absolute end-3 top-3 rounded-seal bg-navy px-3 py-1 text-micro font-semibold text-paper">
+        <span className="absolute start-3 top-3 rounded-seal bg-navy px-3 py-1 text-micro font-semibold text-on-dark">
           {purposeLabel(listing.purpose)}
         </span>
       </div>
@@ -76,7 +76,7 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
       <div className="flex flex-1 flex-col p-4">
         {/* `tabular-nums` كي تقع خاناتُ الأسعار تحت بعضها في العمود الواحد:
             بغيرها يتذبذب موضعُ الفاصلة فتفقد الشبكةُ قابليةَ المسح. */}
-        <p className="text-title font-semibold tabular-nums text-navy">
+        <p className="font-display text-[1.375rem]/[1.3] font-bold tabular-nums text-title">
           {formatPrice(listing.price)}{" "}
           <span className="text-small font-normal text-muted">
             {listing.purpose === "rent" ? "جنيه / شهر" : "جنيه"}
@@ -85,7 +85,7 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
 
         <a
           href={`/listings/${listing.id}`}
-          className="mt-1 text-body text-ink hover:text-navy hover:underline"
+          className="mt-1.5 text-body text-muted hover:text-title hover:underline"
         >
           {listing.title}
         </a>
@@ -95,11 +95,11 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
           {listing.markaz}
         </p>
 
-        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-hair pt-3">
+        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-hair pt-3 text-start">
           {facts.map((fact) => (
-            <div key={fact.label}>
+            <div key={fact.label} className="text-start">
               <dt className="text-micro text-faint">{fact.label}</dt>
-              <dd className="text-small font-semibold tabular-nums text-ink">
+              <dd className="mt-0.5 text-small font-semibold tabular-nums text-ink">
                 {fact.value}
               </dd>
             </div>
