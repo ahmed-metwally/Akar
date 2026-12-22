@@ -50,8 +50,7 @@ const DOORS = [
 
 export function DoorGrid() {
   return (
-    <section className="mt-[26px] mb-2" aria-labelledby="doors-title">
-      <h2 className="mb-3.5 text-lg font-bold text-brand" id="doors-title">ادخل من بابك</h2>
+    <section aria-label="ادخل من بابك">
       {/* **ثلاثةُ أعمدةٍ لثلاثة أبواب.** كانت أربعةً حين كان بابُ
           المقاولات معها، وبقيت أربعةً بعد حذفه — فظلّ عمودٌ فارغٌ
           يُزيح الأبوابَ عن وسط الصفحة. */}
@@ -62,16 +61,16 @@ export function DoorGrid() {
             href={door.href}
             data-door={door.href}
             className={[
-              "grid content-start gap-2 rounded-2xl border border-hair",
-              "bg-surface-sunken px-4 py-[18px] text-ink no-underline",
+              "grid content-start gap-2 rounded-card border border-hair",
+              "bg-panel px-5 py-6 text-ink no-underline",
               "transition-[border-color,transform] duration-[120ms]",
-              "hover:border-brand hover:-translate-y-0.5 hover:no-underline",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent",
+              "hover:border-gold hover:no-underline",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
             ].join(" ")}
           >
-            <span className="flex text-accent" aria-hidden="true">{door.icon}</span>
+            <span className="flex text-gold" aria-hidden="true">{door.icon}</span>
             <span className="flex flex-wrap items-center gap-2">
-              <span className="text-[15px] font-bold text-brand">{door.title}</span>
+              <span className="font-display text-body font-bold text-navy">{door.title}</span>
               {/*
                 «قريباً» وسمٌ صادقٌ لا زينة: القسمُ مفتوحٌ للقراءة والتسجيل،
                 ولا مخزونَ فيه بعد. وإخفاءُ ذلك حتى ينقر الزائرُ أسوأ.
@@ -83,8 +82,8 @@ export function DoorGrid() {
                   قريباً
                 </span>}
             </span>
-            <span className="text-[13px] leading-[1.7] text-muted">{door.body}</span>
-            <span className="text-[13px] font-semibold text-accent underline underline-offset-4">{door.cta}</span>
+            <span className="text-small text-muted">{door.body}</span>
+            <span className="text-small font-semibold text-gold-deep underline underline-offset-4">{door.cta}</span>
           </a>
         ))}
       </div>

@@ -81,3 +81,17 @@ export function formatArea(value: number | string): string {
     maximumFractionDigits: 2,
   }).format(amount);
 }
+
+/** رمزُ وحدة المساحة. «م²» للمتر المربّع، و«ط» للقيراط ونحوه.
+ *
+ *  **الوحدةُ تُكتب مع الرقم لا في عنوان العمود**: عمودٌ من أرقامٍ عاريةٍ لا
+ *  يُعرف جنسُها عند المسح السريع، والمقارنةُ هي كلُّ عمل هذه الشبكة.
+ */
+export function unitLabel(unit: string): string {
+  const MAP: Record<string, string> = {
+    sqm: "م²",
+    feddan: "فدّان",
+    qirat: "قيراط",
+  };
+  return MAP[unit] ?? unit;
+}

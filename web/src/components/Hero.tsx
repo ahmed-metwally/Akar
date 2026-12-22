@@ -2,7 +2,6 @@ import type { AreaNode } from "@/lib/api/areas";
 import type { Purpose } from "@/lib/display";
 import { BUDGET_BANDS, PROPERTY_TYPES } from "@/lib/search-filters";
 import { AreaPicker } from "./AreaPicker";
-import { HeroVideo } from "./HeroVideo";
 import { CashIcon, HomeIcon, SearchIcon } from "./icons";
 import { btnClass } from "./Btn";
 
@@ -20,75 +19,127 @@ export function Hero({
   areaId?: string;
 }) {
   return (
-    <>
-      <HeroVideo />
+    <section className="relative overflow-hidden bg-navy text-paper">
+      {/* وهجٌ ذهبيٌّ خافتٌ على طرف البداية — عمقٌ بلا تدرّجٍ صارخ. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-40 -start-40 size-[32rem] rounded-full bg-gold/10 blur-3xl"
+      />
 
-      <form className="relative z-2 mx-auto -mt-[46px] max-w-[1280px] px-7" action="/listings" method="get">
-        <input type="hidden" name="purpose" value={purpose} />
-        <div className="flex items-stretch gap-0 rounded-xl bg-surface p-2.5 shadow-raised">
-          {/*
-            الصندوقُ الحرُّ أولاً، وهو نفسُه صندوقُ `FilterBar` في صفحة النتائج:
-            **سؤالٌ واحد في الموضعين**. وكان الباحثُ يأتي برقم إعلانٍ سمعه في
-            التليفون فلا يجد أين يلصقه.
-          */}
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 px-4 py-1.5">
-            <span className="shrink-0 text-brand"><SearchIcon /></span>
-            <label className="sr-only" htmlFor="hero-q">
-              ابحث برقم الإعلان أو باسم المكان
-            </label>
-            <input
-              id="hero-q"
-              name="q"
-              type="search"
-              /* **كان بلا تنسيقٍ البتّة**: `searchbar__text` صنفٌ لا قاعدةَ
-                 له في الورقة، فورث الحقلُ افتراضَ المتصفّح — نصٌّ رماديٌّ
-                 صغير بجوار قوائمَ كحليّةٍ عريضة، في أبرز موضعٍ في الصفحة.
-                 والآن يُساوي جيرانَه. */
-              className="min-h-[44px] w-full border-0 bg-transparent text-[15px] font-semibold text-brand placeholder:font-normal placeholder:text-faint focus:rounded focus:outline-2 focus:outline-offset-2 focus:outline-accent"
-              placeholder="رقم الإعلان أو اسم المكان"
-            />
-          </div>
+      <div className="relative mx-auto max-w-[1180px] px-6 pt-20 pb-14">
+        <div>
+          {/* بلا سقفِ عرضٍ على العنوان: البانرُ كان يملأ نصفَ الصفّ، وبعد
+              حذفه صار حدُّ `20ch` يترك ثلثَ العرض فارغاً. */}
+          <h1 className="font-display text-[3.25rem]/[1.2] text-balance">
+            كلُّ إعلانٍ هنا{" "}
+            {/* الكلمةُ الوحيدةُ بالذهبي في الصفحة: هي دعوى المنصة كلُّها. */}
+            <span className="text-gold">من مالكه</span>.
+          </h1>
 
-          {/*
-            المحافظةُ ثم المركز: الشجرةُ 365 مركزاً في 27 محافظة، وقائمةٌ واحدة
-            بـ365 خياراً لا يختار منها أحد. والتفصيل في `AreaPicker`.
-          */}
-          <AreaPicker
-            idPrefix="hero"
-            governorates={governorates}
-            markazes={markazes}
-            governorate={governorate}
-            areaId={areaId}
-          />
+          <p className="mt-6 max-w-[62ch] text-[1.0625rem] text-paper/70">
+            لا وسيط، ولا رقمٌ مجهول. إثباتُ ملكيةٍ مقبولٌ قبل النشر، وتاريخُ
+            السعر مرصودٌ كما جرى — لا كما يُقال.
+          </p>
 
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 border-s border-hair px-4 py-1.5">
-            <span className="shrink-0 text-brand"><HomeIcon size={19} /></span>
-            <label className="sr-only" htmlFor="hero-type">نوع العقار</label>
-            <select id="hero-type" name="type" className="min-h-[44px] w-full cursor-pointer border-0 bg-transparent text-[15px] font-semibold text-brand focus:rounded focus:outline-2 focus:outline-offset-2 focus:outline-accent" defaultValue="">
-              <option value="">نوع العقار</option>
-              {PROPERTY_TYPES.map((t) => (
-                <option key={t.value} value={t.value}>{t.label}</option>
-              ))}
-            </select>
-          </div>
-
-          <div className="flex min-w-0 flex-1 items-center gap-2.5 border-s border-hair px-4 py-1.5">
-            <span className="shrink-0 text-brand"><CashIcon /></span>
-            <label className="sr-only" htmlFor="hero-budget">الميزانية</label>
-            <select id="hero-budget" name="budget" className="min-h-[44px] w-full cursor-pointer border-0 bg-transparent text-[15px] font-semibold text-brand focus:rounded focus:outline-2 focus:outline-offset-2 focus:outline-accent" defaultValue="">
-              <option value="">الميزانية</option>
-              {BUDGET_BANDS.map((b) => (
-                <option key={b.value} value={b.value}>{b.label}</option>
-              ))}
-            </select>
-          </div>
-
-          <button type="submit" className={btnClass("accent", "lg")}>
-            <SearchIcon />
-            بحث
-          </button>
+          {/* ثلاثُ دعاوى بخيطٍ ذهبيٍّ رفيع، لا ثلاثُ بطاقاتٍ بظلال.
+              الخيطُ يفصل ويُرتّب بثُمن ما يُكلّفه الصندوق. */}
+          <ul className="mt-12 grid gap-x-10 gap-y-3 text-small text-paper/75 sm:grid-cols-3">
+            {[
+              "إثباتُ ملكيةٍ قبل النشر",
+              "تاريخُ السعر مرصود",
+              "التواصلُ داخل المنصة",
+            ].map((claim) => (
+              <li key={claim} className="border-t-2 border-gold pt-3">
+                {claim}
+              </li>
+            ))}
+          </ul>
         </div>
-      </form>
-    </>
+
+      </div>
+
+      {/* ═══ أداةُ البحث ═══
+          على الأرضية الكحلية لا بطاقةً بيضاءَ تطفو فوق صورة. والحقولُ
+          مفصولةٌ بخيطٍ منطقيٍّ (`divide-x` يتبع الاتجاه في RTL). */}
+      <div className="relative mx-auto max-w-[1180px] px-6 pb-16">
+        <form
+          action="/listings"
+          method="get"
+          className="rounded-card border border-paper/15 bg-paper/5 p-2 backdrop-blur-sm"
+        >
+          <div className="flex flex-col gap-2 lg:flex-row lg:items-stretch">
+            {/* حقلُ النصّ الحرّ أوسعُ من غيره: هو الأكثرُ استعمالاً، ويقبل
+                رقمَ إعلانٍ يُقال في التليفون كما يقبل اسمَ مكان. */}
+            <label className="flex flex-[1.6] items-center gap-3 rounded-card bg-paper px-4 py-3">
+              <SearchIcon />
+              <span className="sr-only">ابحث</span>
+              <input
+                type="search"
+                name="q"
+                placeholder="رقم الإعلان، أو اسم المركز"
+                className="min-h-11 w-full border-0 bg-transparent text-body text-ink outline-none placeholder:text-faint"
+              />
+            </label>
+
+            <div className="flex flex-[2] gap-2">
+              <AreaPicker
+                governorates={governorates}
+                markazes={markazes}
+                governorate={governorate}
+                areaId={areaId}
+                idPrefix="hero"
+              />
+            </div>
+
+            <label className="flex flex-1 items-center gap-3 rounded-card bg-paper px-4 py-3">
+              <HomeIcon size={19} />
+              <span className="sr-only">نوع العقار</span>
+              <select
+                name="type"
+                defaultValue=""
+                className="min-h-11 w-full cursor-pointer border-0 bg-transparent text-body text-ink outline-none"
+              >
+                <option value="">كلُّ الأنواع</option>
+                {PROPERTY_TYPES.map((t) => (
+                  <option key={t.value} value={t.value}>
+                    {t.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className="flex flex-1 items-center gap-3 rounded-card bg-paper px-4 py-3">
+              <CashIcon />
+              <span className="sr-only">الميزانية</span>
+              <select
+                name="budget"
+                defaultValue=""
+                className="min-h-11 w-full cursor-pointer border-0 bg-transparent text-body text-ink outline-none"
+              >
+                <option value="">أيُّ ميزانية</option>
+                {BUDGET_BANDS.map((b) => (
+                  <option key={b.value} value={b.value}>
+                    {b.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <input type="hidden" name="purpose" value={purpose} />
+            <button
+              type="submit"
+              className="min-h-11 rounded-card bg-gold px-8 text-body font-semibold text-navy-deep transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+            >
+              بحث
+            </button>
+          </div>
+        </form>
+
+        <p className="mt-3 text-small text-paper/55">
+          كلُّ العقارات المنشورة على مِلْك مُتحقَّقة بنفس الشرط — فلا وسمَ
+          تحقُّقٍ على بطاقةٍ دون أخرى.
+        </p>
+      </div>
+    </section>
   );
 }

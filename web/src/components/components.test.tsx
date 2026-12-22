@@ -210,7 +210,7 @@ describe("SiteFooter", () => {
 
   it("ولا محافظةَ مكتوبةً بيدٍ في سطر العلامة", () => {
     const { container } = render(<SiteFooterView browse={PLACES} />);
-    const brand = container.querySelector(".sitefoot__brand")!.textContent ?? "";
+    const brand = container.querySelector("[data-brand]")!.textContent ?? "";
     // المنصةُ تغطّي مصر كلَّها؛ وذكرُ محافظةٍ في العلامة يُضيّقها بلا سبب.
     expect(brand).toContain("مصر");
     expect(brand).not.toContain("محافظة الشرقية");
@@ -238,7 +238,10 @@ describe("ListingCard", () => {
     const text = document.body.textContent ?? "";
     expect(text).toContain("1,450,000");
     expect(text).toContain("الزقازيق");
-    expect(text).toContain("3 غرف");
+    // **البطاقةُ صارت جدولاً مصغَّراً**: عنوانُ العمود فوق القيمة، لا
+    // «3 غرف» في سلسلةٍ واحدة — كي تُقرأ الشبكةُ رأسياً فتُقارَن القيم.
+    expect(text).toContain("الغرف");
+    expect(text).toContain("المساحة");
     expect(text).toContain("120 م²");
     expect(text).toContain("للبيع");
   });

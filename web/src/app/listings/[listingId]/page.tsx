@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PriceHistory } from "@/components/PriceHistory";
 import { AppShell } from "@/components/AppShell";
-import { getListing } from "@/lib/api/listings";
+import { lookupListing } from "@/lib/api/listings";
 import {
   attributeOrMissing,
   formatArea,
@@ -13,6 +13,10 @@ import {
 } from "@/lib/display";
 import { listingTitle, typeLabel, unitLabel } from "@/lib/listing-view";
 import { btnClass } from "@/components/Btn";
+import { Band } from "@/components/Band";
+import { SiteFooter } from "@/components/SiteFooter";
+import { TopBar } from "@/components/TopBar";
+import { UtilityBar } from "@/components/UtilityBar";
 
 type Props = { params: Promise<{ listingId: string }> };
 
@@ -24,8 +28,17 @@ type Props = { params: Promise<{ listingId: string }> };
  * الفتح: النوعُ والمركزُ والسعرُ والمساحة — ولا رقمَ تليفون (MELK-0008).
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const listing = await getListing((await params).listingId);
-  if (!listing) return { title: "إعلانٌ غيرُ متاح — مِلْك" };
+  const found = await lookupListing((await params).listingId);
+  // **صفحةُ الانقطاع لا تُفهرَس.** هي تُجيب 200 عمداً كي لا يُسقِط الزاحفُ
+  // الرابطَ من فهرسه، فلو فُهرِست بهذا الجواب حلّ نصُّ الانقطاع محلَّ الإعلان
+  // في نتائج البحث — وهو أسوأُ من إسقاطه.
+  if (found.state !== "found") {
+    return {
+      title: "إعلانٌ غيرُ متاح — مِلْك",
+      robots: { index: false, follow: true },
+    };
+  }
+  const listing = found.listing;
 
   const title = `${listingTitle(listing)} — ${formatPrice(Number(listing.price))} جنيه`;
   const description =
@@ -40,14 +53,49 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/listings/${listing.listing_id}` },
-    openGraph: { title, description, type: "article" },
+    // **صورةُ المعاينة معلَنةٌ لا مفترَضة**: `public/og.png` كانت موجودةً
+    // والفحصُ يطلب `og:image`، ولا شيءَ يُعلنها — فكان الفحصُ أحمرَ وصفحةُ
+    // الإعلان تُشارَك في واتساب بمربّعٍ فارغ.
+    openGraph: { title, description, type: "article", images: ["/og.png"] },
   };
 }
 
 export default async function ListingPage({ params }: Props) {
-  const listing = await getListing((await params).listingId);
+  const found = await lookupListing((await params).listingId);
+
+  // **انقطاعُ البوّابة ليس غياباً.** رابطُ إعلانٍ حيٍّ يُجيب 404 في انقطاعٍ
+  // عابر يُسقطه الزاحفُ من فهرسه ولا يعود إلا بزحفٍ آخرَ قد يتأخّر أسابيع —
+  // وهو الأصلُ الذي لأجله اختير الويبُ أولاً (MELK-0029 §٢). فالمطلوبُ 200
+  // وحالةُ انقطاعٍ مفهومة.
+  if (found.state === "down") {
+    return (
+      <>
+        <UtilityBar />
+        <TopBar current="/listings" />
+        <Band tone="light">
+          <div className="mx-auto max-w-[60ch] text-center">
+            <h1 className="font-display text-display text-navy">
+              تعذّر عرضُ هذا الإعلان
+            </h1>
+            <p className="mt-4 text-body text-muted">
+              الخدمةُ لا تستجيب الآن. الإعلانُ لم يُحذف، والرابطُ صحيح — أعِد
+              المحاولةَ بعد قليل.
+            </p>
+            <div className="mt-8">
+              <a className={btnClass("outline")} href="/listings">
+                تصفَّح باقي الإعلانات
+              </a>
+            </div>
+          </div>
+        </Band>
+        <SiteFooter />
+      </>
+    );
+  }
+
   // وغيرُ المنشور لا يُفرَّق عن غير الموجود: الفرقُ نفسُه معلومة.
-  if (!listing) notFound();
+  if (found.state === "missing") notFound();
+  const listing = found.listing;
 
   const purpose = readPurpose(listing.purpose);
   const rooms = listing.attributes?.rooms ?? null;

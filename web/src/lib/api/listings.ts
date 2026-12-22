@@ -141,12 +141,39 @@ export async function searchListings(query: SeekerQuery): Promise<ListingPage | 
 }
 
 /** إعلانٌ واحد، أو `null` إن لم يكن منشوراً أو لم تُجب البوّابة. */
-export async function getListing(id: string): Promise<ListingDetail | null> {
-  return unreachableAsNull(async () => {
+/**
+ * نتيجةُ طلب إعلانٍ بعينه — **وثلاثتُها مختلفة**:
+ *
+ *   · `found`  — الإعلانُ موجودٌ ومعه بياناتُه.
+ *   · `missing`— البوّابةُ أجابت ولا إعلانَ بهذا المعرّف ⇒ 404 صحيحة.
+ *   · `down`   — البوّابةُ لم تُجب ⇒ **200 وحالةُ انقطاع، لا 404**.
+ *
+ * **ولماذا يُفصَل الأخيران**: رابطُ إعلانٍ حيٍّ يُجيب 404 أثناء انقطاعٍ عابر
+ * يُسقطه الزاحفُ من فهرسه، ولا يعود إلا بعد زحفٍ آخرَ قد يتأخّر أسابيع. وهذا
+ * بعينه الأصلُ الذي لأجله اختير الويبُ أولاً (MELK-0029 §٢). و`getListing`
+ * كانت تُرجع `null` للحالتين، فتنادي الصفحةُ `notFound()` على انقطاع.
+ */
+export type ListingLookup =
+  | { state: "found"; listing: ListingDetail }
+  | { state: "missing" }
+  | { state: "down" };
+
+export async function lookupListing(id: string): Promise<ListingLookup> {
+  try {
     const { data, error } = await createGatewayClient().GET(
       "/api/v1/listings/{listing_id}",
       { params: { path: { listing_id: id } } },
     );
-    return error ? null : (data ?? null);
-  });
+    if (error || !data) return { state: "missing" };
+    return { state: "found", listing: data };
+  } catch {
+    // عطبُ النقل: عنوانٌ لا يُحلّ، أو رفضُ اتصال. وليس غياباً.
+    return { state: "down" };
+  }
+}
+
+/** @deprecated استعمل `lookupListing`: هذه تُسوّي الانقطاعَ بالغياب. */
+export async function getListing(id: string): Promise<ListingDetail | null> {
+  const found = await lookupListing(id);
+  return found.state === "found" ? found.listing : null;
 }

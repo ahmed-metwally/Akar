@@ -14,11 +14,11 @@ type Tone = "accent" | "navy" | "outline";
 type Size = "sm" | "md" | "lg";
 
 const TONE: Record<Tone, string> = {
-  accent: "border-transparent bg-accent text-white hover:bg-accent-dark hover:text-white",
-  navy: "border-transparent bg-brand text-white hover:bg-brand-dark hover:text-white",
+  accent: "border-transparent bg-gold text-navy-deep hover:bg-gold-lift hover:text-navy-deep",
+  navy: "border-transparent bg-navy text-paper hover:bg-navy-deep hover:text-paper",
   outline:
-    "border-hair-strong bg-surface font-semibold text-brand " +
-    "hover:border-brand-tint hover:bg-brand-wash hover:text-brand",
+    "border-navy bg-transparent font-semibold text-navy " +
+    "hover:bg-navy hover:text-paper",
 };
 
 const SIZE: Record<Size, string> = {
@@ -39,7 +39,7 @@ export function btnClass(tone: Tone = "accent", size: Size = "md", extra?: strin
 function classes(tone: Tone, size: Size, extra?: string) {
   return [
     "inline-flex cursor-pointer items-center justify-center gap-2",
-    "rounded-lg border font-bold hover:no-underline",
+    "rounded-card border font-semibold hover:no-underline",
     TONE[tone],
     SIZE[size],
     extra,

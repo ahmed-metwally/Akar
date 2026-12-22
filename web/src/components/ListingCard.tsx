@@ -3,9 +3,10 @@ import {
   formatArea,
   formatPrice,
   purposeLabel,
+  unitLabel,
   type Purpose,
 } from "@/lib/display";
-import { AreaIcon, BedIcon, PinIcon } from "./icons";
+import { PinIcon } from "./icons";
 
 /**
  * ما تعرضه البطاقة. ولا رقمَ تليفون فيها (MELK-0008)، ولا نسبةَ توافق
@@ -29,47 +30,88 @@ export type ListingCardView = {
   areaUnit: string;
 };
 
+/** بطاقةُ إعلان.
+ *
+ *  **تملأ ارتفاعَ صفِّها** (`h-full`) والسعرُ يُدفَع إلى أسفلها (`mt-auto`).
+ *  وبغيرهما يتبع كلُّ سعرٍ طولَ ما فوقه، فيتراقص على أربعة مستوياتٍ في الصفّ
+ *  الواحد — والسعرُ أولُ ما تمسحه العين في شبكةٍ كهذه.
+ */
+/** بطاقةُ إعلان — **السعرُ عنوانُها لا الصورة**.
+ *
+ *  المنتجُ قائمٌ على المقارنة قبل التوصية (MELK-0017)، والعينُ تقارن بالسعر
+ *  أولاً. وصورةُ العقار ليست ما تملكه مِلْك ولا يملكه غيرُها — فتُعطى شريطاً
+ *  هادئاً وتُترك.
+ *
+ *  **والبياناتُ جدولٌ مصغَّرٌ لا شاراتٍ متناثرة.** الشاراتُ أجملُ منفردةً
+ *  وأعجزُ في شبكة: قيمةُ «الغرف» تقع في موضعٍ مختلفٍ في كلِّ بطاقةٍ بحسب طول
+ *  ما قبلها، فلا تُقارَن إلا بقراءةِ كلِّ بطاقةٍ على حدة. وبعنوانٍ ثابتٍ فوق
+ *  كلِّ عمودٍ تُقرأ الشبكةُ رأسياً.
+ *
+ *  **ولا وسمَ تحقُّقٍ هنا** (انظر أعلاه): سطرٌ واحدٌ على الصفحة لا ختمٌ على
+ *  كلِّ بطاقة.
+ */
 export function ListingCard({ listing }: { listing: ListingCardView }) {
-  return (
-    <article className="card relative">
-      <div className="flex aspect-16/11 items-center justify-center bg-chip text-[11.5px] text-faint">
-        صورة العقار
-      </div>
-      {/* `end-3` لا `right-3`: الشارةُ على طرف النهاية — يسارٌ في
-          العربية، يمينٌ لو قُلبت الواجهةُ يوماً. */}
-      <span className="absolute end-3 top-3 rounded-full bg-brand px-3.5 py-1 text-[11.5px] font-bold text-white">{purposeLabel(listing.purpose)}</span>
+  const facts = [
+    {
+      label: "المساحة",
+      // **الوحدةُ مع الرقم لا في العنوان**: «م²» جزءٌ من القيمة، وفصلُها
+      // يجعل العمودَ أرقاماً عاريةً لا يُعرف جنسُها عند المسح السريع.
+      value:
+        listing.areaSize === null
+          ? attributeOrMissing(null)
+          : `${formatArea(listing.areaSize)} ${unitLabel(listing.areaUnit)}`,
+    },
+    { label: "الغرف", value: attributeOrMissing(listing.rooms) },
+  ];
 
-      <div className="px-4 pt-4 pb-[18px]">
-        <a className="mb-3 block text-base font-bold text-brand hover:text-accent-dark hover:no-underline" href={`/listings/${listing.id}`}>
+  return (
+    <article className="card group flex h-full flex-col transition-colors hover:border-navy-soft">
+      <div className="relative flex aspect-[16/7] items-center justify-center bg-mist">
+        <span className="text-micro text-faint">صورة العقار</span>
+        <span className="absolute end-3 top-3 rounded-seal bg-navy px-3 py-1 text-micro font-semibold text-paper">
+          {purposeLabel(listing.purpose)}
+        </span>
+      </div>
+
+      <div className="flex flex-1 flex-col p-4">
+        {/* `tabular-nums` كي تقع خاناتُ الأسعار تحت بعضها في العمود الواحد:
+            بغيرها يتذبذب موضعُ الفاصلة فتفقد الشبكةُ قابليةَ المسح. */}
+        <p className="text-title font-semibold tabular-nums text-navy">
+          {formatPrice(listing.price)}{" "}
+          <span className="text-small font-normal text-muted">
+            {listing.purpose === "rent" ? "جنيه / شهر" : "جنيه"}
+          </span>
+        </p>
+
+        <a
+          href={`/listings/${listing.id}`}
+          className="mt-1 text-body text-ink hover:text-navy hover:underline"
+        >
           {listing.title}
         </a>
 
-        {/*
-          رقمُ الإعلان: ستُّ خاناتٍ تُقال في التليفون ويُبحث بها. والمعرّفُ
-          الطويل في الرابط لا يُملى ولا يُحفظ.
-        */}
-        <p className="m-0 text-xs text-faint">رقم الإعلان {listing.reference}</p>
+        <p className="mt-1 flex items-center gap-1.5 text-small text-muted">
+          <PinIcon />
+          {listing.markaz}
+        </p>
 
-        <div className="flex flex-wrap items-center gap-3.5 border-b border-hair pb-3">
-          <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted [&>svg]:shrink-0 [&>svg]:text-faint">
-            <PinIcon size={15} />
-            {listing.markaz}
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted [&>svg]:shrink-0 [&>svg]:text-faint">
-            <BedIcon />
-            {attributeOrMissing(listing.rooms)} غرف
-          </span>
-          <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted [&>svg]:shrink-0 [&>svg]:text-faint">
-            <AreaIcon />
-            {listing.areaSize === null ? attributeOrMissing(null) : formatArea(listing.areaSize)}{" "}
-            {listing.areaUnit}
-          </span>
-        </div>
+        <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-hair pt-3">
+          {facts.map((fact) => (
+            <div key={fact.label}>
+              <dt className="text-micro text-faint">{fact.label}</dt>
+              <dd className="text-small font-semibold tabular-nums text-ink">
+                {fact.value}
+              </dd>
+            </div>
+          ))}
+        </dl>
 
-        <p className="mt-3 text-[21px] font-bold text-accent-dark">
-          {formatPrice(listing.price)}{" "}
-          <span className="text-[13px] font-medium">
-            {listing.purpose === "rent" ? "جنيه / شهر" : "جنيه"}
+        {/* رقمُ الإعلان يُقال في التليفون، فيُكتب بأرقامٍ مرتَّبةٍ ويُنتقى
+            بالنقر المزدوج — لا يختبئ في سطرٍ رماديٍّ صغير. */}
+        <p className="mt-auto pt-3 text-micro text-faint">
+          رقم الإعلان{" "}
+          <span className="select-all font-semibold tabular-nums text-muted">
+            {listing.reference}
           </span>
         </p>
       </div>

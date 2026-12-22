@@ -18,8 +18,8 @@ export function ListingGrid({
 }) {
   if (unavailable) {
     return (
-      <section className="rounded-card border border-dashed border-hair-strong bg-surface-sunken px-8 py-[52px] text-center">
-        <h2 className="mb-2.5 text-xl text-brand">تعذّر عرضُ الإعلانات الآن</h2>
+      <section className="rounded-card border border-dashed border-edge bg-mist px-8 py-[52px] text-center">
+        <h2 className="mb-2.5 text-xl text-navy">تعذّر عرضُ الإعلانات الآن</h2>
         <p className="mx-auto mb-[22px] max-w-[54ch] text-[14.5px] text-muted">
           الخللُ عندنا لا في بحثك، ولا نعرض لك نتائجَ قديمة بدلاً منها. أعِد
           المحاولة بعد قليل.
@@ -30,8 +30,8 @@ export function ListingGrid({
 
   if (listings.length === 0) {
     return (
-      <section className="rounded-card border border-dashed border-hair-strong bg-surface-sunken px-8 py-[52px] text-center">
-        <h2 className="mb-2.5 text-xl text-brand">لا إعلانات معروضة بعد</h2>
+      <section className="rounded-card border border-dashed border-edge bg-mist px-8 py-[52px] text-center">
+        <h2 className="mb-2.5 text-xl text-navy">لا إعلانات معروضة بعد</h2>
         <p className="mx-auto mb-[22px] max-w-[54ch] text-[14.5px] text-muted">
           احفظ بحثك، ونُنبّهك عند أول إعلانٍ مطابق — فلا تحتاج أن تعود تتفقّد.
         </p>
@@ -42,8 +42,11 @@ export function ListingGrid({
     );
   }
 
+  // **ثلاثةُ أعمدةٍ مصرَّحٌ بها لا `auto-fill`.** التعبئةُ التلقائية تُعطي
+  // أربعةً على الشاشة العريضة، فتترك ستةَ إعلاناتٍ صفّاً ثانياً فيه اثنان
+  // وفراغاً بعرض عمودين. وثلاثةٌ تقسم الستةَ صفّين تامّين.
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(268px,1fr))] gap-5">
+    <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {listings.map((listing) => (
         <ListingCard key={listing.id} listing={listing} />
       ))}

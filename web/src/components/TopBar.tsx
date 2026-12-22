@@ -1,5 +1,4 @@
 import { HeartIcon, HomeIcon, UserIcon } from "./icons";
-import { btnClass } from "./Btn";
 
 const NAV = [
   { href: "/", label: "الرئيسية" },
@@ -24,11 +23,11 @@ function NavLink({ href, label, current }: {
       aria-current={current ? "page" : undefined}
       data-current={current || undefined}
       className={[
-        "border-b-[3px] px-3 py-6 text-[14.5px] text-brand",
-        "hover:text-accent-dark hover:no-underline",
-        current
-          ? "border-accent font-bold text-accent-dark"
-          : "border-transparent font-medium",
+        // الحدُّ موجودٌ دائماً وشفّافٌ في غير الحالي، وإلا قفز الشريطُ
+        // ثلاثَ بكسلاتٍ كلَّما انتقل المستخدم.
+        "border-b-2 px-3 py-5 text-small text-paper/85",
+        "hover:text-gold hover:no-underline",
+        current ? "border-gold font-semibold text-gold" : "border-transparent",
       ].join(" ")}
     >
       {label}
@@ -38,27 +37,29 @@ function NavLink({ href, label, current }: {
 
 export function TopBar({ current }: { current: string }) {
   return (
-    <header
-      data-topnav
-      className="sticky top-0 z-40 border-b border-hair bg-surface"
-    >
-      <div className="mx-auto flex max-w-[1280px] items-center gap-[22px] px-7 min-h-(--topbar-h)">
-        <a className="flex items-center gap-2.5 hover:no-underline" href="/">
-          <span className="flex text-accent">
-            <HomeIcon size={30} />
-          </span>
-          <span className="flex flex-col leading-[1.15]">
-            <span className="text-[25px] font-bold text-brand">مِلْك</span>
-            {/* السطرُ الصغير تحت الاسم: وعدُ المنصة في أربع كلمات. */}
-            <span className="text-[9.5px] tracking-[.02em] text-accent-dark">
-              عقارك .. من صاحبه
+    <header data-topnav className="sticky top-0 z-40 bg-navy-deep">
+      <div className="mx-auto flex max-w-[1180px] items-stretch gap-6 ps-6 min-h-(--topbar-h)">
+        <a className="flex items-center gap-3 self-center hover:no-underline" href="/">
+          {/* **الشعارُ في مربّعٍ ذهبيٍّ مصمت** — علامةُ المرجع الأولى. ومربّعٌ
+              ملوّنٌ يثبت العلامةَ على أيِّ أرضيةٍ أتت، بخلاف أيقونةٍ عائمةٍ
+              تذوب في الداكن. */}
+          {/* **لوحةٌ ذهبيةٌ تحمل العلامةَ كلَّها** — أيقونةً واسماً وسطراً
+              تحته — لا أيقونةً ذهبيةً بجوار نصٍّ أبيض. واللوحةُ المصمتةُ
+              تُثبّت العلامةَ على أيِّ أرضيةٍ أتت، وهي علامةُ المرجع. */}
+          <span className="flex items-center gap-2.5 rounded-card bg-gold px-3.5 py-2 text-navy-deep">
+            <HomeIcon size={24} />
+            <span className="flex flex-col leading-none">
+              <span className="font-display text-title font-bold">مِلْك</span>
+              <span className="mt-1 text-[0.625rem] font-semibold">
+                عقارك .. من صاحبه
+              </span>
             </span>
           </span>
         </a>
 
         {/* `mx-auto` على القائمة وحدَها تدفعها إلى الوسط وتترك العلامةَ
             والأزرارَ على الطرفين — بلا عنصرٍ فارغٍ للمباعدة. */}
-        <nav className="mx-auto flex gap-1.5" aria-label="التنقّل الرئيسي">
+        <nav className="mx-auto flex items-center gap-2" aria-label="التنقّل الرئيسي">
           {NAV.map((item) => (
             <NavLink
               key={item.href}
@@ -69,16 +70,21 @@ export function TopBar({ current }: { current: string }) {
           ))}
         </nav>
 
-        <div className="flex items-center gap-4">
+        <div className="flex items-stretch gap-5">
           <a
-            className="inline-flex items-center gap-[7px] text-sm text-brand hover:text-accent-dark hover:no-underline"
+            className="inline-flex items-center gap-[7px] text-sm text-navy hover:text-gold-deep hover:no-underline"
             href="/saved"
           >
             <HeartIcon />
             المفضّلة
           </a>
-          <span className="h-[26px] w-px bg-hair-strong" aria-hidden="true" />
-          <a className={btnClass("accent", "sm")} href="/account">
+          {/* **الزرُّ يلتصق بأعلى الهيدر ويمتدّ إلى أسفله** — لا يطفو في
+              وسطه. وهو في المرجع كتلةٌ ذهبيةٌ كاملةُ الارتفاع، فتُقرأ امتداداً
+              للشريط الذهبيِّ فوقها لا زرّاً صغيراً عائماً. */}
+          <a
+            className="-my-px inline-flex items-center gap-2 self-stretch bg-gold px-7 text-small font-bold tracking-[0.06em] text-navy-deep hover:bg-gold-lift hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy-deep"
+            href="/account"
+          >
             <UserIcon />
             دخول / تسجيل
           </a>

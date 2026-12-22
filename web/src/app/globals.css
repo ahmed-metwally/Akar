@@ -1,59 +1,85 @@
 @import "tailwindcss";
 
-/* ═══════════════════════ هويةُ مِلْك ═══════════════════════
+/* ═══════════════════ مِلْك — نظامُ التصميم ═══════════════════
 
-   **التوكناتُ هنا لا في `:root`.** `@theme` تُسجّلها عند Tailwind فيُولّد منها
-   أدواتٍ حقيقية: `bg-brand` و`text-muted` و`border-strong` و`shadow-card`.
-   ولو بقيت في `:root` لظلّت متغيّراتٍ تُكتب بـ`[background:var(--brand)]` —
-   أي Tailwind بلا فائدته.
+   **الاتجاه: «سندٌ لا إعلان».** موثوقٌ · هادئٌ · كثيفٌ بالمعلومة.
 
-   والقيمُ هي هي حرفاً بحرف، فالشكلُ لا يتغيّر بهذه الهجرة. وهذا مقصود:
-   هجرةُ تنسيقٍ وتغييرُ تصميمٍ في دفعةٍ واحدةٍ تجعل كلَّ فرقٍ بصريٍّ سؤالاً
-   بلا جواب — أهو خطأُ نقلٍ أم قرارُ تصميم؟
+   والقرارُ الذي يميّزه: **ما تملكه مِلْك ولا يملكه غيرُها في مصر ليس
+   التصوير — بل أن كلَّ إعلانٍ من مالكٍ مُتحقَّقٍ منه، ومعه تاريخُ سعرٍ
+   مرصود.** فالبطاقةُ تُبنى على البيانات والسند، لا على صورةٍ كبيرة.
+   والصورةُ تخدم، ولا تتصدّر.
 
-   **وخمسةُ أسماءٍ وهمية أسقطت هذه الواجهةَ من قبل**: `--navy` و`--gold`
-   و`--panel` و`--line` و`--ink` — لا وجودَ لها، واللونُ يُورَّث فبدا النصُّ
-   سليماً، **والخلفيةُ لا تُورَّث فذهبت كلُّ خلفيةٍ شفّافةً** في ثلاثة عشر
-   موضعاً. ومع `@theme` يصير اسمٌ غيرُ موجودٍ أداةً غيرَ موجودة، فلا تُولَّد
-   أصلاً ولا تمرّ صامتة.                                                    */
+   وكلُّ قيمةٍ من هنا. لا لونَ ولا تباعدَ ولا حجمَ خطٍّ خارج هذا الباب.       */
 
 @theme {
-  /* الكحليُّ والذهبي */
-  --color-brand:        #1b2b4b;
-  --color-brand-dark:   #16233e;
-  --color-brand-tint:   #2f4473;
-  --color-brand-wash:   #f2f5fa;
-  --color-accent:       #c6a04a;
-  --color-accent-dark:  #a9853a;
-  --color-accent-wash:  #fbf6ea;
+  /* ══ اللوحة مأخوذةٌ من المرجع الذي اختاره مالك المنتج ══
+     استُخرجت القيمُ من الصورة نفسِها بتجميع البكسلات لا بالعين:
+     الكحليُّ يتكتّل عند #07112c، والذهبيُّ الكهرمانيُّ عند #e9a806.         */
 
-  /* الأسطحُ والنصّ */
-  --color-surface:        #ffffff;
-  --color-surface-sunken: #fafbfc;
-  --color-ink:            #1f2430;
-  --color-muted:          #6b7280;
-  --color-faint:          #a3aab6;
-  --color-hair:           #ececec;
-  --color-hair-strong:    #d8dbe0;
-  --color-chip:           #f3f4f6;
+  /* ── كحليٌّ عميق: أرضيةُ الأشرطة ── */
+  --color-navy-deep: #07112c;   /* الشريطُ العلويُّ والذيل */
+  --color-navy:      #0f1a38;   /* أشرطةُ المحتوى الداكنة */
+  --color-navy-soft: #1c2a52;   /* حدودٌ وفواصلُ داخل الداكن */
+  --color-navy-wash: #eef0f6;
 
-  /* القبول: شارةُ «إثباتٌ مقبول» وما جرى مجراها */
-  --color-ok-bg:     #e8f3ec;
-  --color-ok-border: #bcdcc7;
-  --color-ok-text:   #1d6b3a;
+  /* ── الذهبيُّ الكهرماني: الفعلُ والتمييز ── */
+  --color-gold:      #e9a806;
+  --color-gold-lift: #f3c04a;   /* تمرير المؤشّر */
+  --color-gold-deep: #c58f05;   /* الضغط، والنصُّ الذهبيُّ على أبيض */
+  --color-gold-wash: #fdf6e4;
 
-  --radius-card: 10px;
-  --radius-pill: 6px;
+  /* ── المحايدات ── */
+  --color-paper:  #ffffff;
+  --color-mist:   #fafafa;   /* أرضيةُ الأشرطة الفاتحة */
+  --color-panel:  #f3f3f1;   /* لوحُ البطاقة — رماديٌّ لا أبيض */
+  --color-hair:   #e4e4e1;
+  --color-edge:   #d0d0cc;
+  --color-faint:  #8b8f98;
+  --color-muted:  #4e5462;
+  --color-ink:    #11141c;
 
-  --shadow-card:   0 2px 10px rgba(27, 43, 75, 0.06);
-  --shadow-raised: 0 10px 34px rgba(27, 43, 75, 0.13);
+  /* ── الحالة ── */
+  --color-proof:      #16653c;
+  --color-proof-wash: #eaf4ee;
+  --color-proof-edge: #bfdccb;
+  --color-warn:       #9a3412;
+  --color-warn-wash:  #fdf0e9;
 
-  /* Noto Kufi Arabic للعربية، وهو خطُّ المنصة الرسمية المصرية — فالقارئُ
-     المصريّ يقرأ العقارَ بهذا الشكل أصلاً. وهو كوفيٌّ هندسيّ، أعرضُ من نسخيّ
-     وأبطأُ قراءةً في الفقرات الطويلة، فالمتنُ يأخذ ارتفاعَ سطرٍ أوسع.
-     ولا حرفَ لاتينياً فيه، فالأرقامُ والكلماتُ الإنجليزية تسقط على بديلٍ
-     مذكورٍ بعده — وهذا مقصودٌ لا نقص. */
-  --font-ui: "Noto Kufi Arabic", system-ui, sans-serif;
+  /* ── الزوايا شبه قائمة ──
+     المرجعُ يستعمل نصفَ قطرٍ ضئيلاً جداً: ٣ بكسلات على الأزرار واللوحات.
+     وهذا ما يعطيه طابعَه المؤسّسيَّ الحادّ — ورفعُه إلى ١٢ يُحوّله إلى
+     واجهةٍ استهلاكيةٍ أخرى. والاستثناءُ الوحيد: الشاراتُ دائريةٌ تامّة. */
+  --radius-card: 3px;
+  --radius-seal: 999px;
+
+  --shadow-lift: 0 18px 48px -12px rgb(7 17 44 / 0.35);
+
+  --font-display: "Noto Kufi Arabic", system-ui, sans-serif;
+  --font-ui: "IBM Plex Sans Arabic", "Noto Kufi Arabic", system-ui, sans-serif;
+
+  --text-display: 2.125rem;  --text-display--line-height: 1.3;
+  --text-title:   1.25rem;   --text-title--line-height: 1.45;
+  --text-body:    1rem;      --text-body--line-height: 1.75;
+  --text-small:   0.875rem;  --text-small--line-height: 1.6;
+  --text-micro:   0.75rem;   --text-micro--line-height: 1.5;
+}
+
+:root {
+  --topbar-h: 68px;
+  --sidebar-w: 248px;
+
+  /* ── جسرٌ مؤقّت ──
+     ما بقي من قواعد BEM يقرأ الأسماءَ القديمة. ويُحذف هذا الباب كلُّه مع
+     آخرِ قاعدةٍ منها — وبقاؤه بعدها يعني أن اسماً ميّتاً ما زال يعمل، وهو
+     بعينه ما جعل خمسةَ أسماءٍ وهميةٍ تمرّ صامتةً من قبل. */
+  --brand: var(--color-navy);          --brand-dark: var(--color-navy-deep);
+  --accent: var(--color-gold);         --accent-dark: var(--color-gold-deep);
+  --surface: var(--color-paper);       --surface-sunken: var(--color-mist);
+  --border: var(--color-hair);         --border-strong: var(--color-edge);
+  --chip: var(--color-panel);           --bg: var(--color-mist);
+  --text: var(--color-ink);            --muted: var(--color-muted);
+  --faint: var(--color-faint);
+  --radius: var(--radius-card);        --radius-sm: 8px;
 }
 
 /* ═══ أدواتٌ مركّبة ═══
@@ -62,8 +88,11 @@
    ولا يُوضَع هنا إلا ما تكرّر فعلاً في عشرة مواضعَ فأكثر؛ وما دون ذلك
    يُكتب أدواتٍ في موضعه، فالبحثُ عن اسمٍ في ملفٍّ آخر أغلى من سطرٍ أطول. */
 
+/* **الحدُّ الفاصل لا الظلّ.** الظلُّ على كلِّ بطاقةٍ يصنع ضبابةً رماديةً
+   تُفقِد الصفحةَ حِدَّتها، والحدُّ أوضحُ وأرخصُ ويعمل في الوضع الداكن.
+   والظلُّ محفوظٌ لما يطفو فوق الصفحة فعلاً (`shadow-lift`). */
 @utility card {
-  @apply overflow-hidden rounded-card border border-hair bg-surface shadow-card;
+  @apply overflow-hidden rounded-card border border-hair bg-panel;
 }
 
 @utility badge-base {
@@ -72,11 +101,11 @@
 }
 
 @utility badge-ok {
-  @apply badge-base border border-ok-border bg-ok-bg text-ok-text;
+  @apply badge-base border border-proof-edge bg-proof-wash text-proof;
 }
 
 @utility badge-muted {
-  @apply badge-base bg-chip text-muted;
+  @apply badge-base bg-mist text-muted;
 }
 
 /* المقاساتُ البنيويةُ تبقى متغيّراتٍ عادية: لا أداةَ تُولَّد منها، وتُقرأ في
@@ -118,8 +147,8 @@
 
   --radius: 10px;
   --radius-sm: 6px;
-  --shadow-card: 0 2px 10px rgba(27, 43, 75, 0.06);
-  --shadow-raised: 0 10px 34px rgba(27, 43, 75, 0.13);
+  --: 0 2px 10px rgba(27, 43, 75, 0.06);
+  --shadow-lift: 0 10px 34px rgba(27, 43, 75, 0.13);
 
   --topbar-h: 72px;
   --sidebar-w: 248px;
@@ -138,14 +167,20 @@
 html, body { margin: 0; padding: 0; }
 
 body {
-  background: var(--bg);
-  color: var(--text);
+  background: var(--color-mist);
+  color: var(--color-ink);
   font-family: var(--font-ui);
-  font-size: 14px;
-  /* الكوفيُّ أعرضُ من النسخيّ وأبطأُ قراءةً في المتن، فالسطرُ يأخذ تنفّساً
-     أوسع — 1.6 كانت مضبوطةً على خطٍّ أضيق. */
-  line-height: 1.75;
+  /* الأساسُ ١٦ بكسل: أقلُّ منه يُرهق في العربية، وكان ١٤. */
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
   -webkit-font-smoothing: antialiased;
+}
+
+/* **العناوينُ وحدَها بالكوفي.** ولا وزنَ ثالث: ٤٠٠ و٧٠٠ لا غير. */
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 h1, h2, h3 { font-family: var(--font-display); font-weight: 700; margin: 0; line-height: 1.3; }
@@ -159,8 +194,17 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 }
 
 /* ── الواجهة الكبرى ──────────────────────────────────────────────────────── */
-.hero { position: relative; background: var(--brand); line-height: 0; }
-.hero__banner { display: block; width: 100%; height: auto; }
+.hero { position: relative; background: var(--color-navy); line-height: 0; height: 100%; }
+/* **الصورةُ تملأ لوحتَها وتُقصّ، ولا تُملي ارتفاعَها على العمود.**
+   بانرٌ عرضُه ٢٠٤٨ في عمودٍ ضيّقٍ يصير شريطاً نحيلاً أعلى الفراغ. */
+.hero__banner {
+  display: block; width: 100%; height: 100%;
+  min-height: 22rem; object-fit: cover;
+  /* **الإطارُ على المدينة لا على نصِّ البانر.** البانرُ يحمل عنوانَه المطبوع
+     في أعلاه، وهو يزاحم عنوانَ الواجهة ويُقصّ نصفُه في عمودٍ ضيّق. وبإنزال
+     الإطار يبقى المشهدُ ويذهب النصُّ المكرَّر. */
+  object-position: 50% 88%;
+}
 
 /* الفيديو فوق البانر لا بدلَه، فارتفاعُ القسم يبقى ارتفاعَ الصورة. */
 .hero__video {
@@ -594,52 +638,6 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   ويقع شريطُه السفلي أبعدَ من أعمدته. والانضباطُ أن يتشارك الثلاثةُ نفسَ العرض
   ونفسَ الحشو.
 */
-.sitefoot {
-  margin-top: 0;
-  clear: both;
-  border-top: 1px solid var(--border);
-  background: var(--surface-sunken);
-}
-.sitefoot__inner {
-  max-width: 1280px;
-  margin-inline: auto;
-  padding-inline: 28px;
-}
-.sitefoot__cols {
-  display: grid;
-  /* أربعةُ أعمدةٍ صريحة لا `auto-fit`: الأخيرُ كان يتمدّد على الشاشة العريضة
-     فتختلف مسافاتُ الأعمدة بعضِها عن بعض. */
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 26px 32px;
-  padding-block: 34px 26px;
-}
-.sitefoot__head {
-  margin: 0 0 12px;
-  font-family: var(--font-display);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--brand);
-}
-.sitefoot__list { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
-.sitefoot__list a {
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--muted);
-  text-decoration: none;
-}
-.sitefoot__list a:hover { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
-.sitefoot__bar { border-top: 1px solid var(--border); }
-.sitefoot__barrow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px 24px;
-  align-items: baseline;
-  justify-content: space-between;
-  padding-block: 16px;
-  font-size: 12px;
-  color: var(--faint);
-}
-.sitefoot__brand { font-family: var(--font-display); font-weight: 700; color: var(--brand); }
 
 @media (max-width: 900px) {
   .sitefoot__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }

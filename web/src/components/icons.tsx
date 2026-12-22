@@ -63,3 +63,10 @@ export const ChatIcon = ({ size = 17 }: P) => (
 export const ChevronIcon = ({ size = 16, flipped = false }: P & { flipped?: boolean }) => (
   <svg {...base(size)} style={{ transform: flipped ? "rotate(180deg)" : undefined, transition: "transform .22s ease" }}><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
 );
+
+export const MailIcon = ({ size = 14 }: P) => (
+  <svg {...base(size)}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 6.5l8.5 6 8.5-6" /></svg>
+);
+export const PhoneIcon = ({ size = 14 }: P) => (
+  <svg {...base(size)}><path d="M6.5 3h3l1.5 4-2 1.4a12 12 0 0 0 5.6 5.6L16 12l4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3.5 5.2 2 2 0 0 1 5.5 3z" /></svg>
+);

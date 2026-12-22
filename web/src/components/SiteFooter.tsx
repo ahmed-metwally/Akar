@@ -52,11 +52,11 @@ export async function SiteFooter() {
 
 export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
   return (
-    <footer className="sitefoot">
-      <div className="sitefoot__inner sitefoot__cols">
-        <section className="sitefoot__col">
-          <h2 className="sitefoot__head">تصفَّح بالمكان</h2>
-          <ul className="sitefoot__list">
+    <footer className="w-full bg-navy-deep text-paper">
+      <div className="mx-auto grid max-w-[1180px] gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
+        <section className="">
+          <h2 className="mb-4 border-b border-paper/15 pb-3 font-display text-body font-bold text-gold">تصفَّح بالمكان</h2>
+          <ul className="grid gap-2.5 text-small">
             {browse.map((a) => (
               <li key={a.id}>
                 <a href={`/listings?area_id=${encodeURIComponent(a.id)}`}>{a.name_ar}</a>
@@ -65,9 +65,9 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
           </ul>
         </section>
 
-        <section className="sitefoot__col">
-          <h2 className="sitefoot__head">للبيع</h2>
-          <ul className="sitefoot__list">
+        <section className="">
+          <h2 className="mb-4 border-b border-paper/15 pb-3 font-display text-body font-bold text-gold">للبيع</h2>
+          <ul className="grid gap-2.5 text-small">
             {browse.slice(0, 6).map((a) => (
               <li key={a.id}>
                 <a href={`/listings?purpose=sale&area_id=${encodeURIComponent(a.id)}`}>
@@ -78,9 +78,9 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
           </ul>
         </section>
 
-        <section className="sitefoot__col">
-          <h2 className="sitefoot__head">للإيجار</h2>
-          <ul className="sitefoot__list">
+        <section className="">
+          <h2 className="mb-4 border-b border-paper/15 pb-3 font-display text-body font-bold text-gold">للإيجار</h2>
+          <ul className="grid gap-2.5 text-small">
             {browse.slice(0, 6).map((a) => (
               <li key={a.id}>
                 <a href={`/listings?purpose=rent&area_id=${encodeURIComponent(a.id)}`}>
@@ -91,9 +91,9 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
           </ul>
         </section>
 
-        <section className="sitefoot__col">
-          <h2 className="sitefoot__head">المنصّة</h2>
-          <ul className="sitefoot__list">
+        <section className="">
+          <h2 className="mb-4 border-b border-paper/15 pb-3 font-display text-body font-bold text-gold">المنصّة</h2>
+          <ul className="grid gap-2.5 text-small">
             <li><a href="/owners">مالكُ عقار</a></li>
             <li><a href="/developers">مطوّرٌ عقاري</a></li>
             <li><a href="/about">عن مِلْك</a></li>
@@ -104,9 +104,9 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
         </section>
       </div>
 
-      <div className="sitefoot__bar">
-        <div className="sitefoot__inner sitefoot__barrow">
-          <span className="sitefoot__brand">مِلْك — سوقُ العقارات في مصر</span>
+      <div className="border-t border-paper/15">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-6 py-5 text-micro text-paper/60">
+          <span data-brand className="font-display text-small text-paper">مِلْك — سوقُ العقارات في مصر</span>
           <span>التواصلُ داخل المنصة: لا يُعرض رقمُ تليفونٍ على أي صفحة.</span>
         </div>
       </div>
