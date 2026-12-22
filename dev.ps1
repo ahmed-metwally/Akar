@@ -8,10 +8,17 @@
 #  وأشيعُ ما يُنسى هو catalog_listings، فتعمل البوّابةُ وتُجيب «unreachable»
 #  والواجهةُ تعرض انقطاعاً، فيبدو العطبُ في الواجهة وهو في خدمةٍ لم تُشغَّل.
 #
-#      .\dev.ps1            # يبدأ الكلّ
+#      .\dev.ps1            # يبدأ الكلّ (خادمُ تطوير)
+#      .\dev.ps1 -Prod      # بناءٌ إنتاجيٌّ ثم تشغيل — بلا HMR
 #      .\dev.ps1 -Stop      # يُوقف الكلّ
+#
+#  **ومتى `-Prod`؟** خادمُ التطوير يفتح مِقبسَ HMR (`ws://.../_next/hmr`).
+#  وحيث يُحجَب ذلك المقبس — جدارُ حماية، أو مضادُّ فيروسات، أو لوحُ متصفّحٍ
+#  مُقيَّد — **لا يكتمل ترطيبُ React**، فلا يعمل أيُّ مكوّنِ عميل: الخريطةُ
+#  ولا مفتاحُ الوضع ولا غيرُهما. والصفحةُ تظهر سليمةً لأن تصييرَ الخادم يعمل،
+#  **فيبدو العطبُ في المكوّن وهو في المقبس**. والبناءُ الإنتاجيُّ بلا مقبس.
 # ============================================================================
-param([switch]$Stop)
+param([switch]$Stop, [switch]$Prod)
 
 $ErrorActionPreference = "Stop"
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -65,14 +72,22 @@ Start-Process powershell -ArgumentList @(
 if (-not (Wait-Port 8000 "gateway")) { exit 1 }
 
 # ── 4) عميلُ الويب ──────────────────────────────────────────────────────────
-Write-Host "`n[4/4] الويب :3000" -ForegroundColor Cyan
-Start-Process powershell -ArgumentList @(
-  "-NoExit","-Command","cd '$root\web'; npm run dev"
-)
-if (Wait-Port 3000 "Next") {
+if ($Prod) {
+  Write-Host "`n[4/4] الويب :3000 — بناءٌ إنتاجيٌّ (بلا HMR)" -ForegroundColor Cyan
+  Start-Process powershell -ArgumentList @(
+    "-NoExit","-Command","cd '$root\web'; npm run build; npm run start"
+  )
+} else {
+  Write-Host "`n[4/4] الويب :3000 — خادمُ تطوير" -ForegroundColor Cyan
+  Start-Process powershell -ArgumentList @(
+    "-NoExit","-Command","cd '$root\web'; npm run dev"
+  )
+}
+if (Wait-Port 3000 "Next" 240) {
   Write-Host "`n  الرئيسية        http://127.0.0.1:3000/" -ForegroundColor Green
   Write-Host "  خريطةُ النتائج   http://127.0.0.1:3000/listings?view=map" -ForegroundColor Green
 }
 
-Write-Host "`nملاحظة: خريطةُ مصر على الرئيسية لا تظهر قبل تحميل المضلّعات:" -ForegroundColor Yellow
-Write-Host "  bash db/reference/load_boundaries.py <gdb>   (انظر ADR melk-0040)" -ForegroundColor Yellow
+Write-Host "`nإن ظهرت صفحةٌ سليمةٌ ولم يعمل فيها شيءٌ تفاعليّ (الخريطة، مفتاحُ" -ForegroundColor Yellow
+Write-Host "الوضع): افتح أدواتِ المطوّر وانظر هل يفشل ws://127.0.0.1:3000/_next/hmr." -ForegroundColor Yellow
+Write-Host "إن فشل فالعلّةُ في المقبس لا في الصفحة — شغّل: .\dev.ps1 -Prod" -ForegroundColor Yellow
