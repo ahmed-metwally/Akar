@@ -27,7 +27,7 @@ export function Hero({
   areaId?: string;
 }) {
   return (
-    <section className="relative overflow-hidden bg-navy text-on-dark">
+    <section className="relative overflow-hidden bg-mist text-ink">
       {/* ═══ البانرُ مشهدٌ، والكلامُ فوقه حيّ ═══
 
           كان نصُّ البانر مطبوعاً داخل الصورة: لا يقرؤه قارئُ الشاشة ولا محرّكُ
@@ -79,11 +79,14 @@ export function Hero({
       {/* ═══ أداةُ البحث ═══
           على الأرضية الكحلية لا بطاقةً بيضاءَ تطفو فوق صورة. والحقولُ
           مفصولةٌ بخيطٍ منطقيٍّ (`divide-x` يتبع الاتجاه في RTL). */}
-      <div className="relative mx-auto max-w-[1180px] px-6 pb-14">
+      {/* **بطاقةُ البحث تطفو على أسفل الصورة** لا تجلس تحتها — نسَقُ المرجع.
+          والسلبيُّ يرفعها فوق حافّة البانر، فتُقرأ البطاقةُ والصورةُ كتلةً
+          واحدةً لا شريطين. */}
+      <div className="relative z-10 mx-auto -mt-10 max-w-[1180px] px-6 pb-14 lg:-mt-12">
         <form
           action="/listings"
           method="get"
-          className="rounded-card border border-on-dark/15 bg-on-dark/5 p-2 backdrop-blur-sm"
+          className="border border-hair bg-paper p-2 shadow-[0_18px_44px_-20px_rgb(11_31_51/0.45)]"
         >
           <div className="flex flex-col gap-2 lg:flex-row lg:items-stretch">
             {/* حقلُ النصّ الحرّ أوسعُ من غيره: هو الأكثرُ استعمالاً، ويقبل
@@ -146,14 +149,14 @@ export function Hero({
             <input type="hidden" name="purpose" value={purpose} />
             <button
               type="submit"
-              className="min-h-12 rounded-card bg-gold px-10 text-body font-semibold text-navy-deep transition-colors hover:bg-on-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-dark"
+              className="min-h-12 rounded-card bg-gold px-10 text-body font-semibold text-navy-deep transition-colors hover:bg-gold-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
             >
               بحث
             </button>
           </div>
         </form>
 
-        <p className="mt-3 text-center text-small text-on-dark">
+        <p className="mt-3 text-center text-small text-muted">
           كلُّ العقارات المنشورة على مِلْك مُتحقَّقة بنفس الشرط — فلا وسمَ
           تحقُّقٍ على بطاقةٍ دون أخرى.
         </p>

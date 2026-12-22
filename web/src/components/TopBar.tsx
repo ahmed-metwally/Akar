@@ -14,8 +14,14 @@ const NAV = [
  *  **الحدُّ السفليُّ موجودٌ دائماً وشفّافٌ في غير الحالي** — ولو أُضيف عند
  *  الحالي وحدَه لقفز الشريطُ ثلاثةَ بكسلات كلَّما انتقل المستخدم.
  */
-function NavLink({ href, label, current }: {
-  href: string; label: string; current: boolean;
+function NavLink({
+  href,
+  label,
+  current,
+}: {
+  href: string;
+  label: string;
+  current: boolean;
 }) {
   return (
     <a
@@ -25,9 +31,9 @@ function NavLink({ href, label, current }: {
       className={[
         // الحدُّ موجودٌ دائماً وشفّافٌ في غير الحالي، وإلا قفز الشريطُ
         // ثلاثَ بكسلاتٍ كلَّما انتقل المستخدم.
-        "border-b-2 px-3 py-5 text-small text-on-dark",
-        "hover:text-gold hover:no-underline",
-        current ? "border-gold font-semibold text-gold" : "border-transparent",
+        "border-b-2 px-3 py-5 text-small text-muted",
+        "hover:text-title hover:no-underline",
+        current ? "border-gold font-semibold text-title" : "border-transparent",
       ].join(" ")}
     >
       {label}
@@ -35,11 +41,23 @@ function NavLink({ href, label, current }: {
   );
 }
 
+/* **الهيدرُ أبيضُ لا كحليّ** (قرارُ مالك المنتج، 22 ديسمبر 2026: تقليلُ
+          الكحليِّ في الصفحة). والكحليُّ باقٍ حبراً وفي الذيل وحدَه مرساةً —
+          لوحٌ كحليٌّ بعرض الشاشة في أعلى كلِّ صفحةٍ كان أثقلَ ما فيها.
+
+          والخيطُ السفليُّ ضروريٌّ الآن: الهيدرُ الأبيضُ الملتصقُ فوق أرضيةٍ
+          فاتحةٍ يذوب فيها عند التمرير بغير حدٍّ يفصله. */
 export function TopBar({ current }: { current: string }) {
   return (
-    <header data-topnav className="sticky top-0 z-40 bg-navy-deep">
+    <header
+      data-topnav
+      className="sticky top-0 z-40 border-b border-hair bg-paper"
+    >
       <div className="mx-auto flex max-w-[1180px] items-stretch gap-6 ps-6 min-h-(--topbar-h)">
-        <a className="flex items-center gap-3 self-center hover:no-underline" href="/">
+        <a
+          className="flex items-center gap-3 self-center hover:no-underline"
+          href="/"
+        >
           {/* **الشعارُ في مربّعٍ ذهبيٍّ مصمت** — علامةُ المرجع الأولى. ومربّعٌ
               ملوّنٌ يثبت العلامةَ على أيِّ أرضيةٍ أتت، بخلاف أيقونةٍ عائمةٍ
               تذوب في الداكن. */}
@@ -59,7 +77,10 @@ export function TopBar({ current }: { current: string }) {
 
         {/* `mx-auto` على القائمة وحدَها تدفعها إلى الوسط وتترك العلامةَ
             والأزرارَ على الطرفين — بلا عنصرٍ فارغٍ للمباعدة. */}
-        <nav className="mx-auto flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1" aria-label="التنقّل الرئيسي">
+        <nav
+          className="mx-auto flex min-w-0 flex-wrap items-center justify-center gap-x-2 gap-y-1"
+          aria-label="التنقّل الرئيسي"
+        >
           {NAV.map((item) => (
             <NavLink
               key={item.href}
@@ -72,7 +93,7 @@ export function TopBar({ current }: { current: string }) {
 
         <div className="flex items-stretch gap-5">
           <a
-            className="inline-flex items-center gap-[7px] text-sm text-on-dark hover:text-gold hover:no-underline"
+            className="inline-flex items-center gap-[7px] text-sm text-muted hover:text-title hover:no-underline"
             href="/saved"
           >
             <HeartIcon />

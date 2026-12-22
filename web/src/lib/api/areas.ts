@@ -79,3 +79,42 @@ export async function fetchAreasWithListings(
   });
   return [...items].sort((a, b) => b.listing_count - a.listing_count);
 }
+
+/** مضلّعُ محافظةٍ كما تُعيده `/areas/shapes` — GeoJSON مُبسَّط. */
+export type AreaShape = {
+  id: string;
+  slug: string;
+  level: number;
+  name_ar: string;
+  /** إحداثيّاتُ MultiPolygon مُسطَّحةً إلى حلقات: [حلقة][نقطة] = [lon, lat] */
+  rings: [number, number][][];
+};
+
+/**
+ * حدودُ المحافظات للرسم.
+ *
+ * **ولا يُرجع إلا المُبسَّط**: الحدُّ الكامل ١٧١ ميجابايت والمُبسَّطُ ٣٪ منه.
+ * وحين لا تُحمَّل الهندسةُ بعد تُرجع البوّابةُ مجموعةً فارغة، فتسقط الخريطةُ
+ * من الصفحة وتبقى القائمة — تعطُّلٌ ظاهرٌ لا صامت.
+ */
+export async function fetchAreaShapes(level = 1): Promise<AreaShape[]> {
+  return orEmpty(async () => {
+    // **عبر العميل المولَّد لا `fetch` بيد**: عنوانُ البوّابة يُعرف في مكانٍ
+    // واحدٍ (`client.ts`)، و`check-single-gateway.sh` يحرس ذلك. ونداءٌ مكتوبٌ
+    // بيد يفشل في فحصٍ لا في الإنتاج — وهذا هو الفحص.
+    const { data, error } = await createGatewayClient().GET("/api/v1/areas/shapes", {
+      params: { query: { level } },
+    });
+    if (error || !data) return [];
+    const body = data as unknown as {
+      features?: {
+        properties: Omit<AreaShape, "rings">;
+        geometry: { coordinates: number[][][][] };
+      }[];
+    };
+    return (body.features ?? []).map((f) => ({
+      ...f.properties,
+      rings: f.geometry.coordinates.flat() as [number, number][][],
+    }));
+  });
+}

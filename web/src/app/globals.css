@@ -21,16 +21,16 @@
      2026). كانا اثنين — ‎#07112c‎ للهيدر والذيل و‎#0f1a38‎ لأشرطة المحتوى —
      فبدا الهيدرُ أغمقَ من الهيرو تحته مباشرةً بلا سببٍ يُفسّره الناظر.
      والاسمان باقيان كي لا يُعاد كتابةُ كلِّ مكوّن، وقيمتُهما واحدة. */
-  --color-navy-deep: #0f1a38;
-  --color-navy:      #0f1a38;
-  --color-navy-soft: #1c2a52;   /* حدودٌ وفواصلُ داخل الداكن */
-  --color-navy-wash: #eef0f6;
+  --color-navy-deep: #0b1f33;
+  --color-navy:      #0f2a44;
+  --color-navy-soft: #24415f;   /* حدودٌ وفواصلُ داخل الداكن */
+  --color-navy-wash: #eef2f6;
 
   /* ── الذهبيُّ الكهرماني: الفعلُ والتمييز ── */
-  --color-gold:      #e9a806;
-  --color-gold-lift: #f3c04a;   /* تمرير المؤشّر */
-  --color-gold-deep: #c58f05;   /* الضغط، والنصُّ الذهبيُّ على أبيض */
-  --color-gold-wash: #fdf6e4;
+  --color-gold:      #b08d57;
+  --color-gold-lift: #c6a271;   /* تمرير المؤشّر */
+  --color-gold-deep: #8a6b3a;   /* الضغط، والنصُّ الذهبيُّ على أبيض */
+  --color-gold-wash: #f7f4ee;
 
   /* ── المحايدات ── */
   /* **النصُّ فوق الكحليِّ توكنٌ مستقلٌّ عن سطح البطاقة.** كانا واحداً
@@ -42,15 +42,15 @@
      `text-navy`، و`navy` لونُ أرضيةٍ لا ينقلب — فلمّا انقلب سطحُ الشريط في
      الوضع الداكن بقي العنوانُ كحلياً غامقاً على أرضيةٍ غامقة واختفى. وهذا
      ينقلب مع السطح الذي يقع عليه. */
-  --color-title:  #0f1a38;
+  --color-title:  #0f2a44;
   --color-paper:  #ffffff;
-  --color-mist:   #eef1f6;   /* أرضيةُ الأشرطة الفاتحة */
-  --color-panel:  #e6ebf3;   /* لوحُ البطاقة — رماديٌّ لا أبيض */
-  --color-hair:   #dce2ec;
-  --color-edge:   #c2cad8;
-  --color-faint:  #646e82;
-  --color-muted:  #434c60;
-  --color-ink:    #11141c;
+  --color-mist:   #f7f4ee;   /* أرضيةُ الأشرطة الفاتحة */
+  --color-panel:  #f0ece4;   /* لوحُ البطاقة — رماديٌّ لا أبيض */
+  --color-hair:   #dce2e8;
+  --color-edge:   #c3cdd7;
+  --color-faint:  #5a6673;
+  --color-muted:  #3a4756;
+  --color-ink:    #1b2733;
 
   /* ── الحالة ── */
   --color-proof:      #16653c;
@@ -63,12 +63,17 @@
      المرجعُ يستعمل نصفَ قطرٍ ضئيلاً جداً: ٣ بكسلات على الأزرار واللوحات.
      وهذا ما يعطيه طابعَه المؤسّسيَّ الحادّ — ورفعُه إلى ١٢ يُحوّله إلى
      واجهةٍ استهلاكيةٍ أخرى. والاستثناءُ الوحيد: الشاراتُ دائريةٌ تامّة. */
-  --radius-card: 3px;
+  --radius-card: 0px;
   --radius-seal: 999px;
 
   --shadow-lift: 0 18px 48px -12px rgb(7 17 44 / 0.35);
 
-  --font-display: "Noto Kufi Arabic", system-ui, sans-serif;
+  /* **خطُّ العناوين مُشَرَّفٌ لا كوفيّ.** المرجعُ يضع عناوينَه بخطٍّ رومانيٍّ
+     مُشَرَّف (Marcellus) ومتنَه بسانسٍ إنسانيّ (Mulish) — تقابلٌ يصنع رسميّتَه
+     كلَّها. ولا مُشَرَّفَ لاتينياً يُستعمل في العربية، فمقابلُه نسخٌ كلاسيكيّ:
+     أميري. وهو فوق ذلك أحسنُ الخطوط الحرّة في حمل التشكيل — وهذا متنٌ مُشكَّل.
+     والكوفيُّ يبقى احتياطاً. */
+  --font-display: "Amiri", "Noto Kufi Arabic", Georgia, serif;
   --font-ui: "IBM Plex Sans Arabic", "Noto Kufi Arabic", system-ui, sans-serif;
 
   --text-display: 2.125rem;  --text-display--line-height: 1.3;
@@ -270,8 +275,7 @@
      وأبطأُ قراءةً في الفقرات الطويلة، فالمتنُ يأخذ ارتفاعَ سطرٍ أوسع.
      ولا حرفَ لاتينياً فيه، فالأرقامُ والكلماتُ الإنجليزية تسقط على بديلٍ
      مذكورٍ بعده — وهذا مقصودٌ لا نقص. */
-  --font-ui: "Noto Kufi Arabic", system-ui, sans-serif;
-  --font-display: "Noto Kufi Arabic", system-ui, sans-serif;
+  /* لا تُعاد هنا: الجسرُ يأخذها من التوكنز أعلاه. */
 }
 
 * { box-sizing: border-box; }

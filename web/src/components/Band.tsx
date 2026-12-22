@@ -11,12 +11,13 @@ export function Band({
   children,
   className = "",
 }: {
-  tone?: "light" | "paper" | "dark" | "gold";
+  tone?: "light" | "mist" | "paper" | "dark" | "gold";
   children: ReactNode;
   className?: string;
 }) {
   const GROUND = {
     light: "bg-mist text-ink",
+    mist: "bg-mist text-ink",
     paper: "bg-paper text-ink",
     dark: "bg-navy text-on-dark",
     gold: "bg-gold text-navy-deep",
@@ -37,28 +38,49 @@ export function Band({
  *  والمعيَّنُ في منتصف الخيط لا في طرفه: في RTL الطرفان ينقلبان، والمنتصفُ
  *  لا ينقلب — فالزينةُ الوسطى وحدَها تنجو من تبديل الاتجاه بلا قاعدةٍ ثانية.
  */
+/** عنوانُ قسمٍ على نسَق المرجع: خيطٌ ذهبيٌّ قصير، فسطرٌ صغيرٌ مُباعَدُ الحروف،
+ *  فالعنوانُ الكبيرُ بالخطِّ المُشَرَّف، فسطرٌ رماديٌّ يشرح.
+ *
+ *  **ومحاذٍ للبداية لا موسَّط.** كان موسَّطاً تحته مُعيَّن، وذلك يُجبر العينَ
+ *  أن تعود إلى منتصف السطر بعد كلِّ عنوان، ولا يُعطي القسمَ سطراً يشرحه.
+ *  والمحاذي يُحاذي أولَ بطاقةٍ تحته، فيُقرأ العنوانُ والشبكةُ عموداً واحداً.
+ *
+ *  والسطرُ الصغيرُ فوقه يحمل **ما لا يسعه العنوان**: نوعَ القسم أو شرطَه، لا
+ *  ترجمةً لعنوانه. وبغيره يسقط الخيطُ معه.
+ */
 export function SectionHeading({
   lead,
   accent,
+  eyebrow,
+  note,
   tone = "light",
 }: {
   lead: string;
   accent?: string;
+  /** السطرُ الصغيرُ فوق العنوان. بغيره لا يُرسم الخيط. */
+  eyebrow?: string;
+  /** سطرٌ يشرح القسم تحت العنوان. */
+  note?: string;
   tone?: "light" | "dark";
 }) {
   const ink = tone === "dark" ? "text-on-dark" : "text-title";
-  const rule = tone === "dark" ? "bg-on-dark/25" : "bg-edge";
+  const sub = tone === "dark" ? "text-on-dark/75" : "text-muted";
+  const mark = tone === "dark" ? "text-gold-lift" : "text-gold-deep";
 
   return (
-    <header className="mb-10 text-center">
-      <h2 className={`font-display text-display ${ink}`}>
-        {lead} {accent ? <span className="text-gold">{accent}</span> : null}
+    <header className="mb-9 max-w-[62ch]">
+      {eyebrow ? (
+        <p className={`mb-3 flex items-center gap-3 text-micro font-bold tracking-[0.18em] ${mark}`}>
+          <span className="h-px w-8 bg-current" aria-hidden="true" />
+          {eyebrow}
+        </p>
+      ) : null}
+
+      <h2 className={`font-display text-display leading-tight ${ink}`}>
+        {lead} {accent ? <span className="text-gold-deep">{accent}</span> : null}
       </h2>
-      <div className="mt-4 flex items-center justify-center gap-3" aria-hidden="true">
-        <span className={`h-px w-20 ${rule}`} />
-        <span className="size-2 rotate-45 bg-gold" />
-        <span className={`h-px w-20 ${rule}`} />
-      </div>
+
+      {note ? <p className={`mt-3 text-body ${sub}`}>{note}</p> : null}
     </header>
   );
 }

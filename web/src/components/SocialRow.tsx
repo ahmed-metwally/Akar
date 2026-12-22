@@ -80,7 +80,7 @@ export function SocialRow() {
         // الشريطُ ثلاثَ أرضياتٍ متتابعة: ذهبيٌّ، فأقراصٌ، فكتلةٌ كحليةٌ في
         // طرفه. والحرفُ العاري يُبقيه أرضيتين.
         const box =
-          "flex size-6 items-center justify-center rounded-[3px] text-navy-deep/75 " +
+          "flex size-6 items-center justify-center text-on-dark/80 " +
           "transition-colors duration-150";
 
         return (
@@ -92,7 +92,7 @@ export function SocialRow() {
                 rel="noreferrer noopener"
                 aria-label={account.label}
                 style={style}
-                className={`${box} hover:text-(--brand) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-deep`}
+                className={`${box} hover:text-(--brand) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-dark`}
               >
                 {glyph}
               </a>

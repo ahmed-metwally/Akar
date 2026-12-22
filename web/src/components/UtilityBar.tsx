@@ -23,13 +23,13 @@ export function UtilityBar() {
   ];
 
   return (
-    <div className="w-full bg-gold text-navy-deep">
+    <div className="w-full bg-navy-deep text-on-dark">
       <div className="mx-auto flex max-w-[1180px] items-stretch justify-between gap-4 ps-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-micro">
           {CONTACT.map((item, i) => (
             <span key={item.label} className="flex items-center gap-3">
               {i > 0 ? (
-                <span className="text-navy-deep/40" aria-hidden="true">
+                <span className="text-on-dark/35" aria-hidden="true">
                   |
                 </span>
               ) : null}
@@ -38,7 +38,7 @@ export function UtilityBar() {
                 <a
                   href={item.href}
                   dir={item.ltr ? "ltr" : undefined}
-                  className={`text-navy-deep hover:underline ${item.ltr ? "inline-block tabular-nums" : ""}`}
+                  className={`text-on-dark hover:underline ${item.ltr ? "inline-block tabular-nums" : ""}`}
                 >
                   {item.value}
                 </a>
@@ -54,12 +54,12 @@ export function UtilityBar() {
           {/* **الكتلةُ الكحليةُ تحمل أدواتِ الواجهة** — اللغةَ والوضعَ
               ومواعيدَ العمل — كما تحمل في المرجع مُبدِّلَ اللغة. وهي تقطع
               الشريطَ الذهبيَّ فتُثبّت طرفَه بصرياً. */}
-          <div className="flex items-center gap-4 bg-navy-deep px-5 text-on-dark">
+          <div className="flex items-center gap-4 bg-gold px-5 text-navy-deep">
             <LangSwitch />
-            <span className="h-4 w-px bg-on-dark/25" aria-hidden="true" />
+            <span className="h-4 w-px bg-navy-deep/25" aria-hidden="true" />
             <ThemeToggle />
-            <span className="hidden h-4 w-px bg-on-dark/25 lg:block" aria-hidden="true" />
-            <span className="hidden text-micro font-semibold text-gold lg:block">
+            <span className="hidden h-4 w-px bg-navy-deep/25 lg:block" aria-hidden="true" />
+            <span className="hidden text-micro font-semibold text-navy-deep lg:block">
               الإثنين — السبت · 9ص إلى 5م
             </span>
           </div>

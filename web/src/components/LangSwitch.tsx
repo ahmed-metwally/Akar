@@ -25,7 +25,7 @@ export function LangSwitch() {
       <span
         title="English — قريباً"
         aria-label="English — لم تُترجَم المنصة بعد"
-        className="cursor-default rounded-[3px] px-1.5 py-0.5 text-on-dark/45"
+        className="cursor-default rounded-[3px] px-1.5 py-0.5 text-navy-deep/50"
       >
         EN
       </span>

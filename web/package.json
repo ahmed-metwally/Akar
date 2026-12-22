@@ -16,6 +16,7 @@
     "check:gateway": "bash scripts/check-single-gateway.sh"
   },
   "dependencies": {
+    "@fontsource/amiri": "^5.3.1",
     "@fontsource/cairo": "^5.3.1",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@fontsource/noto-kufi-arabic": "^5.3.1",
