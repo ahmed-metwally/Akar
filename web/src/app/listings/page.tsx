@@ -159,6 +159,8 @@ export default async function ListingsPage({
             listings={items
               .map(toMapView)
               .filter((m): m is NonNullable<typeof m> => m !== null)}
+            tileUrl={process.env.TILE_URL}
+            tileAttribution={process.env.TILE_ATTRIBUTION}
           />
         </div>
       ) : null}

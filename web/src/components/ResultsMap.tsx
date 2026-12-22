@@ -17,22 +17,27 @@ import { useEffect, useRef } from "react";
  *
  * ولهذا لا `marker` في هذا الملف بحال.
  *
- * ═══ ومصدرُ البلاطات من البيئة، بلا افتراضٍ في الكود ═══
+ * ═══ ومصدرُ البلاطات يصل **خاصيةً من الخادم** ═══
  *
- * `NEXT_PUBLIC_TILE_URL` و`NEXT_PUBLIC_TILE_ATTRIBUTION` **إلزاميان**، ولا
- * عنوانَ مكتوبٌ هنا — وذلك لسببين:
+ * كان يُقرأ هنا من `NEXT_PUBLIC_TILE_URL`. وتلك البادئةُ تعني أن القيمةَ
+ * **تُحقَن في الحزمة وقتَ البناء لا وقتَ التشغيل** — فخادمٌ يضبط المتغيّرَ بعد
+ * البناء يرى «الخريطةُ غيرُ مضبوطة» وكلُّ شيءٍ في محلّه، ولا شيءَ في السجلّ
+ * يدلّه. وهو عطبٌ يظهر في النشر لا في التطوير، وأسوأُ أنواعه.
+ *
+ * فالقيمةُ تُقرأ على الخادم وتصل خاصيةً — تُضبَط وقتَ التشغيل، وتتبع العرفَ
+ * القائمَ في هذا المستودع: `GATEWAY_BASE_URL` بلا بادئةٍ عمداً.
+ *
+ * ولا عنوانَ مكتوبٌ في الكود — لسببين:
  *
  * - **مصدرُ البلاطات قرارٌ تشغيليٌّ لا برمجيّ.** وسياسةُ استعمال بلاطات
  *   OpenStreetMap لا تسمح بحملٍ إنتاجيّ، فتثبيتُها افتراضاً في الكود يُخالفها
  *   يومَ النشر بصمت — ولا أحدَ ينتبه لأن الخريطةَ تعمل.
- * - و`check-single-gateway.sh` يمنع العناوينَ المكتوبة أصلاً: العنوانُ يُقرأ
- *   من بيئة الخادم.
+ * - و`check-single-gateway.sh` يمنع العناوينَ المكتوبة أصلاً.
  *
  * وبغير ضبطٍ لا تُرسم الخريطةُ ويُقال لماذا — تعطُّلٌ ظاهرٌ لا صامت. والقائمةُ
  * تحتها تعمل في الحالين.
  */
-const TILE_URL = process.env.NEXT_PUBLIC_TILE_URL;
-const TILE_ATTRIBUTION = process.env.NEXT_PUBLIC_TILE_ATTRIBUTION;
+
 
 export type MapListing = {
   id: string;
@@ -45,12 +50,21 @@ export type MapListing = {
   radiusM: number;
 };
 
-export function ResultsMap({ listings }: { listings: readonly MapListing[] }) {
+export function ResultsMap({
+  listings,
+  tileUrl,
+  tileAttribution,
+}: {
+  listings: readonly MapListing[];
+  /** يُقرأ على الخادم من `TILE_URL`؛ الخاليةُ تعني «غير مضبوطة». */
+  tileUrl?: string;
+  tileAttribution?: string;
+}) {
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = host.current;
-    if (!el || !listings.length || !TILE_URL || !TILE_ATTRIBUTION) return;
+    if (!el || !listings.length || !tileUrl || !tileAttribution) return;
 
     let cancelled = false;
     let map: import("leaflet").Map | null = null;
@@ -67,7 +81,7 @@ export function ResultsMap({ listings }: { listings: readonly MapListing[] }) {
       // موضعٌ أوّليٌّ يُستبدَل فوراً بـ`fitBounds` على النتائج.
       map = L.map(el, { scrollWheelZoom: false, attributionControl: true })
         .setView([26.8, 30.8], 6);
-      L.tileLayer(TILE_URL, { attribution: TILE_ATTRIBUTION, maxZoom: 18 }).addTo(map);
+      L.tileLayer(tileUrl, { attribution: tileAttribution, maxZoom: 18 }).addTo(map);
 
       const circles = listings.map((item) =>
         L.circle([item.lat, item.lon], {
@@ -114,16 +128,16 @@ export function ResultsMap({ listings }: { listings: readonly MapListing[] }) {
       cancelled = true;
       map?.remove();
     };
-  }, [listings]);
+  }, [listings, tileUrl, tileAttribution]);
 
   if (!listings.length) return null;
 
-  if (!TILE_URL || !TILE_ATTRIBUTION) {
+  if (!tileUrl || !tileAttribution) {
     return (
       <p className="border border-hair bg-panel p-6 text-center text-small text-muted">
         الخريطةُ غيرُ مضبوطة: مصدرُ البلاطات يُقرأ من{" "}
-        <code className="font-semibold">NEXT_PUBLIC_TILE_URL</code> و
-        <code className="font-semibold">NEXT_PUBLIC_TILE_ATTRIBUTION</code>.
+        <code className="font-semibold">TILE_URL</code> و
+        <code className="font-semibold">TILE_ATTRIBUTION</code> في بيئة الخادم.
         والنتائجُ معروضةٌ كاملةً تحتها.
       </p>
     );

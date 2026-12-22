@@ -112,7 +112,11 @@ export default async function MarkazPage({ params }: Params) {
               كلُّ دائرةٍ نطاقٌ تقريبيّ — لا موقعُ المبنى.
             </p>
           </div>
-          <ResultsMap listings={mapped} />
+          <ResultsMap
+            listings={mapped}
+            tileUrl={process.env.TILE_URL}
+            tileAttribution={process.env.TILE_ATTRIBUTION}
+          />
         </Band>
       ) : null}
 
