@@ -230,8 +230,14 @@ def shapes(parent_id=None, level=None):
             "      jsonb_build_object("
             "        'type', 'Feature',"
             "        'id', id,"
+            # **ونقطةُ الوسم معها.** الاسمُ يُرسَم على الخريطة، وموضعُه لا
+            # يُحسب من المضلّع: مركزُ الثقل يقع خارجَ الشكل في كلِّ محافظةٍ
+            # مقعّرة (البحر الأحمر، الوادي الجديد)، فيطير الاسمُ إلى جارتها.
+            # والمصدرُ الرسميُّ يحمل نقطةَ وسمٍ لكلِّ عقدة (MELK-0040)، وهي
+            # موضوعةٌ داخلَ الشكل بالتعريف.
             "        'properties', jsonb_build_object("
-            "          'id', id, 'name_ar', name_ar, 'slug', slug, 'level', level),"
+            "          'id', id, 'name_ar', name_ar, 'slug', slug, 'level', level,"
+            "          'lat', lat, 'lon', lon),"
             "        'geometry', public.st_asgeojson(geom_simple)::jsonb)"
             "      order by name_ar), '[]'::jsonb))"
             "  from catalog.admin_area where " + " and ".join(where),

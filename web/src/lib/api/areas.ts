@@ -111,6 +111,9 @@ export type AreaShape = {
   slug: string;
   level: number;
   name_ar: string;
+  /** نقطةُ وسمٍ رسميةٌ من المصدر — موضعُ الاسم على الخريطة، لا مركزٌ محسوب. */
+  lat: number | null;
+  lon: number | null;
   /** إحداثيّاتُ MultiPolygon مُسطَّحةً إلى حلقات: [حلقة][نقطة] = [lon, lat] */
   rings: [number, number][][];
 };

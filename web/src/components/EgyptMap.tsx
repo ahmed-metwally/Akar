@@ -108,6 +108,37 @@ export function EgyptMap({
     return out.join("");
   };
 
+  /** ═══ أسماءُ المناطق على الخريطة ═══
+   *
+   *  **والموضعُ من نقطة الوسم الرسمية لا من مركز ثقل المضلّع.** مركزُ الثقل
+   *  يقع **خارجَ** الشكل في كلِّ منطقةٍ مقعّرة أو مجزّأة — والبحرُ الأحمر
+   *  والوادي الجديد كذلك — فيطير الاسمُ إلى جارته. والمصدرُ الرسميُّ يحمل
+   *  نقطةً لكلِّ عقدة (MELK-0040)، وهي داخلَ الشكل بالتعريف.
+   *
+   *  **والحجمُ يتبع المساحةَ المتاحة، وما لا يسعه الشكلُ لا يُكتب.** محافظاتُ
+   *  الدلتا متلاصقةٌ وصغيرة، وكتابةُ أسمائها كلِّها عند هذا المقياس تُنتج
+   *  كومةً لا تُقرأ — وخريطةٌ مزدحمةٌ أسوأُ من خريطةٍ صامتة. والاسمُ الساقطُ
+   *  موجودٌ في القائمة بجانبها وفي تلميح المرور، فلا يضيع.
+   */
+  const MIN_PT = 8.5;
+  const labelOf = (s: AreaShape) => {
+    if (s.lat === null || s.lon === null) return null;
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const ring of s.rings)
+      for (const [lon, lat] of ring) {
+        const x = px(lon), y = py(lat);
+        if (x < x0) x0 = x;
+        if (x > x1) x1 = x;
+        if (y < y0) y0 = y;
+        if (y > y1) y1 = y;
+      }
+    // عرضُ الحرف العربيِّ نحو 0.52 من حجم الخط في المتوسط.
+    const fit = (x1 - x0) / (s.name_ar.length * 0.52);
+    const size = Math.min(17, Math.max(MIN_PT, fit));
+    if (size < MIN_PT || y1 - y0 < size * 1.3) return null;
+    return { x: px(s.lon), y: py(s.lat), size };
+  };
+
   const ranked = [...shapes].sort(
     (a, b) => (byId.get(b.id) ?? 0) - (byId.get(a.id) ?? 0),
   );
@@ -149,6 +180,40 @@ export function EgyptMap({
               <g key={s.id}>{shape}</g>
             );
           })}
+
+          {/* الأسماءُ بعد المضلّعات كلِّها كي لا يحجبها جارٌ يُرسَم بعدها.
+              و`paint-order` يضع الحدَّ الأبيضَ تحت الحرف فيُقرأ على أيِّ لون،
+              و`pointer-events` مُعطّلةٌ كي يبقى النقرُ على المنطقة لا على النصّ. */}
+          <g
+            className="pointer-events-none font-ui"
+            fill="var(--color-paper)"
+            stroke="var(--color-navy-deep)"
+            strokeWidth={2.4}
+            strokeOpacity={0.55}
+            paintOrder="stroke"
+            textAnchor="middle"
+            aria-hidden="true"
+          >
+            {shapes.map((s) => {
+              const label = labelOf(s);
+              if (!label) return null;
+              const empty = (byId.get(s.id) ?? 0) === 0;
+              return (
+                <text
+                  key={`t-${s.id}`}
+                  x={label.x}
+                  y={label.y}
+                  fontSize={label.size}
+                  fontWeight={600}
+                  fill={empty ? "var(--color-muted)" : "var(--color-paper)"}
+                  stroke={empty ? "var(--color-paper)" : "var(--color-navy-deep)"}
+                  strokeOpacity={empty ? 0.85 : 0.55}
+                >
+                  {s.name_ar}
+                </text>
+              );
+            })}
+          </g>
         </svg>
 
         <figcaption className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-micro text-faint">
