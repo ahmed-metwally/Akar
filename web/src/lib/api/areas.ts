@@ -15,12 +15,14 @@ export type AreaCount = components["schemas"]["AreaCount"];
  * فيُقرأ «لا إعلانات» — وهو كذبٌ لا خطأ.
  */
 
-/** انقطاعُ البوّابة يصير قائمةً فارغة، لا صفحةً ساقطة — كما في `listings.ts`. */
-async function orEmpty<T>(call: () => Promise<T[]>): Promise<T[]> {
+/** انقطاعُ البوّابة يصير قيمةً خاويةً لا صفحةً ساقطة — كما في `listings.ts`. */
+async function orEmpty<T>(call: () => Promise<T>, fallback: T): Promise<T>;
+async function orEmpty<T>(call: () => Promise<T[]>): Promise<T[]>;
+async function orEmpty<T>(call: () => Promise<T>, fallback?: T): Promise<T> {
   try {
     return await call();
   } catch {
-    return [];
+    return (fallback ?? ([] as unknown as T));
   }
 }
 
@@ -45,6 +47,29 @@ export async function fetchAreaChildren(
     });
     return error ? [] : (data?.children ?? []);
   });
+}
+
+
+/** عقدةٌ بمسارها النصّيّ وأبناؤها — ما تُبنى به صفحةُ المحافظة والمركز. */
+export type AreaWithChildren = { node: AreaNode; children: AreaNode[] } | null;
+
+/**
+ * يحلّ `sharqia/belbeis` إلى عقدتها وأبنائها.
+ *
+ * **والمسارُ يُحلّ داخل الأب لا في الشجرة كلِّها**: «الرياض» قريةٌ في أكثر من
+ * مركز، و`slug` فريدٌ داخل أبيه وحدَه (MELK-0038). فمطابقةٌ بالاسم وحده تُسند
+ * زائراً إلى موضعٍ ليس موضعه.
+ *
+ * ويُرجع `null` حين لا تُوجد العقدة، فتُعطي الصفحةُ 404 صريحةً لا صفحةً فارغة.
+ */
+export async function fetchAreaByPath(path: string[]): Promise<AreaWithChildren> {
+  return orEmpty(async () => {
+    const { data, error } = await createGatewayClient().GET("/api/v1/areas", {
+      params: { query: { path: path.join("/") } },
+    });
+    if (error || !data?.node) return null;
+    return { node: data.node, children: data.children ?? [] };
+  }, null);
 }
 
 /** المحافظاتُ وحدَها — جذرُ الشجرة. */
@@ -93,17 +118,28 @@ export type AreaShape = {
 /**
  * حدودُ المحافظات للرسم.
  *
+ * **وأبناءُ عقدةٍ واحدةٍ في كلِّ نداء** حين يُمرَّر `parentId`: مراكزُ مصر كلُّها
+ * ١٫٤ ميجابايت، ومراكزُ محافظةٍ واحدةٍ ٣٦ كيلوبايت. فالتدرُّجُ هو ما يجعل
+ * الخريطةَ محتمَلةً على شبكةٍ مصرية.
+ *
  * **ولا يُرجع إلا المُبسَّط**: الحدُّ الكامل ١٧١ ميجابايت والمُبسَّطُ ٣٪ منه.
  * وحين لا تُحمَّل الهندسةُ بعد تُرجع البوّابةُ مجموعةً فارغة، فتسقط الخريطةُ
  * من الصفحة وتبقى القائمة — تعطُّلٌ ظاهرٌ لا صامت.
  */
-export async function fetchAreaShapes(level = 1): Promise<AreaShape[]> {
+export async function fetchAreaShapes(
+  opts: { level?: number; parentId?: string } = {},
+): Promise<AreaShape[]> {
   return orEmpty(async () => {
     // **عبر العميل المولَّد لا `fetch` بيد**: عنوانُ البوّابة يُعرف في مكانٍ
     // واحدٍ (`client.ts`)، و`check-single-gateway.sh` يحرس ذلك. ونداءٌ مكتوبٌ
     // بيد يفشل في فحصٍ لا في الإنتاج — وهذا هو الفحص.
     const { data, error } = await createGatewayClient().GET("/api/v1/areas/shapes", {
-      params: { query: { level } },
+      params: {
+        query: {
+          ...(opts.parentId ? { parent_id: opts.parentId } : {}),
+          ...(opts.level ? { level: opts.level } : {}),
+        },
+      },
     });
     if (error || !data) return [];
     const body = data as unknown as {

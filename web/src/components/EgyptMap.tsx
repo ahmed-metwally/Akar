@@ -38,30 +38,43 @@ const W = 1000;
  *  بالأمس. والحدودُ المطلقةُ تثبت.
  */
 const SHADES = [
-  { min: 25, fill: "var(--color-navy)",      label: "25+" },
-  { min: 10, fill: "#2b4868",                label: "10–24" },
-  { min: 4,  fill: "#5b7695",                label: "4–9" },
-  { min: 1,  fill: "#9db0c5",                label: "1–3" },
+  { min: 25, fill: "var(--color-navy)", label: "25+" },
+  { min: 10, fill: "#2b4868", label: "10–24" },
+  { min: 4, fill: "#5b7695", label: "4–9" },
+  { min: 1, fill: "#9db0c5", label: "1–3" },
 ] as const;
 
 function shadeOf(count: number) {
   if (count <= 0) return "var(--color-panel)";
-  return (SHADES.find((s) => count >= s.min) ?? SHADES[SHADES.length - 1]!).fill;
+  return (SHADES.find((s) => count >= s.min) ?? SHADES[SHADES.length - 1]!)
+    .fill;
 }
 
 export function EgyptMap({
   shapes,
   counts,
+  hrefFor,
+  emptyLabel = "لا إعلانات بعد",
+  listTitle,
 }: {
   shapes: readonly AreaShape[];
   counts: readonly AreaCount[];
+  /** **الرابطُ يُمرَّر ولا يُبنى هنا**: خريطةُ الرئيسية تنزل إلى صفحة المحافظة،
+   *  وخريطةُ المحافظة إلى صفحة المركز. ومكوّنٌ يبني مسارَه بنفسه يُجبر كلَّ
+   *  مستوىً جديدٍ على تعديله. */
+  hrefFor: (shape: AreaShape) => string;
+  emptyLabel?: string;
+  listTitle?: string;
 }) {
   if (!shapes.length) return null;
 
   const byId = new Map(counts.map((c) => [c.id, c.listing_count ?? 0]));
 
   // حدودُ البلد تُحسب من المضلّعات نفسِها، فلا رقمَ مكتوبٌ بيد يَبلى.
-  let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+  let minLon = Infinity,
+    maxLon = -Infinity,
+    minLat = Infinity,
+    maxLat = -Infinity;
   for (const s of shapes)
     for (const ring of s.rings)
       for (const [lon, lat] of ring) {
@@ -85,7 +98,10 @@ export function EgyptMap({
       const pts: string[] = [];
       for (const [lon, lat] of ring) {
         const p = `${px(lon).toFixed(1)} ${py(lat).toFixed(1)}`;
-        if (p !== last) { pts.push(p); last = p; }
+        if (p !== last) {
+          pts.push(p);
+          last = p;
+        }
       }
       if (pts.length > 2) out.push(`M${pts.join("L")}Z`);
     }
@@ -113,16 +129,20 @@ export function EgyptMap({
                 fill={shadeOf(n)}
                 stroke="var(--color-paper)"
                 strokeWidth={1.2}
-                className={n > 0 ? "transition-[fill] hover:fill-[var(--color-gold)]" : ""}
+                className={
+                  n > 0
+                    ? "transition-[fill] hover:fill-[var(--color-gold)]"
+                    : ""
+                }
               >
                 <title>
-                  {s.name_ar} — {n > 0 ? `${n} إعلان` : "لا إعلانات بعد"}
+                  {s.name_ar} — {n > 0 ? `${n} إعلان` : emptyLabel}
                 </title>
               </path>
             );
             // المحافظةُ الخاليةُ تُرسم ولا تُنقر: رابطٌ يفتح على فراغٍ وعدٌ كاذب.
             return n > 0 ? (
-              <a key={s.id} href={`/listings?area_id=${encodeURIComponent(s.id)}`}>
+              <a key={s.id} href={hrefFor(s)}>
                 {shape}
               </a>
             ) : (
@@ -133,7 +153,10 @@ export function EgyptMap({
 
         <figcaption className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-micro text-faint">
           <span className="flex items-center gap-2">
-            <span className="size-3" style={{ background: "var(--color-panel)" }} />
+            <span
+              className="size-3"
+              style={{ background: "var(--color-panel)" }}
+            />
             لا إعلانات بعد
           </span>
           {[...SHADES].reverse().map((s) => (
@@ -147,35 +170,42 @@ export function EgyptMap({
       </figure>
 
       {/* القائمةُ بجانب الخريطة كما في المرجع: ما لا تقوله الألوانُ بدقّة. */}
-      <ol className="divide-y divide-hair border border-hair bg-paper">
-        {ranked.slice(0, 9).map((s) => {
-          const n = byId.get(s.id) ?? 0;
-          const body = (
-            <>
-              <span className="truncate">{s.name_ar}</span>
-              <span className="shrink-0 tabular-nums text-faint">
-                {n > 0 ? `${n} إعلان` : "—"}
-              </span>
-            </>
-          );
-          return (
-            <li key={s.id}>
-              {n > 0 ? (
-                <a
-                  className="flex items-center justify-between gap-3 px-4 py-3 text-small text-title hover:bg-mist hover:no-underline"
-                  href={`/listings?area_id=${encodeURIComponent(s.id)}`}
-                >
-                  {body}
-                </a>
-              ) : (
-                <span className="flex items-center justify-between gap-3 px-4 py-3 text-small text-faint">
-                  {body}
+      <div>
+        {listTitle ? (
+          <p className="mb-3 text-micro font-bold tracking-[0.18em] text-gold-deep">
+            {listTitle}
+          </p>
+        ) : null}
+        <ol className="divide-y divide-hair border border-hair bg-paper">
+          {ranked.slice(0, 9).map((s) => {
+            const n = byId.get(s.id) ?? 0;
+            const body = (
+              <>
+                <span className="truncate">{s.name_ar}</span>
+                <span className="shrink-0 tabular-nums text-faint">
+                  {n > 0 ? `${n} إعلان` : "—"}
                 </span>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+              </>
+            );
+            return (
+              <li key={s.id}>
+                {n > 0 ? (
+                  <a
+                    className="flex items-center justify-between gap-3 px-4 py-3 text-small text-title hover:bg-mist hover:no-underline"
+                    href={hrefFor(s)}
+                  >
+                    {body}
+                  </a>
+                ) : (
+                  <span className="flex items-center justify-between gap-3 px-4 py-3 text-small text-faint">
+                    {body}
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </div>
   );
 }

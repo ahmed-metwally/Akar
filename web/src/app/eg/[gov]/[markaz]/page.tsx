@@ -1,0 +1,174 @@
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+
+import { Band } from "@/components/Band";
+import { ListingGrid } from "@/components/ListingGrid";
+import { ResultsMap } from "@/components/ResultsMap";
+import { SiteFooter } from "@/components/SiteFooter";
+import { TopBar } from "@/components/TopBar";
+import { UtilityBar } from "@/components/UtilityBar";
+import { fetchAreaByPath, fetchAreasWithListings } from "@/lib/api/areas";
+import { searchListings } from "@/lib/api/listings";
+import { toCardView, toMapView } from "@/lib/listing-view";
+
+/**
+ * صفحةُ المركز — آخرُ درجةٍ لها صفحة.
+ *
+ * ═══ ولمَ خريطةٌ مُبلَّطةٌ هنا ومضلّعاتُنا هناك ═══
+ *
+ * على الرئيسية وصفحةِ المحافظة السؤالُ «أين المعروض؟» — وجوابُه مساحاتٌ
+ * مُلوَّنةٌ تُقرأ في لقطة. وهنا السؤالُ تغيّر: الباحثُ اختار مركزَه، ويريد
+ * **أين هذا العقارُ من الشارع الذي يعرفه**. والمضلّعُ الإداريُّ لا يُجيب ذلك:
+ * لا طريقَ فيه ولا معلَم. فالبلاطاتُ هنا، وهي الدرجةُ التي طلبها مالك المنتج.
+ *
+ * ═══ والقرى تُعرض ولا صفحاتِ لها ═══
+ *
+ * MELK-0040: «ولا صفحاتِ قرىً اليوم، فلا رابطَ مفهرَسٌ يُكسَر إن رُوجع النقلُ
+ * الصوتيُّ لاحقاً» — و`name_en` للقرى نقلٌ آليٌّ لا ترجمةٌ معتمدة. فهي تُسرَد
+ * هنا وتُرشِّح النتائج، ولا تحمل مسارات.
+ *
+ * والمقاييسُ تبقى على المركز (MELK-0033): القريةُ عنوانٌ لا مقياس.
+ */
+type Params = { params: Promise<{ gov: string; markaz: string }> };
+
+async function load(gov: string, markaz: string) {
+  const area = await fetchAreaByPath([gov, markaz]);
+  if (!area || area.node.level !== 2) return null;
+
+  // **اسمُ الأب يُجلب صراحةً**: العقدةُ تحمل `parent_id` لا اسمَه، وفتاتُ
+  // الخبز بـ«المحافظة» بدل «الشرقية» يُفقد الزائرَ موضعَه.
+  const [counts, page, parent] = await Promise.all([
+    fetchAreasWithListings(undefined, area.node.id),
+    searchListings({ areaId: area.node.id }),
+    fetchAreaByPath([gov]),
+  ]);
+  return { area, counts, page, parentName: parent?.node.name_ar ?? null };
+}
+
+export async function generateMetadata({ params }: Params): Promise<Metadata> {
+  const { gov, markaz } = await params;
+  const data = await load(gov, markaz);
+  if (!data) return { title: "لم يُوجد المركز — مِلْك" };
+
+  const name = data.area.node.name_ar;
+  const total = data.page?.total ?? 0;
+  return {
+    title: `عقارات ${name} — مِلْك`,
+    description:
+      total > 0
+        ? `${total} إعلاناً في ${name}، كلُّها من مُلّاكها، على الخريطة وبتاريخ السعر.`
+        : `${name} على مِلْك. لا إعلاناتِ منشورةً بعد.`,
+    robots: total > 0 ? undefined : { index: false, follow: true },
+  };
+}
+
+export default async function MarkazPage({ params }: Params) {
+  const { gov, markaz } = await params;
+  const data = await load(gov, markaz);
+  if (!data) notFound();
+
+  const { area, counts, page, parentName } = data;
+  const name = area.node.name_ar;
+  const items = page?.items ?? [];
+  const total = page?.total ?? 0;
+  const mapped = items
+    .map(toMapView)
+    .filter((m): m is NonNullable<typeof m> => m !== null);
+  const villageCounts = new Map(counts.map((c) => [c.id, c.listing_count ?? 0]));
+
+  return (
+    <>
+      <UtilityBar />
+      <TopBar current="/listings" />
+
+      <Band tone="mist">
+        <nav aria-label="فتاتُ الخبز" className="mb-5 text-small text-muted">
+          <a className="hover:text-title" href="/">مصر</a>
+          <span className="mx-2 text-faint" aria-hidden="true">/</span>
+          <a className="hover:text-title" href={`/eg/${gov}`}>
+            {parentName ?? "المحافظة"}
+          </a>
+          <span className="mx-2 text-faint" aria-hidden="true">/</span>
+          <span className="text-title">{name}</span>
+        </nav>
+
+        <h1 className="font-display text-display leading-tight text-title">
+          عقارات <span className="text-gold-deep">{name}</span>
+        </h1>
+        <p className="mt-3 max-w-[62ch] text-body text-muted">
+          {total > 0
+            ? `${total} إعلاناً منشوراً، كلٌّ منها من مالكه. والدوائرُ على الخريطة نطاقاتٌ تقريبيةٌ لا مواقعُ مبانٍ.`
+            : `لا إعلاناتِ منشورةً في ${name} بعد.`}
+        </p>
+      </Band>
+
+      {mapped.length ? (
+        <Band tone="paper">
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 className="font-display text-[1.375rem] text-title">
+              {name} على الخريطة
+            </h2>
+            <p className="text-small text-muted">
+              كلُّ دائرةٍ نطاقٌ تقريبيّ — لا موقعُ المبنى.
+            </p>
+          </div>
+          <ResultsMap listings={mapped} />
+        </Band>
+      ) : null}
+
+      {/* ═══ القرى والنجوع ═══
+          تُسرَد وتُرشِّح، ولا صفحاتِ لها (MELK-0040). والعددُ من الترشيح لا
+          من ادّعاء: ما لا إعلانَ فيه يُكتب «—» لا يُخفى. */}
+      {area.children.length ? (
+        <Band tone="mist">
+          <h2 className="mb-2 font-display text-[1.375rem] text-title">
+            قرى {name} ونجوعها
+          </h2>
+          <p className="mb-5 max-w-[62ch] text-small text-muted">
+            {area.children.length} قريةً وشياخة. القريةُ عنوانٌ يُضيّق البحث،
+            ولا تُقاس بها السوق — المقاييسُ على المركز.
+          </p>
+          <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
+            {area.children.map((child) => {
+              const n = villageCounts.get(child.id) ?? 0;
+              return (
+                <li key={child.id}>
+                  <a
+                    className="flex items-baseline justify-between gap-2 border-b border-hair py-2 text-small text-title hover:text-gold-deep hover:no-underline"
+                    href={`/listings?area_id=${encodeURIComponent(child.id)}`}
+                  >
+                    <span className="truncate">{child.name_ar}</span>
+                    <span className="shrink-0 tabular-nums text-faint">
+                      {n > 0 ? n : "—"}
+                    </span>
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </Band>
+      ) : null}
+
+      {items.length ? (
+        <Band tone="paper">
+          <h2 className="mb-5 font-display text-[1.375rem] text-title">
+            إعلانات {name}
+          </h2>
+          <ListingGrid listings={items.map(toCardView)} />
+          {total > items.length ? (
+            <p className="mt-7">
+              <a
+                className="inline-flex min-h-11 items-center border border-edge px-6 text-small font-semibold text-title hover:border-navy hover:bg-navy hover:text-on-dark hover:no-underline"
+                href={`/listings?area_id=${encodeURIComponent(area.node.id)}`}
+              >
+                كلُّ الإعلانات ({total})
+              </a>
+            </p>
+          ) : null}
+        </Band>
+      ) : null}
+
+      <SiteFooter />
+    </>
+  );
+}
