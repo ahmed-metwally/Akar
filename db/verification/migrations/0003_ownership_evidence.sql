@@ -76,7 +76,7 @@ create table if not exists verification.ownership_evidence (
   id                 uuid primary key default gen_random_uuid(),
 
   -- **الزوجُ هو الهوية.** كلاهما `not null`، فلا إثباتَ «عامٌّ لكل عقاراتي».
-  lister_id          uuid not null references public.app_user(id),
+  lister_id          uuid not null references identity.app_user(id),
   property_id        uuid not null,
 
   primary_doc_kind   verification.primary_doc_kind not null,
@@ -94,7 +94,7 @@ create table if not exists verification.ownership_evidence (
 
   status             verification.evidence_status not null default 'pending',
 
-  reviewed_by        uuid references public.app_user(id),
+  reviewed_by        uuid references identity.app_user(id),
   reviewed_at        timestamptz,
   reviewer_rule_note text,
   rejection_note     text,
@@ -191,7 +191,7 @@ create table if not exists verification.evidence_event (
   id          bigserial   primary key,
   evidence_id uuid        not null references verification.ownership_evidence(id),
   type        text        not null check (type <> ''),
-  actor_id    uuid        references public.app_user(id),
+  actor_id    uuid        references identity.app_user(id),
   payload     jsonb       not null default '{}',
   occurred_at timestamptz not null default now()
 );

@@ -164,7 +164,7 @@ with conn.cursor() as c:
               (MARKAZ,))
     VILLAGE = c.fetchone()[0]
     c.execute(
-        "insert into app_user (id, phone, display_name, is_admin) values"
+        "insert into identity.app_user (id, phone, display_name, is_admin) values"
         " (%s,%s,'إدارة',true),(%s,%s,'مالك',false)",
         (str(ADMIN), f"+2019{SUF[:7]}", str(OWNER), f"+2021{SUF[:7]}"),
     )

@@ -66,9 +66,9 @@ with conn.cursor() as c:
     # يفرض مراجِعاً واحداً في أيِّ لحظة (MELK-0002)، فقاعدةٌ فيها مراجِعٌ من
     # تشغيلٍ سابق أو من زرعٍ تُسقِط الإدراجَ بـ`duplicate key`. ونزعُ الوسم عن
     # غيره هو بعينه ما تفعله الإدارةُ حين يتغيّر المراجِع.
-    c.execute("update app_user set is_reviewer = false where is_reviewer")
+    c.execute("update identity.app_user set is_reviewer = false where is_reviewer")
     c.execute(
-        "insert into app_user (id, phone, display_name, is_reviewer, is_admin) values"
+        "insert into identity.app_user (id, phone, display_name, is_reviewer, is_admin) values"
         " (%s,%s,'المراجِع',true,false),(%s,%s,'مُعلِن',false,false),"
         " (%s,%s,'غريب',false,false),(%s,%s,'إدارة',false,true)",
         (str(REVIEWER), f"+2015{SUF[:7]}", str(LISTER), f"+2016{SUF[:7]}",
@@ -341,7 +341,7 @@ check("لقبٌ وهمزةٌ وألفٌ مقصورة لا تمنع المطاب�
 # معرّفٍ وُلد في هذا التشغيل، فصفوفُ تشغيلٍ سابق لا تُغيّر نتيجته. والوسمُ
 # الوحيد العامّ — المراجِعُ الواحد — يُنزَع أدناه، وهو عمودٌ عاديٌّ لا سجلّ.
 with conn.cursor() as c:
-    c.execute("update app_user set is_reviewer = false where id = %s", (str(REVIEWER),))
+    c.execute("update identity.app_user set is_reviewer = false where id = %s", (str(REVIEWER),))
 
 print("\n=== الانحرافُ يقع، وحلقةُ الاستدراك تُصلحه ===")
 # **العدُّ كان يَعُدّ ما تُسقطه الخلاصةُ بعده**، فظهر للباحث «4 إعلانات» فوق

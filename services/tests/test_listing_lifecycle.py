@@ -60,7 +60,7 @@ conn = owner_conn()
 conn.autocommit = True
 with conn.cursor() as c:
     c.execute(
-        "insert into app_user (id, phone, display_name, is_admin) values"
+        "insert into identity.app_user (id, phone, display_name, is_admin) values"
         " (%s,%s,'مُعلِن',false),(%s,%s,'إدارة',true)",
         (str(OWNER), f"+2019{SUF[:7]}", str(ADMIN), f"+2010{SUF[:7]}"),
     )
