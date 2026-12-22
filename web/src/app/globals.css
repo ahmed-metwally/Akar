@@ -76,6 +76,23 @@
   --text-body:    1rem;      --text-body--line-height: 1.75;
   --text-small:   0.875rem;  --text-small--line-height: 1.6;
   --text-micro:   0.75rem;   --text-micro--line-height: 1.5;
+
+  /* ═══ الحركة ═══
+     النصُّ فوق البانر يدخل مرتَّباً لا دفعةً واحدة: الترتيبُ يقود العينَ من
+     الاسم إلى الدعوى إلى البرهان. والمدّةُ قصيرةٌ والمسافةُ صغيرة — حركةٌ
+     تُحسّ ولا تُنتظر. وكلُّها تُلغى تحت `prefers-reduced-motion`. */
+  --animate-rise:  rise  .7s cubic-bezier(.22,.9,.3,1) both;
+  --animate-fade:  fade  .9s ease both;
+  --animate-sweep: sweep .9s cubic-bezier(.22,.9,.3,1) both;
+  --animate-drift: drift 28s ease-in-out infinite alternate;
+
+  @keyframes rise  { from { opacity:0; transform: translateY(14px); } to { opacity:1; transform:none; } }
+  @keyframes fade  { from { opacity:0; } to { opacity:1; } }
+  /* الانسيابةُ الذهبيةُ تحت الاسم تُرسَم من جهة البداية — تقليدُ خطِّ اليد. */
+  @keyframes sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  /* زحفٌ بطيءٌ جداً على الصورة: المشهدُ يتنفّس ولا يتحرّك. */
+  @keyframes drift { from { transform: scale(1.04) translate3d(0,0,0); } to { transform: scale(1.1) translate3d(1.2%,-1%,0); } }
+
 }
 
 :root {
@@ -107,6 +124,20 @@
    **والكحليُّ والذهبيُّ لا ينقلبان**: هما الهوية، والأشرطةُ الداكنةُ تبقى
    داكنةً في الوضعين. المنقلبُ سلّمُ المحايدات وحدَه — الورقُ يصير ليلاً
    والحبرُ يصير ضوءاً.                                                      */
+
+
+/* **من طلب سكوناً فله سكون.** الحركةُ زينةٌ لا معنى، وبعضُ الناس يُصيبهم
+   الدوارُ منها. و`animation: none` يُرجع العنصرَ إلى حالته الطبيعية — وهي
+   نهايةُ الحركة نفسُها (ظاهرٌ بلا إزاحة)، فلا يختفي شيء. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
 
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
@@ -275,7 +306,7 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 }
 
 /* ── الواجهة الكبرى ──────────────────────────────────────────────────────── */
-.hero { position: relative; background: var(--color-navy); line-height: 0; }
+.hero { position: relative; overflow: hidden; background: var(--color-navy); line-height: 0; }
 /* **البانرُ يُعرض كاملاً بنسبته الأصلية** (قرارُ مالك المنتج، 22 ديسمبر 2026).
    كان مقصوصاً على المدينة (`object-position: 50% 88%`) كي يختفي عنوانُه
    المطبوع فلا يزاحم عنوانَ الواجهة. وبعد عودته مطلوباً كاملاً، نزل عنوانُ
@@ -283,6 +314,8 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 .hero__banner {
   display: block; width: 100%; height: auto;
   aspect-ratio: 1920 / 720; object-fit: cover; object-position: center;
+  transform-origin: 60% 40%;   /* مركزُ الزحف على المدينة لا على طرفٍ أعمى */
+  will-change: transform;
 }
 
 /* الفيديو فوق البانر لا بدلَه، فارتفاعُ القسم يبقى ارتفاعَ الصورة. */

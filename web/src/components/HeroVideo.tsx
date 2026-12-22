@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
 /** مدّةُ بقاء البانر قبل أن يبدأ الفيديو. */
 const BANNER_MS = 9000;
@@ -16,7 +16,7 @@ const BANNER_MS = 9000;
  * وبلا جافاسكربت يبقى البانرُ وحدَه: لا شيءَ ينكسر، والعنوانُ والنصُّ كلُّه
  * معروضٌ من الخادم كما كان.
  */
-export function HeroVideo() {
+export function HeroVideo({ children }: { children?: ReactNode }) {
   const video = useRef<HTMLVideoElement>(null);
   const [playing, setPlaying] = useState(false);
   const [sound, setSound] = useState(false);
@@ -59,17 +59,18 @@ export function HeroVideo() {
   return (
     <section className={playing ? "hero hero--video" : "hero"}>
       {/*
-        نصُّ البانر مطبوعٌ داخل الصورة، فلا يقرؤه قارئُ الشاشة ولا محرّكُ البحث،
-        و`alt` يحمله كاملاً — وهو تعويضٌ لا بديل.
+        **نصُّ البانر لم يَعُد مطبوعاً فيه.** مُسح من الصورة (طمسٌ بـ OpenCV على
+        قناعٍ بلون الحرف لا بمستطيلاتٍ عمياء)، وأُعيد بناؤه فوقها نصّاً حيّاً —
+        فصار يُقرأ لقارئ الشاشة ولمحرّك البحث، ويُترجَم، ويُعدَّل بلا مصمّم،
+        ويتحرّك. والصورةُ صارت مشهداً خالصاً.
 
-        **ولا `h1` هنا.** كان فيه عنوانٌ مخفيٌّ بصرياً حين كان البانرُ وحدَه في
-        صدر الصفحة. وقد صار تحته عنوانٌ حيٌّ منظورٌ في `Hero`، فعنوانان في
-        صفحةٍ واحدةٍ خطأٌ في البنية قبل أن يكون خطأً في الفهرسة.
+        و`alt` فارغٌ عمداً: الصورةُ زينةٌ الآن لا معلومة، وما كانت تقوله يقوله
+        النصُّ فوقها. ووصفُها مرةً أخرى تكرارٌ على قارئ الشاشة.
       */}
       <img
-        className="hero__banner"
+        className="hero__banner motion-safe:animate-drift"
         src="/banner.jpg"
-        alt="مِلْك .. بوّابتك للعقار في مصر. ابحث، قارن، واحصل على فرصة لامتلاك عقارك المثالي. توثيقُ الملكية وضمانُ الحقوق · معلوماتٌ موثوقة وقراراتٌ أفضل · تجربةُ بحثٍ سهلةٌ وسريعة."
+        alt=""
         width={1920}
         height={720}
       />
@@ -84,6 +85,18 @@ export function HeroVideo() {
         onError={() => setBroken(true)}
         aria-label="فيديو تعريفيّ عن منصة مِلْك"
       />
+
+      {/* **الطبقةُ الحيّة.** تختفي أثناء الفيديو كي لا تُغطّيه. */}
+      <div
+        className={[
+          "pointer-events-none absolute inset-0 flex items-start justify-center",
+          "px-6 pt-[7%] transition-opacity duration-500",
+          playing ? "opacity-0" : "opacity-100",
+        ].join(" ")}
+      >
+        {children}
+      </div>
+
       <button
         type="button"
         className="hero__sound"
