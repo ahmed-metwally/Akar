@@ -1,4 +1,6 @@
 import type { ListingSummary } from "@/lib/api/listings";
+import type { MapListing } from "@/components/ResultsMap";
+import { formatPrice } from "@/lib/display";
 import type { Purpose } from "@/lib/display";
 import type { ListingCardView } from "@/components/ListingCard";
 
@@ -44,5 +46,29 @@ export function toCardView(listing: ListingSummary): ListingCardView {
     rooms: typeof rooms === "number" ? rooms : null,
     areaSize: Number(listing.area_size),
     areaUnit: unitLabel(listing.area_unit),
+  };
+}
+
+/**
+ * الإعلانُ كما تحتاجه الخريطة.
+ *
+ * **ويُرجع `null` حين لا مركزَ تقريبيّ**: الحقلُ `nullable` في العقد، وإعلانٌ
+ * بلا نطاقٍ لا يُرسم — ولا يُخترع له موضع. ورسمُه على مركز المركز الإداريِّ
+ * كان يبدو حلاً، وهو كذبٌ: دائرةٌ هناك تقول «في هذا النطاق» وهي لا تعرف.
+ */
+export function toMapView(listing: ListingSummary): MapListing | null {
+  const c = listing.approx_center;
+  if (!c) return null;
+  return {
+    id: listing.listing_id,
+    reference: listing.reference,
+    title: listingTitle(listing),
+    markaz: listing.markaz,
+    priceLabel: `${formatPrice(Number(listing.price))} ${
+      listing.purpose === "rent" ? "جنيه / شهر" : "جنيه"
+    }`,
+    lat: c.lat,
+    lon: c.lon,
+    radiusM: listing.approx_radius_m,
   };
 }

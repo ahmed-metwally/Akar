@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
 import { FilterBar } from "@/components/FilterBar";
 import { ListingGrid } from "@/components/ListingGrid";
+import { ResultsMap } from "@/components/ResultsMap";
+import { ViewSwitch } from "@/components/ViewSwitch";
 import { ResultsToolbar } from "@/components/ResultsToolbar";
 import { searchListings } from "@/lib/api/listings";
 import { readPurpose } from "@/lib/display";
-import { toCardView } from "@/lib/listing-view";
+import { toCardView, toMapView } from "@/lib/listing-view";
 import { fetchAreaChildren, fetchGovernorates } from "@/lib/api/areas";
 import { btnClass } from "@/components/Btn";
 
@@ -87,6 +89,16 @@ export default async function ListingsPage({
     const single = one(value);
     if (single && key !== "page") keep.set(key, single);
   }
+  // **الوضعُ في العنوان** كي تُفهرَس الخريطةُ وتُشارَك ويعمل زرُّ الرجوع.
+  const view = one(params.view) === "map" ? "map" : "list";
+  const viewHref = (next: "list" | "map") => {
+    const q = new URLSearchParams(keep);
+    q.delete("view");
+    if (next === "map") q.set("view", "map");
+    const query = q.toString();
+    return query ? `/listings?${query}` : "/listings";
+  };
+
   const pageHref = (number: number) => {
     const next = new URLSearchParams(keep);
     if (number > 1) next.set("page", String(number));
@@ -122,6 +134,33 @@ export default async function ListingsPage({
         <p className="section__hint" style={{ marginBottom: 14 }}>
           كلُّ العقارات المنشورة على مِلْك مُتحقَّقة بنفس الشرط.
         </p>
+      ) : null}
+
+      {/* ═══ قائمةٌ أو خريطة ═══
+
+          والخريطةُ ترسم **نطاقاتٍ لا مواقع**: العقدُ يحمل مركزاً مُزاحاً عشوائياً
+          عن المبنى ونصفَ قطر، لا إحداثيةَ المبنى — والتفصيل في `ResultsMap`.
+
+          والقائمةُ تبقى تحت الخريطة لا تُستبدَل بها: الخريطةُ تُجيب «أين»،
+          والبطاقةُ تُجيب «بكم وما هو». ومن أخفى إحداهما أجبر الباحثَ على
+          التبديل بينهما لكلِّ إعلان. */}
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <ViewSwitch view={view} hrefFor={viewHref} />
+        {view === "map" ? (
+          <p className="text-small text-muted">
+            كلُّ دائرةٍ نطاقٌ تقريبيّ — لا موقعُ المبنى.
+          </p>
+        ) : null}
+      </div>
+
+      {view === "map" ? (
+        <div className="mb-7">
+          <ResultsMap
+            listings={items
+              .map(toMapView)
+              .filter((m): m is NonNullable<typeof m> => m !== null)}
+          />
+        </div>
       ) : null}
 
       <ListingGrid listings={items.map(toCardView)} unavailable={page === null} />
