@@ -19,7 +19,7 @@ export function Hero({
   areaId?: string;
 }) {
   return (
-    <section className="relative overflow-hidden bg-navy text-paper">
+    <section className="relative overflow-hidden bg-navy text-on-dark">
       {/* وهجٌ ذهبيٌّ خافتٌ على طرف البداية — عمقٌ بلا تدرّجٍ صارخ. */}
       <div
         aria-hidden="true"
@@ -36,14 +36,14 @@ export function Hero({
             <span className="text-gold">من مالكه</span>.
           </h1>
 
-          <p className="mt-6 max-w-[62ch] text-[1.0625rem] text-paper/70">
+          <p className="mt-6 max-w-[62ch] text-[1.0625rem] text-on-dark/70">
             لا وسيط، ولا رقمٌ مجهول. إثباتُ ملكيةٍ مقبولٌ قبل النشر، وتاريخُ
             السعر مرصودٌ كما جرى — لا كما يُقال.
           </p>
 
           {/* ثلاثُ دعاوى بخيطٍ ذهبيٍّ رفيع، لا ثلاثُ بطاقاتٍ بظلال.
               الخيطُ يفصل ويُرتّب بثُمن ما يُكلّفه الصندوق. */}
-          <ul className="mt-12 grid gap-x-10 gap-y-3 text-small text-paper/75 sm:grid-cols-3">
+          <ul className="mt-12 grid gap-x-10 gap-y-3 text-small text-on-dark/75 sm:grid-cols-3">
             {[
               "إثباتُ ملكيةٍ قبل النشر",
               "تاريخُ السعر مرصود",
@@ -65,7 +65,7 @@ export function Hero({
         <form
           action="/listings"
           method="get"
-          className="rounded-card border border-paper/15 bg-paper/5 p-2 backdrop-blur-sm"
+          className="rounded-card border border-on-dark/15 bg-on-dark/5 p-2 backdrop-blur-sm"
         >
           <div className="flex flex-col gap-2 lg:flex-row lg:items-stretch">
             {/* حقلُ النصّ الحرّ أوسعُ من غيره: هو الأكثرُ استعمالاً، ويقبل
@@ -128,14 +128,14 @@ export function Hero({
             <input type="hidden" name="purpose" value={purpose} />
             <button
               type="submit"
-              className="min-h-11 rounded-card bg-gold px-8 text-body font-semibold text-navy-deep transition-colors hover:bg-paper focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-paper"
+              className="min-h-11 rounded-card bg-gold px-8 text-body font-semibold text-navy-deep transition-colors hover:bg-on-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-dark"
             >
               بحث
             </button>
           </div>
         </form>
 
-        <p className="mt-3 text-small text-paper/55">
+        <p className="mt-3 text-small text-on-dark/55">
           كلُّ العقارات المنشورة على مِلْك مُتحقَّقة بنفس الشرط — فلا وسمَ
           تحقُّقٍ على بطاقةٍ دون أخرى.
         </p>

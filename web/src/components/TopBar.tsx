@@ -25,7 +25,7 @@ function NavLink({ href, label, current }: {
       className={[
         // الحدُّ موجودٌ دائماً وشفّافٌ في غير الحالي، وإلا قفز الشريطُ
         // ثلاثَ بكسلاتٍ كلَّما انتقل المستخدم.
-        "border-b-2 px-3 py-5 text-small text-paper/85",
+        "border-b-2 px-3 py-5 text-small text-on-dark/85",
         "hover:text-gold hover:no-underline",
         current ? "border-gold font-semibold text-gold" : "border-transparent",
       ].join(" ")}

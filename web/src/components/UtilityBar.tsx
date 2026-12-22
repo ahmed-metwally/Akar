@@ -9,10 +9,13 @@
  *  وعدٌ بما لا نملك — فتحمل مواعيدَ العمل، وهي معلومةٌ حقيقيةٌ تملأ نفسَ
  *  الموضع البصري.
  *
- *  **ولا أيقوناتِ تواصلٍ اجتماعي**: لا حسابات لنا بعد، وأيقونةٌ لا تنقر
- *  زينةٌ تكذب — وهي القاعدةُ نفسُها التي يحرسها اختبارُ الذيل. تعود يومَ
- *  تصير الحساباتُ حقيقية.
+ *  **وأيقوناتُ التواصل حاضرةٌ بروابطَ فارغة** (قرارُ مالك المنتج): تُرى ولا
+ *  تُنقر حتى تُفتح الحسابات — انظر `SocialRow`.
  */
+import { LangSwitch } from "./LangSwitch";
+import { SocialRow } from "./SocialRow";
+import { ThemeToggle } from "./ThemeToggle";
+
 export function UtilityBar() {
   const CONTACT = [
     { label: "البريد", value: "hello@melk.eg", href: "mailto:hello@melk.eg" },
@@ -44,9 +47,23 @@ export function UtilityBar() {
           ))}
         </div>
 
-        <span className="flex items-center bg-navy-deep px-5 text-micro font-semibold text-gold">
-          الإثنين — السبت · ٩ص إلى ٥م
-        </span>
+        <div className="flex items-stretch gap-4">
+          <div className="hidden items-center sm:flex">
+            <SocialRow />
+          </div>
+          {/* **الكتلةُ الكحليةُ تحمل أدواتِ الواجهة** — اللغةَ والوضعَ
+              ومواعيدَ العمل — كما تحمل في المرجع مُبدِّلَ اللغة. وهي تقطع
+              الشريطَ الذهبيَّ فتُثبّت طرفَه بصرياً. */}
+          <div className="flex items-center gap-4 bg-navy-deep px-5 text-on-dark">
+            <LangSwitch />
+            <span className="h-4 w-px bg-on-dark/25" aria-hidden="true" />
+            <ThemeToggle />
+            <span className="hidden h-4 w-px bg-on-dark/25 lg:block" aria-hidden="true" />
+            <span className="hidden text-micro font-semibold text-gold lg:block">
+              الإثنين — السبت · ٩ص إلى ٥م
+            </span>
+          </div>
+        </div>
       </div>
     </div>
   );

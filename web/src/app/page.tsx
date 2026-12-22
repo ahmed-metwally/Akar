@@ -107,8 +107,8 @@ export default async function HomePage({
               {/* الرقمُ ذهبيٌّ كبيرٌ بلا دائرةٍ حوله: الدائرةُ تُضيف شكلاً ولا
                   تُضيف معنى، والخيطُ الذهبيُّ فوقه يكفي للترقيم البصري. */}
               <span className="font-display text-display text-gold">{step.n}</span>
-              <h3 className="mt-2 font-display text-title text-paper">{step.t}</h3>
-              <p className="mt-2 text-small text-paper/70">{step.b}</p>
+              <h3 className="mt-2 font-display text-title text-on-dark">{step.t}</h3>
+              <p className="mt-2 text-small text-on-dark/70">{step.b}</p>
             </li>
           ))}
         </ol>

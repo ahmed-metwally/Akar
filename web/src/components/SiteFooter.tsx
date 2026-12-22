@@ -52,10 +52,10 @@ export async function SiteFooter() {
 
 export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
   return (
-    <footer className="w-full bg-navy-deep text-paper">
+    <footer className="w-full bg-navy-deep text-on-dark">
       <div className="mx-auto grid max-w-[1180px] gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <section className="">
-          <h2 className="mb-4 border-b border-paper/15 pb-3 font-display text-body font-bold text-gold">تصفَّح بالمكان</h2>
+          <h2 className="mb-4 border-b border-on-dark/15 pb-3 font-display text-body font-bold text-gold">تصفَّح بالمكان</h2>
           <ul className="grid gap-2.5 text-small">
             {browse.map((a) => (
               <li key={a.id}>
@@ -66,7 +66,7 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
         </section>
 
         <section className="">
-          <h2 className="mb-4 border-b border-paper/15 pb-3 font-display text-body font-bold text-gold">للبيع</h2>
+          <h2 className="mb-4 border-b border-on-dark/15 pb-3 font-display text-body font-bold text-gold">للبيع</h2>
           <ul className="grid gap-2.5 text-small">
             {browse.slice(0, 6).map((a) => (
               <li key={a.id}>
@@ -79,7 +79,7 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
         </section>
 
         <section className="">
-          <h2 className="mb-4 border-b border-paper/15 pb-3 font-display text-body font-bold text-gold">للإيجار</h2>
+          <h2 className="mb-4 border-b border-on-dark/15 pb-3 font-display text-body font-bold text-gold">للإيجار</h2>
           <ul className="grid gap-2.5 text-small">
             {browse.slice(0, 6).map((a) => (
               <li key={a.id}>
@@ -92,7 +92,7 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
         </section>
 
         <section className="">
-          <h2 className="mb-4 border-b border-paper/15 pb-3 font-display text-body font-bold text-gold">المنصّة</h2>
+          <h2 className="mb-4 border-b border-on-dark/15 pb-3 font-display text-body font-bold text-gold">المنصّة</h2>
           <ul className="grid gap-2.5 text-small">
             <li><a href="/owners">مالكُ عقار</a></li>
             <li><a href="/developers">مطوّرٌ عقاري</a></li>
@@ -104,9 +104,9 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
         </section>
       </div>
 
-      <div className="border-t border-paper/15">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-6 py-5 text-micro text-paper/60">
-          <span data-brand className="font-display text-small text-paper">مِلْك — سوقُ العقارات في مصر</span>
+      <div className="border-t border-on-dark/15">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-6 py-5 text-micro text-on-dark/60">
+          <span data-brand className="font-display text-small text-on-dark">مِلْك — سوقُ العقارات في مصر</span>
           <span>التواصلُ داخل المنصة: لا يُعرض رقمُ تليفونٍ على أي صفحة.</span>
         </div>
       </div>

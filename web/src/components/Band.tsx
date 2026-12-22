@@ -18,7 +18,7 @@ export function Band({
   const GROUND = {
     light: "bg-mist text-ink",
     paper: "bg-paper text-ink",
-    dark: "bg-navy text-paper",
+    dark: "bg-navy text-on-dark",
     gold: "bg-gold text-navy-deep",
   } as const;
 
@@ -46,8 +46,8 @@ export function SectionHeading({
   accent?: string;
   tone?: "light" | "dark";
 }) {
-  const ink = tone === "dark" ? "text-paper" : "text-navy";
-  const rule = tone === "dark" ? "bg-paper/25" : "bg-edge";
+  const ink = tone === "dark" ? "text-on-dark" : "text-navy";
+  const rule = tone === "dark" ? "bg-on-dark/25" : "bg-edge";
 
   return (
     <header className="mb-10 text-center">

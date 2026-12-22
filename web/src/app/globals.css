@@ -29,6 +29,11 @@
   --color-gold-wash: #fdf6e4;
 
   /* ── المحايدات ── */
+  /* **النصُّ فوق الكحليِّ توكنٌ مستقلٌّ عن سطح البطاقة.** كانا واحداً
+     (`paper`)، فلمّا انقلب السطحُ في الوضع الداكن انقلب النصُّ معه واختفى
+     على أرضيةٍ كحليةٍ لم تنقلب. والأشرطةُ الكحليةُ لا تنقلب أبداً، فنصُّها
+     لا ينقلب. */
+  --color-on-dark: #f4f6fb;
   --color-paper:  #ffffff;
   --color-mist:   #fafafa;   /* أرضيةُ الأشرطة الفاتحة */
   --color-panel:  #f3f3f1;   /* لوحُ البطاقة — رماديٌّ لا أبيض */
@@ -81,6 +86,66 @@
   --faint: var(--color-faint);
   --radius: var(--radius-card);        --radius-sm: 8px;
 }
+
+/* ═══════════════════ الوضعُ الداكن ═══════════════════
+
+   **كتلةٌ واحدةٌ تقلب الموقعَ كلَّه.** متغيّراتُ `@theme` خصائصُ CSS عادية،
+   فإعادةُ تعريفها تحت `[data-theme="dark"]` تُغيّر كلَّ أداةٍ تقرؤها — ولا
+   يحتاج مكوّنٌ واحدٌ صنفَ `dark:`. وهذا ثمرةُ أن كلَّ لونٍ من التوكنز: لو
+   كُتب لونٌ واحدٌ صريحاً في مكوّنٍ لبقي فاتحاً هنا وحدَه، ولَما ظهر إلا
+   بالعين.
+
+   **والكحليُّ والذهبيُّ لا ينقلبان**: هما الهوية، والأشرطةُ الداكنةُ تبقى
+   داكنةً في الوضعين. المنقلبُ سلّمُ المحايدات وحدَه — الورقُ يصير ليلاً
+   والحبرُ يصير ضوءاً.                                                      */
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+[data-theme="dark"] {
+  --color-paper:  #121a2b;   /* سطحُ البطاقة */
+  --color-mist:   #0a1120;   /* أرضيةُ الصفحة */
+  --color-panel:  #172338;   /* لوحُ البطاقة */
+  --color-hair:   #243049;
+  --color-edge:   #32405c;
+  --color-faint:  #78839a;
+  --color-muted:  #a6b0c4;
+  --color-ink:    #e8edf6;
+
+  /* الأشرطةُ الداكنةُ تنزل درجةً كي تبقى مميَّزةً عن أرضيةٍ صارت داكنة. */
+  --color-on-dark: #eef2f9;   /* لا ينقلب: الأشرطةُ الكحليةُ كحليةٌ دائماً */
+  --color-navy:      #0c1529;
+  --color-navy-soft: #27365c;
+  --color-navy-wash: #1b2744;
+
+  /* الذهبيُّ يُرفع قليلاً: اللونُ المشبعُ على أرضيةٍ داكنةٍ يُقرأ أغمقَ مما
+     هو، والتباينُ المطلوبُ للنصّ 4.5:1. */
+  --color-gold:      #f0b526;
+  --color-gold-lift: #f7cf62;
+  --color-gold-deep: #e9a806;
+  --color-gold-wash: #2a2110;
+
+  --color-proof:      #6ee7a8;
+  --color-proof-wash: #11291d;
+  --color-proof-edge: #1f4a33;
+  --color-warn:       #fca97a;
+  --color-warn-wash:  #2a150c;
+
+  /* الظلُّ على أرضيةٍ داكنةٍ لا يُرى، فيُستبدَل بعمقٍ أشدّ. */
+  --shadow-lift: 0 18px 48px -12px rgb(0 0 0 / 0.6);
+
+  /* والجسرُ المؤقّتُ يتبع: ما بقي من قواعد BEM يقرأ هذه الأسماء. */
+  --brand: var(--color-navy);          --brand-dark: var(--color-navy-deep);
+  --accent: var(--color-gold);         --accent-dark: var(--color-gold-deep);
+  --surface: var(--color-paper);       --surface-sunken: var(--color-mist);
+  --border: var(--color-hair);         --border-strong: var(--color-edge);
+  --chip: var(--color-panel);          --bg: var(--color-mist);
+  --text: var(--color-ink);            --muted: var(--color-muted);
+  --faint: var(--color-faint);
+}
+
+/* صورةٌ أو فيديو على أرضيةٍ ليليةٍ يبدو أشدَّ سطوعاً مما هو. */
+[data-theme="dark"] img,
+[data-theme="dark"] video { filter: brightness(0.92); }
 
 /* ═══ أدواتٌ مركّبة ═══
    `@utility` في Tailwind v4 تُنشئ أداةً حقيقيةً تقبل التنويعات

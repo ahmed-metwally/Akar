@@ -32,7 +32,21 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="ar" dir="rtl">
+    <html lang="ar" dir="rtl" suppressHydrationWarning>
+      <head>
+        {/* **الوضعُ يُطبَّق قبل أولِ رسم.** مكوّنُ العميل يعمل بعد الترطيب،
+            ولو انتظرناه لرأى مستخدمُ الوضع الداكن ومضةً بيضاءَ في كلِّ
+            تنقُّل. وهذا السطرُ يقرأ اختيارَه المحفوظ، فتفضيلَ نظامِه، ويضع
+            السمةَ على الجذر قبل أن يُرسَم شيء. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html:
+              "(function(){try{var t=localStorage.getItem('melk-theme');" +
+              "if(!t)t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light';" +
+              "document.documentElement.dataset.theme=t;}catch(e){}})()",
+          }}
+        />
+      </head>
       <body>{children}</body>
     </html>
   );
