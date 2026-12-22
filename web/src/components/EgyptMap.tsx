@@ -29,14 +29,24 @@ import type { AreaCount, AreaShape } from "@/lib/api/areas";
 const PAD = 8;
 const W = 1000;
 
-/** صفرُ إعلاناتٍ أرضيةٌ باهتة؛ وما فيه مخزونٌ يغمق بعدده. */
-function shadeOf(count: number, max: number) {
+/** درجاتُ التلوين: من لا شيءَ إلى الكحليِّ الكامل.
+ *
+ *  **بحدودٍ مطلقةٍ لا بنسبةٍ إلى الأكبر.** كان السُّلَّمُ لوغاريتمياً منسوباً
+ *  إلى أكبر محافظة، فحين كان الأكبرُ ستةَ إعلاناتٍ وقعت الواحدةُ والستُّ في
+ *  درجتين متجاورتين — فظهرت الخريطةُ بلونٍ واحدٍ تقريباً ولم يُقرأ التدرُّج.
+ *  ونسبةٌ إلى الأكبر تُغيّر معنى اللون كلَّما نُشر إعلان، فلا يُقارَن اليومُ
+ *  بالأمس. والحدودُ المطلقةُ تثبت.
+ */
+const SHADES = [
+  { min: 25, fill: "var(--color-navy)",      label: "25+" },
+  { min: 10, fill: "#2b4868",                label: "10–24" },
+  { min: 4,  fill: "#5b7695",                label: "4–9" },
+  { min: 1,  fill: "#9db0c5",                label: "1–3" },
+] as const;
+
+function shadeOf(count: number) {
   if (count <= 0) return "var(--color-panel)";
-  const t = max <= 1 ? 1 : Math.log(1 + count) / Math.log(1 + max);
-  // من كحليٍّ باهتٍ إلى الكحليِّ الكامل — خطوةٌ محسوسةٌ لا تدرُّجٌ لا يُقرأ.
-  if (t > 0.66) return "var(--color-navy)";
-  if (t > 0.33) return "var(--color-navy-soft)";
-  return "#7d93ac";
+  return (SHADES.find((s) => count >= s.min) ?? SHADES[SHADES.length - 1]!).fill;
 }
 
 export function EgyptMap({
@@ -49,7 +59,6 @@ export function EgyptMap({
   if (!shapes.length) return null;
 
   const byId = new Map(counts.map((c) => [c.id, c.listing_count ?? 0]));
-  const max = Math.max(1, ...counts.map((c) => c.listing_count ?? 0));
 
   // حدودُ البلد تُحسب من المضلّعات نفسِها، فلا رقمَ مكتوبٌ بيد يَبلى.
   let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
@@ -101,7 +110,7 @@ export function EgyptMap({
             const shape = (
               <path
                 d={pathOf(s)}
-                fill={shadeOf(n, max)}
+                fill={shadeOf(n)}
                 stroke="var(--color-paper)"
                 strokeWidth={1.2}
                 className={n > 0 ? "transition-[fill] hover:fill-[var(--color-gold)]" : ""}
@@ -127,12 +136,12 @@ export function EgyptMap({
             <span className="size-3" style={{ background: "var(--color-panel)" }} />
             لا إعلانات بعد
           </span>
-          <span className="flex items-center gap-2">
-            <span className="size-3" style={{ background: "#7d93ac" }} />
-            <span className="size-3" style={{ background: "var(--color-navy-soft)" }} />
-            <span className="size-3" style={{ background: "var(--color-navy)" }} />
-            يغمق بعدد الإعلانات
-          </span>
+          {[...SHADES].reverse().map((s) => (
+            <span key={s.label} className="flex items-center gap-2">
+              <span className="size-3" style={{ background: s.fill }} />
+              {s.label}
+            </span>
+          ))}
           <span>الحدودُ رسمية — المصدر CAPMAS عبر OCHA COD-AB.</span>
         </figcaption>
       </figure>
