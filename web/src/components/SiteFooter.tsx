@@ -59,7 +59,7 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
           <ul className="grid gap-2.5 text-small">
             {browse.map((a) => (
               <li key={a.id}>
-                <a href={`/listings?area_id=${encodeURIComponent(a.id)}`}>{a.name_ar}</a>
+                <a className="text-on-dark hover:text-gold" href={`/listings?area_id=${encodeURIComponent(a.id)}`}>{a.name_ar}</a>
               </li>
             ))}
           </ul>
@@ -70,7 +70,7 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
           <ul className="grid gap-2.5 text-small">
             {browse.slice(0, 6).map((a) => (
               <li key={a.id}>
-                <a href={`/listings?purpose=sale&area_id=${encodeURIComponent(a.id)}`}>
+                <a className="text-on-dark hover:text-gold" href={`/listings?purpose=sale&area_id=${encodeURIComponent(a.id)}`}>
                   عقاراتٌ للبيع في {a.name_ar}
                 </a>
               </li>
@@ -83,7 +83,7 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
           <ul className="grid gap-2.5 text-small">
             {browse.slice(0, 6).map((a) => (
               <li key={a.id}>
-                <a href={`/listings?purpose=rent&area_id=${encodeURIComponent(a.id)}`}>
+                <a className="text-on-dark hover:text-gold" href={`/listings?purpose=rent&area_id=${encodeURIComponent(a.id)}`}>
                   عقاراتٌ للإيجار في {a.name_ar}
                 </a>
               </li>
@@ -94,18 +94,18 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
         <section className="">
           <h2 className="mb-4 border-b border-on-dark/15 pb-3 font-display text-body font-bold text-gold">المنصّة</h2>
           <ul className="grid gap-2.5 text-small">
-            <li><a href="/owners">مالكُ عقار</a></li>
-            <li><a href="/developers">مطوّرٌ عقاري</a></li>
-            <li><a href="/about">عن مِلْك</a></li>
-            <li><a href="/blog">المدوّنة</a></li>
-            <li><a href="/contact">تواصل معنا</a></li>
-            <li><a href="/account">الدخول والتسجيل</a></li>
+            <li><a className="text-on-dark hover:text-gold" href="/owners">مالكُ عقار</a></li>
+            <li><a className="text-on-dark hover:text-gold" href="/developers">مطوّرٌ عقاري</a></li>
+            <li><a className="text-on-dark hover:text-gold" href="/about">عن مِلْك</a></li>
+            <li><a className="text-on-dark hover:text-gold" href="/blog">المدوّنة</a></li>
+            <li><a className="text-on-dark hover:text-gold" href="/contact">تواصل معنا</a></li>
+            <li><a className="text-on-dark hover:text-gold" href="/account">الدخول والتسجيل</a></li>
           </ul>
         </section>
       </div>
 
       <div className="border-t border-on-dark/15">
-        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-6 py-5 text-micro text-on-dark/60">
+        <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-3 px-6 py-5 text-micro text-on-dark">
           <span data-brand className="font-display text-small text-on-dark">مِلْك — سوقُ العقارات في مصر</span>
           <span>التواصلُ داخل المنصة: لا يُعرض رقمُ تليفونٍ على أي صفحة.</span>
         </div>

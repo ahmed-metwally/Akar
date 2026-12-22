@@ -4,6 +4,7 @@ import { BUDGET_BANDS, PROPERTY_TYPES } from "@/lib/search-filters";
 import { AreaPicker } from "./AreaPicker";
 import { CashIcon, HomeIcon, SearchIcon } from "./icons";
 import { btnClass } from "./Btn";
+import { HeroVideo } from "./HeroVideo";
 
 export function Hero({
   purpose,
@@ -20,32 +21,33 @@ export function Hero({
 }) {
   return (
     <section className="relative overflow-hidden bg-navy text-on-dark">
-      {/* وهجٌ ذهبيٌّ خافتٌ على طرف البداية — عمقٌ بلا تدرّجٍ صارخ. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -top-56 mx-auto size-[40rem] max-w-full rounded-full bg-gold/10 blur-3xl"
-      />
+      {/* **البانرُ يتصدّر القسم** (قرارُ مالك المنتج، 22 ديسمبر 2026): هو
+          مسرحُ الواجهة، يليه الفيديو ثم يعود — والتفصيل في `HeroVideo`.
 
-      <div className="relative mx-auto max-w-[1180px] px-6 pt-20 pb-14 text-center">
+          **والوهجُ الذهبيُّ سقط**: الكحليُّ مطلوبٌ موحّداً، وبقعةُ الضوء كانت
+          تجعل سطحَ الهيرو أفتحَ في جانبٍ منه. */}
+      <HeroVideo />
+
+      <div className="relative mx-auto max-w-[1180px] px-6 pt-12 pb-10 text-center">
         <div>
           {/* **موسَّطٌ كبقية الصفحة.** كان محاذياً للبداية، فكان الكتلةَ
               الوحيدةَ المحاذيةَ في صفحةٍ كلُّ عناوينها موسَّطة — وبعد حذف
               البانر بقي نصفُ عرضه أرضيةً كحليةً فارغة. والتوسيطُ يُغلق
               الفراغَ ويُوحّد التأليف. */}
-          <h1 className="mx-auto max-w-[26ch] font-display text-[clamp(2.25rem,4.4vw,3.25rem)]/[1.25] text-balance">
+          <h1 className="mx-auto max-w-[30ch] font-display text-[clamp(1.6rem,3vw,2.25rem)]/[1.3] text-balance">
             كلُّ إعلانٍ هنا{" "}
             {/* الكلمةُ الوحيدةُ بالذهبي في الصفحة: هي دعوى المنصة كلُّها. */}
             <span className="text-gold">من مالكه</span>.
           </h1>
 
-          <p className="mx-auto mt-6 max-w-[58ch] text-pretty text-[1.0625rem] text-on-dark/70">
+          <p className="mx-auto mt-4 max-w-[58ch] text-pretty text-[1.0625rem] text-on-dark">
             لا وسيط، ولا رقمٌ مجهول. إثباتُ ملكيةٍ مقبولٌ قبل النشر، وتاريخُ
             السعر مرصودٌ كما جرى — لا كما يُقال.
           </p>
 
           {/* ثلاثُ دعاوى بخيطٍ ذهبيٍّ رفيع، لا ثلاثُ بطاقاتٍ بظلال.
               الخيطُ يفصل ويُرتّب بثُمن ما يُكلّفه الصندوق. */}
-          <ul className="mx-auto mt-12 grid max-w-[900px] gap-x-8 gap-y-3 text-small text-on-dark/75 sm:grid-cols-3">
+          <ul className="mx-auto mt-9 grid max-w-[900px] gap-x-8 gap-y-3 text-small text-on-dark sm:grid-cols-3">
             {[
               "إثباتُ ملكيةٍ قبل النشر",
               "تاريخُ السعر مرصود",
@@ -63,7 +65,7 @@ export function Hero({
       {/* ═══ أداةُ البحث ═══
           على الأرضية الكحلية لا بطاقةً بيضاءَ تطفو فوق صورة. والحقولُ
           مفصولةٌ بخيطٍ منطقيٍّ (`divide-x` يتبع الاتجاه في RTL). */}
-      <div className="relative mx-auto max-w-[1180px] px-6 pb-16">
+      <div className="relative mx-auto max-w-[1180px] px-6 pb-14">
         <form
           action="/listings"
           method="get"
@@ -137,7 +139,7 @@ export function Hero({
           </div>
         </form>
 
-        <p className="mt-3 text-center text-small text-on-dark/55">
+        <p className="mt-3 text-center text-small text-on-dark">
           كلُّ العقارات المنشورة على مِلْك مُتحقَّقة بنفس الشرط — فلا وسمَ
           تحقُّقٍ على بطاقةٍ دون أخرى.
         </p>

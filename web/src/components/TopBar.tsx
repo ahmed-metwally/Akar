@@ -25,7 +25,7 @@ function NavLink({ href, label, current }: {
       className={[
         // الحدُّ موجودٌ دائماً وشفّافٌ في غير الحالي، وإلا قفز الشريطُ
         // ثلاثَ بكسلاتٍ كلَّما انتقل المستخدم.
-        "border-b-2 px-3 py-5 text-small text-on-dark/85",
+        "border-b-2 px-3 py-5 text-small text-on-dark",
         "hover:text-gold hover:no-underline",
         current ? "border-gold font-semibold text-gold" : "border-transparent",
       ].join(" ")}
@@ -72,7 +72,7 @@ export function TopBar({ current }: { current: string }) {
 
         <div className="flex items-stretch gap-5">
           <a
-            className="inline-flex items-center gap-[7px] text-sm text-on-dark/80 hover:text-gold hover:no-underline"
+            className="inline-flex items-center gap-[7px] text-sm text-on-dark hover:text-gold hover:no-underline"
             href="/saved"
           >
             <HeartIcon />

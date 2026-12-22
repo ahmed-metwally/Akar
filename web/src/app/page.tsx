@@ -108,7 +108,7 @@ export default async function HomePage({
                   تُضيف معنى، والخيطُ الذهبيُّ فوقه يكفي للترقيم البصري. */}
               <span className="font-display text-display font-bold tabular-nums text-gold">{step.n}</span>
               <h3 className="mt-2 font-display text-title text-on-dark">{step.t}</h3>
-              <p className="mt-2 text-small text-on-dark/70">{step.b}</p>
+              <p className="mt-2 text-small text-on-dark">{step.b}</p>
             </li>
           ))}
         </ol>
