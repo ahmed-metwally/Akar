@@ -103,6 +103,11 @@ if ($Clean) { Write-Host "`n[0] تنظيف" -ForegroundColor Cyan; Remove-NextCa
 #  **ولمَ ملفّات؟** كلُّ خدمةٍ تُفتح في نافذةٍ مستقلّة، وحين تسقط واحدةٌ يبقى
 #  خطؤها حبيسَ نافذتِها: المُشغِّلُ يرى منفذاً لم يُفتح ولا يرى السبب، فيقول
 #  «لم يستجب» وكأنّ العلّةَ في الانتظار. والسجلُّ يُخرج السببَ إلى ملفٍّ يُقرأ.
+#
+#  **والتحويلُ `*>` لا `Tee-Object`**: الأنبوبُ داخل نافذةٍ مُستحدَثةٍ عبر
+#  `Start-Process` لم يُنشئ ملفاً واحداً — جُرّب فأخفق. والتحويلُ المباشر
+#  يكتب بلا وسيط. وثمنُه أن نافذةَ البناء تصمت، فنُنبّه فيها قبل أن تصمت.
+#  ويُسجَّل البناءُ وحدَه: هو ما يسقط ويُخفي سببَه، والخدماتُ تُظهر خطأها.
 $logs = Join-Path $root "logs"
 New-Item -ItemType Directory -Force -Path $logs | Out-Null
 
@@ -117,8 +122,7 @@ Write-Host "`n[2/4] catalog_listings :8101" -ForegroundColor Cyan
 Start-Process powershell -ArgumentList @(
   "-NoExit","-Command",
   "`$env:CATALOG_LISTINGS_BASE_URL='http://127.0.0.1:8101'; " +
-  "& '$root\services\run-service.ps1' -Service catalog_listings -Port 8101 " +
-  "2>&1 | Tee-Object -FilePath '$logs\catalog_listings.log'"
+  "& '$root\services\run-service.ps1' -Service catalog_listings -Port 8101"
 )
 if (-not (Wait-Port 8101 "catalog_listings")) { exit 1 }
 
@@ -130,8 +134,7 @@ Start-Process powershell -ArgumentList @(
   "`$env:CATALOG_LISTINGS_BASE_URL='http://127.0.0.1:8101'; " +
   "`$env:VERIFICATION_BASE_URL='http://127.0.0.1:8102'; " +
   "`$env:IDENTITY_BASE_URL='http://127.0.0.1:8103'; " +
-  "& '$root\services\run-service.ps1' -Service gateway -Port 8000 " +
-  "2>&1 | Tee-Object -FilePath '$logs\gateway.log'"
+  "& '$root\services\run-service.ps1' -Service gateway -Port 8000"
 )
 if (-not (Wait-Port 8000 "gateway")) { exit 1 }
 
@@ -141,15 +144,17 @@ if ($Prod) {
   Start-Process powershell -ArgumentList @(
     "-NoExit","-Command",
     "cd '$root\web'; " +
-    "npm run build 2>&1 | Tee-Object -FilePath '$logs\web-build.log'; " +
+    "Write-Host 'أبني... المخرجُ كلُّه في logs\web-build.log' -ForegroundColor Cyan; " +
+    "npm run build *> '$logs\web-build.log'; " +
     "if (`$LASTEXITCODE -ne 0) { Write-Host 'فشل البناء — السببُ في logs\web-build.log' -ForegroundColor Red; return }; " +
-    "npm run start 2>&1 | Tee-Object -FilePath '$logs\web-start.log'"
+    "Write-Host 'تمّ البناء. أُشغّل...' -ForegroundColor Green; " +
+    "npm run start"
   )
 } else {
   Write-Host "`n[4/4] الويب :3000 — خادمُ تطوير" -ForegroundColor Cyan
   Start-Process powershell -ArgumentList @(
     "-NoExit","-Command",
-    "cd '$root\web'; npm run dev 2>&1 | Tee-Object -FilePath '$logs\web-dev.log'"
+    "cd '$root\web'; npm run dev"
   )
 }
 if (Wait-Port 3000 "Next" 240) {
