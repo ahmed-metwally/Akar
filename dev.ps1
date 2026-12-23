@@ -82,7 +82,9 @@ function Wait-Port($port, $name, $seconds = 60) {
     if (Test-Port $port) { Write-Host " جاهز" -ForegroundColor Green; return $true }
     Start-Sleep -Seconds 1; Write-Host "." -NoNewline
   }
-  Write-Host " لم يستجب" -ForegroundColor Red; return $false
+  Write-Host " لم يستجب" -ForegroundColor Red
+  Write-Host "  السببُ في logs\ — انظر سجلَّ $name" -ForegroundColor Yellow
+  return $false
 }
 
 # ── حارسٌ قبل البدء ─────────────────────────────────────────────────────────
@@ -97,6 +99,13 @@ if ($busy.Count -gt 0) {
 
 if ($Clean) { Write-Host "`n[0] تنظيف" -ForegroundColor Cyan; Remove-NextCache }
 
+# ── سجلّات ──────────────────────────────────────────────────────────────────
+#  **ولمَ ملفّات؟** كلُّ خدمةٍ تُفتح في نافذةٍ مستقلّة، وحين تسقط واحدةٌ يبقى
+#  خطؤها حبيسَ نافذتِها: المُشغِّلُ يرى منفذاً لم يُفتح ولا يرى السبب، فيقول
+#  «لم يستجب» وكأنّ العلّةَ في الانتظار. والسجلُّ يُخرج السببَ إلى ملفٍّ يُقرأ.
+$logs = Join-Path $root "logs"
+New-Item -ItemType Directory -Force -Path $logs | Out-Null
+
 # ── 1) قاعدةُ البيانات ──────────────────────────────────────────────────────
 Write-Host "`n[1/4] قاعدةُ البيانات (docker)" -ForegroundColor Cyan
 docker compose -f "$root\docker-compose.yml" up -d db
@@ -108,7 +117,8 @@ Write-Host "`n[2/4] catalog_listings :8101" -ForegroundColor Cyan
 Start-Process powershell -ArgumentList @(
   "-NoExit","-Command",
   "`$env:CATALOG_LISTINGS_BASE_URL='http://127.0.0.1:8101'; " +
-  "& '$root\services\run-service.ps1' -Service catalog_listings -Port 8101"
+  "& '$root\services\run-service.ps1' -Service catalog_listings -Port 8101 " +
+  "2>&1 | Tee-Object -FilePath '$logs\catalog_listings.log'"
 )
 if (-not (Wait-Port 8101 "catalog_listings")) { exit 1 }
 
@@ -120,7 +130,8 @@ Start-Process powershell -ArgumentList @(
   "`$env:CATALOG_LISTINGS_BASE_URL='http://127.0.0.1:8101'; " +
   "`$env:VERIFICATION_BASE_URL='http://127.0.0.1:8102'; " +
   "`$env:IDENTITY_BASE_URL='http://127.0.0.1:8103'; " +
-  "& '$root\services\run-service.ps1' -Service gateway -Port 8000"
+  "& '$root\services\run-service.ps1' -Service gateway -Port 8000 " +
+  "2>&1 | Tee-Object -FilePath '$logs\gateway.log'"
 )
 if (-not (Wait-Port 8000 "gateway")) { exit 1 }
 
@@ -128,12 +139,17 @@ if (-not (Wait-Port 8000 "gateway")) { exit 1 }
 if ($Prod) {
   Write-Host "`n[4/4] الويب :3000 — بناءٌ إنتاجيٌّ (بلا HMR)" -ForegroundColor Cyan
   Start-Process powershell -ArgumentList @(
-    "-NoExit","-Command","cd '$root\web'; npm run build; npm run start"
+    "-NoExit","-Command",
+    "cd '$root\web'; " +
+    "npm run build 2>&1 | Tee-Object -FilePath '$logs\web-build.log'; " +
+    "if (`$LASTEXITCODE -ne 0) { Write-Host 'فشل البناء — السببُ في logs\web-build.log' -ForegroundColor Red; return }; " +
+    "npm run start 2>&1 | Tee-Object -FilePath '$logs\web-start.log'"
   )
 } else {
   Write-Host "`n[4/4] الويب :3000 — خادمُ تطوير" -ForegroundColor Cyan
   Start-Process powershell -ArgumentList @(
-    "-NoExit","-Command","cd '$root\web'; npm run dev"
+    "-NoExit","-Command",
+    "cd '$root\web'; npm run dev 2>&1 | Tee-Object -FilePath '$logs\web-dev.log'"
   )
 }
 if (Wait-Port 3000 "Next" 240) {
