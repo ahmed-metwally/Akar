@@ -53,6 +53,25 @@ def _uuid(value: str, label: str) -> str:
         raise CommandError(f"{label} ليس معرّفاً صالحاً: {value!r}") from exc
 
 
+def resolve_area(area_id):
+    """يُرجع (اسمَ المركز المهجور، أسلافَ العقدة) لعقدةٍ في شجرة مصر.
+
+    **ومُستخرَجٌ ليُشارَك**: أمرُ الدفعة (`seed_listings`) يكتب عبر `_write`
+    نفسِه، واشتقاقُ اسم المركز من العقدة ثابتٌ من ثوابت المنتج (MELK-0031)
+    — فنسخةٌ ثانيةٌ منه تنحرف بصمتٍ عن الأولى.
+    """
+    area = areas.node(area_id)
+    if area is None:
+        raise CommandError(f"لا عقدةَ بهذا المعرّف في شجرة المناطق: {area_id}.")
+    # النصُّ المهجور يُشتقّ من العقدة: المركزُ هو العقدةُ نفسُها إن كانت
+    # مركزاً، وإلا فسَلَفُها من المستوى الثاني.
+    markaz_node = area if area["level"] == 2 else next(
+        (a for a in area["ancestors"] if a["level"] == 2), area
+    )
+    markaz = re.sub(r"^(مركز|قسم)\s+", "", markaz_node["name_ar"]).strip()
+    return markaz, area["ancestors"]
+
+
 class Command(BaseCommand):
     help = "يُدخل عقاراً وإعلاناً لمالكٍ حقيقي، مسوماً بمَن أدخله. ولا يَنشر."
 
@@ -99,19 +118,7 @@ class Command(BaseCommand):
                 "فمالكٌ يُدخل لنفسه يَستعمل مساره لا هذا."
             )
 
-        area = areas.node(options["area_id"])
-        if area is None:
-            raise CommandError(
-                f"لا عقدةَ بهذا المعرّف في شجرة المناطق: {options['area_id']}."
-            )
-        # النصُّ المهجور يُشتقّ من العقدة: المركزُ هو العقدةُ نفسُها إن كانت
-        # مركزاً، وإلا فسَلَفُها من المستوى الثاني.
-        markaz_node = area if area["level"] == 2 else next(
-            (a for a in area["ancestors"] if a["level"] == 2), area
-        )
-        options["markaz"] = re.sub(r"^(مركز|قسم)\s+", "", markaz_node["name_ar"]).strip()
-
-        options["_ancestors"] = area["ancestors"]
+        options["markaz"], options["_ancestors"] = resolve_area(options["area_id"])
         now = timezone.now()
         try:
             property_id, listing = self._write(admin_id, owner_id, now, options)

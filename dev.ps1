@@ -112,13 +112,13 @@ $logs = Join-Path $root "logs"
 New-Item -ItemType Directory -Force -Path $logs | Out-Null
 
 # ── 1) قاعدةُ البيانات ──────────────────────────────────────────────────────
-Write-Host "`n[1/4] قاعدةُ البيانات (docker)" -ForegroundColor Cyan
+Write-Host "`n[1/5] قاعدةُ البيانات (docker)" -ForegroundColor Cyan
 docker compose -f "$root\docker-compose.yml" up -d db
 if (-not (Wait-Port 5433 "Postgres")) { exit 1 }
 
 # ── 2) catalog_listings ─────────────────────────────────────────────────────
 #  **البوّابةُ تحتاجه**: بغيره تُجيب `{"detail":"unreachable"}` على كلِّ مسار.
-Write-Host "`n[2/4] catalog_listings :8101" -ForegroundColor Cyan
+Write-Host "`n[2/5] catalog_listings :8101" -ForegroundColor Cyan
 Start-Process powershell -ArgumentList @(
   "-NoExit","-ExecutionPolicy","Bypass","-Command",
   "`$env:CATALOG_LISTINGS_BASE_URL='http://127.0.0.1:8101'; " +
@@ -126,9 +126,19 @@ Start-Process powershell -ArgumentList @(
 )
 if (-not (Wait-Port 8101 "catalog_listings")) { exit 1 }
 
-# ── 3) gateway ──────────────────────────────────────────────────────────────
+# ── 3) verification ─────────────────────────────────────────────────────────
+#  **تلزم البذرةَ ومسارَ الإثبات**: `db/seed_demo.py` يُرسل الدليلَ إليها
+#  ويقرأ طابورَ المراجعة منها، والبوّابةُ تُحيل إليها مسارَ التحقّق.
+Write-Host "`n[3/5] verification :8102" -ForegroundColor Cyan
+Start-Process powershell -ArgumentList @(
+  "-NoExit","-ExecutionPolicy","Bypass","-Command",
+  "& '$root\services\run-service.ps1' -Service verification -Port 8102"
+)
+if (-not (Wait-Port 8102 "verification")) { exit 1 }
+
+# ── 4) gateway ──────────────────────────────────────────────────────────────
 #  المنفذُ 8000 لأن `web/.env.local` يشير إليه.
-Write-Host "`n[3/4] gateway :8000" -ForegroundColor Cyan
+Write-Host "`n[4/5] gateway :8000" -ForegroundColor Cyan
 Start-Process powershell -ArgumentList @(
   "-NoExit","-ExecutionPolicy","Bypass","-Command",
   "`$env:CATALOG_LISTINGS_BASE_URL='http://127.0.0.1:8101'; " +
@@ -138,12 +148,12 @@ Start-Process powershell -ArgumentList @(
 )
 if (-not (Wait-Port 8000 "gateway")) { exit 1 }
 
-# ── 4) عميلُ الويب ──────────────────────────────────────────────────────────
+# ── 5) عميلُ الويب ──────────────────────────────────────────────────────────
 if ($Prod) {
-  Write-Host "`n[4/4] الويب :3000 — بناءٌ إنتاجيٌّ (بلا HMR)" -ForegroundColor Cyan
+  Write-Host "`n[5/5] الويب :3000 — بناءٌ إنتاجيٌّ (بلا HMR)" -ForegroundColor Cyan
   $webArgs = @("-ExecutionPolicy", "Bypass", "-File", "$root\run-web.ps1", "-Prod")
 } else {
-  Write-Host "`n[4/4] الويب :3000 — خادمُ تطوير" -ForegroundColor Cyan
+  Write-Host "`n[5/5] الويب :3000 — خادمُ تطوير" -ForegroundColor Cyan
   $webArgs = @("-ExecutionPolicy", "Bypass", "-File", "$root\run-web.ps1")
 }
 # **ولمَ تحويلُ المجاري من خارج الابن؟** ثلاثُ محاولاتٍ لتسجيلِ المخرج من
