@@ -11,7 +11,10 @@
 # ============================================================================
 param(
   [Parameter(Mandatory = $true)][string]$Service,
-  [int]$Port = 8001
+  [int]$Port = 8001,
+  # يُجري `manage.py check` ثم يخرج، بدل أن يُشغّل الخادم. يُستعمل للتحقّق
+  # من أن البيئةَ سليمةٌ — وأهمُّها تحميلُ مكتبات GIS لخدمةٍ ذاتِ هندسة.
+  [switch]$Check
 )
 
 $ErrorActionPreference = "Stop"
@@ -88,4 +91,8 @@ if (-not $env:GDAL_LIBRARY_PATH) {
 # -- 3) التشغيل -------------------------------------------------------------
 $env:PYTHONPATH = "$root\services;$root\services\$Service"
 Write-Host "  مُفسِّر: $python" -ForegroundColor DarkGray
+if ($Check) {
+  & $python "$root\services\$Service\manage.py" check
+  exit $LASTEXITCODE
+}
 & $python "$root\services\$Service\manage.py" runserver "127.0.0.1:$Port"
