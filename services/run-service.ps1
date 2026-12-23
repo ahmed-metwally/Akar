@@ -59,6 +59,32 @@ if (-not $python) {
   exit 1
 }
 
+# -- 2.5) مكتبات GIS على وِندوز ----------------------------------------------
+#  Django يحتاج GDAL و GEOS أصليّتين لخدمةٍ ذاتِ هندسة، ولا تأتيان مع pip:
+#  حزمةُ `gdal` على PyPI توزيعٌ مصدريٌّ بلا عجلاتٍ لوِندوز. فمصدرُهما OSGeo4W.
+#  ونجدهما هنا بدل أن يضبط كلُّ مطوّرٍ متغيّراتِ نظامٍ بيده وينساها.
+#
+#  **ونُلحِق بالمسار ولا نتصدّره**: مجلدُ OSGeo4W يحمل نسخَه من libpq وsqlite
+#  وغيرِها، وتصديرُه يجعلها تغلب نسخَنا في كل تحميلِ مكتبةٍ لا في GDAL وحدَه.
+if (-not $env:GDAL_LIBRARY_PATH) {
+  $osgeo = @($env:OSGEO4W_ROOT, "C:\OSGeo4W", "C:\OSGeo4W64") |
+           Where-Object { $_ -and (Test-Path "$_\bin") } |
+           Select-Object -First 1
+  if ($osgeo) {
+    $bin = "$osgeo\bin"
+    if ($env:PATH -notlike "*$bin*") { $env:PATH = "$env:PATH;$bin" }
+    $gdal = Get-ChildItem "$bin\gdal*.dll" -ErrorAction SilentlyContinue |
+            Where-Object { $_.Name -match '^gdal[0-9]+\.dll$' } |
+            Sort-Object { [int]($_.BaseName -replace '^gdal', '') } -Descending |
+            Select-Object -First 1
+    if ($gdal) { $env:GDAL_LIBRARY_PATH = $gdal.FullName }
+    if (Test-Path "$bin\geos_c.dll")      { $env:GEOS_LIBRARY_PATH = "$bin\geos_c.dll" }
+    if (Test-Path "$osgeo\share\gdal")    { $env:GDAL_DATA = "$osgeo\share\gdal" }
+    if (Test-Path "$osgeo\share\proj")    { $env:PROJ_LIB  = "$osgeo\share\proj" }
+    if ($gdal) { Write-Host "  GDAL:    $($gdal.FullName)" -ForegroundColor DarkGray }
+  }
+}
+
 # -- 3) التشغيل -------------------------------------------------------------
 $env:PYTHONPATH = "$root\services;$root\services\$Service"
 Write-Host "  مُفسِّر: $python" -ForegroundColor DarkGray

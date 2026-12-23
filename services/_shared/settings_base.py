@@ -103,6 +103,21 @@ def base_settings(
         # is the case MELK-0014 creates: it holds the security boundary and the
         # contract, and every byte of state belongs to a service behind it.
         "DATABASES": {} if stateless else database_config(service, gis=gis),
+        # **مسارا مكتبتَي GIS، حين تلزمان.** Django يقرؤهما من الإعدادات لا
+        # من البيئة (`libgdal.py` يسأل `settings`)، فنجسر البيئةَ إليهما هنا.
+        # ويُتركان غائبَين حين لا يُضبطان، فيبحث Django بنفسه في مسار النظام —
+        # وهو ما يكفي على لينكس حيث تأتي المكتبتان من مدير الحزم. وعلى وِندوز
+        # يضبطهما `run-service.ps1` من OSGeo4W.
+        **(
+            {"GDAL_LIBRARY_PATH": os.environ["GDAL_LIBRARY_PATH"]}
+            if gis and os.environ.get("GDAL_LIBRARY_PATH")
+            else {}
+        ),
+        **(
+            {"GEOS_LIBRARY_PATH": os.environ["GEOS_LIBRARY_PATH"]}
+            if gis and os.environ.get("GEOS_LIBRARY_PATH")
+            else {}
+        ),
         "DEFAULT_AUTO_FIELD": "django.db.models.BigAutoField",
         "REST_FRAMEWORK": {
             # JSON only: the browsable API renders templates and invites session
