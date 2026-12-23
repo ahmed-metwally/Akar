@@ -2,12 +2,17 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 
 import { Band } from "@/components/Band";
+import { EgyptMap } from "@/components/EgyptMap";
 import { ListingGrid } from "@/components/ListingGrid";
 import { ResultsMap } from "@/components/ResultsMap";
 import { SiteFooter } from "@/components/SiteFooter";
 import { TopBar } from "@/components/TopBar";
 import { UtilityBar } from "@/components/UtilityBar";
-import { fetchAreaByPath, fetchAreasWithListings } from "@/lib/api/areas";
+import {
+  fetchAreaByPath,
+  fetchAreaShapes,
+  fetchAreasWithListings,
+} from "@/lib/api/areas";
 import { searchListings } from "@/lib/api/listings";
 import { toCardView, toMapView } from "@/lib/listing-view";
 
@@ -20,6 +25,10 @@ import { toCardView, toMapView } from "@/lib/listing-view";
  * مُلوَّنةٌ تُقرأ في لقطة. وهنا السؤالُ تغيّر: الباحثُ اختار مركزَه، ويريد
  * **أين هذا العقارُ من الشارع الذي يعرفه**. والمضلّعُ الإداريُّ لا يُجيب ذلك:
  * لا طريقَ فيه ولا معلَم. فالبلاطاتُ هنا، وهي الدرجةُ التي طلبها مالك المنتج.
+ *
+ * ومنذ `0016` صارت للقرى حدودٌ مرسومة، فتُضاف خريطةُ قرىً **داخل قسم القرى**
+ * لا بدلاً من المُبلَّطة: تلك تُجيب «أين العقارُ من الشارع»، وهذه «أيُّ قريةٍ
+ * فيها معروض». سؤالان، فطبقتان.
  *
  * ═══ والقرى تُعرض ولا صفحاتِ لها ═══
  *
@@ -37,12 +46,18 @@ async function load(gov: string, markaz: string) {
 
   // **اسمُ الأب يُجلب صراحةً**: العقدةُ تحمل `parent_id` لا اسمَه، وفتاتُ
   // الخبز بـ«المحافظة» بدل «الشرقية» يُفقد الزائرَ موضعَه.
-  const [counts, page, parent] = await Promise.all([
+  const [counts, page, parent, shapes] = await Promise.all([
     fetchAreasWithListings(undefined, area.node.id),
     searchListings({ areaId: area.node.id }),
     fetchAreaByPath([gov]),
+    // حدودُ قرى هذا المركز وحدَه — `0016` حملها، و`shapes` يُرجع فارغاً إن
+    // لم تُطبَّق الهجرةُ بعد، فتبقى القائمةُ وحدَها: تعطُّلٌ ظاهرٌ لا صامت.
+    fetchAreaShapes({ parentId: area.node.id }),
   ]);
-  return { area, counts, page, parentName: parent?.node.name_ar ?? null };
+  return {
+    area, counts, page, shapes,
+    parentName: parent?.node.name_ar ?? null,
+  };
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
@@ -67,7 +82,7 @@ export default async function MarkazPage({ params }: Params) {
   const data = await load(gov, markaz);
   if (!data) notFound();
 
-  const { area, counts, page, parentName } = data;
+  const { area, counts, page, parentName, shapes } = data;
   const name = area.node.name_ar;
   const items = page?.items ?? [];
   const total = page?.total ?? 0;
@@ -132,6 +147,21 @@ export default async function MarkazPage({ params }: Params) {
             {area.children.length} قريةً وشياخة. القريةُ عنوانٌ يُضيّق البحث،
             ولا تُقاس بها السوق — المقاييسُ على المركز.
           </p>
+          {/* **مضلّعاتٌ هنا وبلاطٌ فوق، ولا تناقض**: الخريطةُ المُبلَّطةُ أعلاه
+              تُجيب «أين هذا العقارُ من الشارع»، وهذه تُجيب «أيُّ قرية فيها
+              معروض» — سؤالان مختلفان لا طبقتان متنافستان. والنقرُ يُرشِّح
+              النتائجَ ولا يفتح صفحةً: القريةُ بلا صفحةٍ كما هي (MELK-0040). */}
+          {shapes.length ? (
+            <div className="mb-8">
+              <EgyptMap
+                shapes={shapes}
+                counts={counts}
+                hrefFor={(s) => `/listings?area_id=${encodeURIComponent(s.id)}`}
+                listTitle={`أكثرُ قرى ${name} عرضاً`}
+              />
+            </div>
+          ) : null}
+
           <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-4">
             {area.children.map((child) => {
               const n = villageCounts.get(child.id) ?? 0;
