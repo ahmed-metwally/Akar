@@ -107,8 +107,8 @@ if (-not (Wait-Port 5433 "Postgres")) { exit 1 }
 Write-Host "`n[2/4] catalog_listings :8101" -ForegroundColor Cyan
 Start-Process powershell -ArgumentList @(
   "-NoExit","-Command",
-  "cd '$root'; `$env:CATALOG_LISTINGS_BASE_URL='http://127.0.0.1:8101'; " +
-  "bash services/run-service.sh catalog_listings 8101"
+  "`$env:CATALOG_LISTINGS_BASE_URL='http://127.0.0.1:8101'; " +
+  "& '$root\services\run-service.ps1' -Service catalog_listings -Port 8101"
 )
 if (-not (Wait-Port 8101 "catalog_listings")) { exit 1 }
 
@@ -117,10 +117,10 @@ if (-not (Wait-Port 8101 "catalog_listings")) { exit 1 }
 Write-Host "`n[3/4] gateway :8000" -ForegroundColor Cyan
 Start-Process powershell -ArgumentList @(
   "-NoExit","-Command",
-  "cd '$root'; `$env:CATALOG_LISTINGS_BASE_URL='http://127.0.0.1:8101'; " +
+  "`$env:CATALOG_LISTINGS_BASE_URL='http://127.0.0.1:8101'; " +
   "`$env:VERIFICATION_BASE_URL='http://127.0.0.1:8102'; " +
   "`$env:IDENTITY_BASE_URL='http://127.0.0.1:8103'; " +
-  "bash services/run-service.sh gateway 8000"
+  "& '$root\services\run-service.ps1' -Service gateway -Port 8000"
 )
 if (-not (Wait-Port 8000 "gateway")) { exit 1 }
 
