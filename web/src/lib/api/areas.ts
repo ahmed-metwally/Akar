@@ -15,14 +15,21 @@ export type AreaCount = components["schemas"]["AreaCount"];
  * فيُقرأ «لا إعلانات» — وهو كذبٌ لا خطأ.
  */
 
-/** انقطاعُ البوّابة يصير قيمةً خاويةً لا صفحةً ساقطة — كما في `listings.ts`. */
+/**
+ * انقطاعُ البوّابة يصير قيمةً خاويةً لا صفحةً ساقطة — كما في `listings.ts`.
+ *
+ * **والبديلُ يُميَّز بعددِ الوسائط لا بـ`??`**: `fallback ?? []` يقرأ `null`
+ * الصريحَ غياباً فيُبدله مصفوفةً خاوية، فيعود `fetchAreaByPath` بـ`[]` —
+ * وهي صادقةٌ يمرُّها حارسُ `!area`، فتُقرأ `area.node.level` من `undefined`
+ * وتسقط الصفحةُ ٥٠٠ بدل ٤٠٤ نظيفة. فالبديلُ `null` لا يُعبَّر عنه بـ`??`.
+ */
 async function orEmpty<T>(call: () => Promise<T>, fallback: T): Promise<T>;
 async function orEmpty<T>(call: () => Promise<T[]>): Promise<T[]>;
-async function orEmpty<T>(call: () => Promise<T>, fallback?: T): Promise<T> {
+async function orEmpty<T>(call: () => Promise<T>, ...rest: [T?]): Promise<T> {
   try {
     return await call();
   } catch {
-    return (fallback ?? ([] as unknown as T));
+    return rest.length > 0 ? (rest[0] as T) : ([] as unknown as T);
   }
 }
 
@@ -62,7 +69,9 @@ export type AreaWithChildren = { node: AreaNode; children: AreaNode[] } | null;
  *
  * ويُرجع `null` حين لا تُوجد العقدة، فتُعطي الصفحةُ 404 صريحةً لا صفحةً فارغة.
  */
-export async function fetchAreaByPath(path: string[]): Promise<AreaWithChildren> {
+export async function fetchAreaByPath(
+  path: string[],
+): Promise<AreaWithChildren | null> {
   return orEmpty(async () => {
     const { data, error } = await createGatewayClient().GET("/api/v1/areas", {
       params: { query: { path: path.join("/") } },
