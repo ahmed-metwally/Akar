@@ -120,7 +120,7 @@ if (-not (Wait-Port 5433 "Postgres")) { exit 1 }
 #  **البوّابةُ تحتاجه**: بغيره تُجيب `{"detail":"unreachable"}` على كلِّ مسار.
 Write-Host "`n[2/4] catalog_listings :8101" -ForegroundColor Cyan
 Start-Process powershell -ArgumentList @(
-  "-NoExit","-Command",
+  "-NoExit","-ExecutionPolicy","Bypass","-Command",
   "`$env:CATALOG_LISTINGS_BASE_URL='http://127.0.0.1:8101'; " +
   "& '$root\services\run-service.ps1' -Service catalog_listings -Port 8101"
 )
@@ -130,7 +130,7 @@ if (-not (Wait-Port 8101 "catalog_listings")) { exit 1 }
 #  المنفذُ 8000 لأن `web/.env.local` يشير إليه.
 Write-Host "`n[3/4] gateway :8000" -ForegroundColor Cyan
 Start-Process powershell -ArgumentList @(
-  "-NoExit","-Command",
+  "-NoExit","-ExecutionPolicy","Bypass","-Command",
   "`$env:CATALOG_LISTINGS_BASE_URL='http://127.0.0.1:8101'; " +
   "`$env:VERIFICATION_BASE_URL='http://127.0.0.1:8102'; " +
   "`$env:IDENTITY_BASE_URL='http://127.0.0.1:8103'; " +
@@ -141,22 +141,12 @@ if (-not (Wait-Port 8000 "gateway")) { exit 1 }
 # ── 4) عميلُ الويب ──────────────────────────────────────────────────────────
 if ($Prod) {
   Write-Host "`n[4/4] الويب :3000 — بناءٌ إنتاجيٌّ (بلا HMR)" -ForegroundColor Cyan
-  Start-Process powershell -ArgumentList @(
-    "-NoExit","-Command",
-    "cd '$root\web'; " +
-    "Write-Host 'أبني... المخرجُ كلُّه في logs\web-build.log' -ForegroundColor Cyan; " +
-    "npm run build *> '$logs\web-build.log'; " +
-    "if (`$LASTEXITCODE -ne 0) { Write-Host 'فشل البناء — السببُ في logs\web-build.log' -ForegroundColor Red; return }; " +
-    "Write-Host 'تمّ البناء. أُشغّل...' -ForegroundColor Green; " +
-    "npm run start"
-  )
+  $webArgs = @("-NoExit", "-ExecutionPolicy", "Bypass", "-File", "$root\run-web.ps1", "-Prod")
 } else {
   Write-Host "`n[4/4] الويب :3000 — خادمُ تطوير" -ForegroundColor Cyan
-  Start-Process powershell -ArgumentList @(
-    "-NoExit","-Command",
-    "cd '$root\web'; npm run dev"
-  )
+  $webArgs = @("-NoExit", "-ExecutionPolicy", "Bypass", "-File", "$root\run-web.ps1")
 }
+Start-Process powershell -ArgumentList $webArgs
 if (Wait-Port 3000 "Next" 240) {
   Write-Host "`n  الرئيسية        http://127.0.0.1:3000/" -ForegroundColor Green
   Write-Host "  خريطةُ النتائج   http://127.0.0.1:3000/listings?view=map" -ForegroundColor Green
