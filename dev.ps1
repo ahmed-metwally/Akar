@@ -141,12 +141,18 @@ if (-not (Wait-Port 8000 "gateway")) { exit 1 }
 # ── 4) عميلُ الويب ──────────────────────────────────────────────────────────
 if ($Prod) {
   Write-Host "`n[4/4] الويب :3000 — بناءٌ إنتاجيٌّ (بلا HMR)" -ForegroundColor Cyan
-  $webArgs = @("-NoExit", "-ExecutionPolicy", "Bypass", "-File", "$root\run-web.ps1", "-Prod")
+  $webArgs = @("-ExecutionPolicy", "Bypass", "-File", "$root\run-web.ps1", "-Prod")
 } else {
   Write-Host "`n[4/4] الويب :3000 — خادمُ تطوير" -ForegroundColor Cyan
-  $webArgs = @("-NoExit", "-ExecutionPolicy", "Bypass", "-File", "$root\run-web.ps1")
+  $webArgs = @("-ExecutionPolicy", "Bypass", "-File", "$root\run-web.ps1")
 }
-Start-Process powershell -ArgumentList $webArgs
+# **ولمَ تحويلُ المجاري من خارج الابن؟** ثلاثُ محاولاتٍ لتسجيلِ المخرج من
+# داخله أخفقت كلُّها صامتةً — أنبوبٌ، ثم تحويلٌ، ثم ملفٌّ يكتب أولَ سطرٍ فيه
+# قبل كلِّ شيء. فإن كان الابنُ يموت قبل أن ينفّذ سطراً واحداً، فلا سبيلَ إلا
+# أن يكتب النظامُ مجراه بدلاً عنه. و`Start-Process` يفعلها بلا وساطةِ صدفة.
+Start-Process powershell -ArgumentList $webArgs `
+  -RedirectStandardOutput (Join-Path $logs "web-out.log") `
+  -RedirectStandardError  (Join-Path $logs "web-err.log")
 if (Wait-Port 3000 "Next" 240) {
   Write-Host "`n  الرئيسية        http://127.0.0.1:3000/" -ForegroundColor Green
   Write-Host "  خريطةُ النتائج   http://127.0.0.1:3000/listings?view=map" -ForegroundColor Green
