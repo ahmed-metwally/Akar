@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import {
-  AreaIcon, BoltIcon, ChatIcon, ChevronIcon, ClockIcon, GridIcon, InfoIcon,
-  ScaleIcon, SearchIcon, ShieldIcon, TagIcon,
-} from "./icons";
+import { ChatIcon, ChevronIcon, InfoIcon, SearchIcon, ShieldIcon } from "./icons";
+import { MarketIntel } from "./MarketIntel";
 import { STEPS } from "./steps";
 import { useReveal } from "./useReveal";
 
@@ -49,16 +47,6 @@ const AFTER = [
   { icon: <SearchIcon size={20} />, t: "الباحثُ يكتشف العقار" },
   { icon: <ChatIcon size={20} />, t: "يُرسل استفسارَه عبر مِلْك" },
   { icon: <ShieldIcon size={20} />, t: "يتواصل المالكُ دون كشفِ رقم هاتفه" },
-] as const;
-
-/** مؤشّراتُ المرحلة الرابعة — MELK-0041. ولا رقمَ في أيٍّ منها: لا بياناتِ بعد. */
-const INTEL = [
-  { icon: <TagIcon size={22} />, t: "مؤشّرُ الأسعار", b: "متوسّطُ سعرِ المتر بكلِّ منطقة." },
-  { icon: <BoltIcon size={22} />, t: "التنبّؤُ بالأسعار", b: "اتجاهاتُ الأسعار المتوقَّعة." },
-  { icon: <AreaIcon size={22} />, t: "التحليلُ الجغرافي", b: "مقارنةُ الأحياء والمحافظات." },
-  { icon: <GridIcon size={22} />, t: "مؤشّراتُ السوق", b: "العرضُ والطلبُ وحركةُ الإعلانات." },
-  { icon: <ScaleIcon size={22} />, t: "تقييمُ العقار", b: "تقديرُ نطاقِ السعر العادل." },
-  { icon: <ClockIcon size={22} />, t: "مؤشّرُ السيولة", b: "مدّةُ بقاء الإعلانات وسرعةُ البيع." },
 ] as const;
 
 /** زمنُ بقاء الخطوة مضاءةً. 1.7 ثانية: أقلُّ منها يُربك، وأكثرُ يُمِلّ. */
@@ -217,25 +205,9 @@ export function HowItWorks() {
           </span>
         </div>
 
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {INTEL.map((m) => (
-            <li key={m.t} className="flex items-start gap-3 rounded-[14px] bg-mist px-4 py-3.5">
-              <span className="mt-0.5 shrink-0 text-brand" aria-hidden="true">{m.icon}</span>
-              <span>
-                <span className="block font-semibold text-title">{m.t}</span>
-                <span className="block text-small text-muted">{m.b}</span>
-              </span>
-            </li>
-          ))}
-        </ul>
-
-        {/* **الفرقُ بين أربعة أنواعٍ من البيانات** هو ما يجعل المؤشّرَ موثوقاً أو
-            كذباً مهذّباً — وMELK-0007 يمنع أصلاً أن يُقرأ سعرُ إعلانٍ على أنه
-            سعرُ بيع. فالسطرُ هنا تنبيهٌ مبكّرٌ لا حاشية. */}
-        <p className="mt-5 flex items-start gap-2 text-micro text-muted">
-          <span className="mt-0.5 shrink-0 text-brand" aria-hidden="true"><InfoIcon size={15} /></span>
-          لا يُعرض متوسّطُ أسعار الإعلانات على أنه متوسّطُ أسعار البيع الفعلي — والفرقُ بينهما مكتوبٌ في قرارِ المنصة.
-        </p>
+        <div className="mt-6">
+          <MarketIntel />
+        </div>
       </div>
     </>
   );
