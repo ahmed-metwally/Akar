@@ -22,6 +22,12 @@ from api import totp  # noqa: E402
 VIEWS = (ROOT / "services/verification/api/views.py").read_text(encoding="utf-8")
 URLS = (ROOT / "services/verification/api/urls.py").read_text(encoding="utf-8")
 AUTH = (ROOT / "services/verification/api/reviewer_auth.py").read_text(encoding="utf-8")
+MIGRATION = (
+    ROOT / "db/verification/migrations/0004_reviewer.sql"
+).read_text(encoding="utf-8")
+CONSOLE = (
+    ROOT / "services/verification/api/console_views.py"
+).read_text(encoding="utf-8")
 GATEWAY = (ROOT / "services/gateway/api/urls.py").read_text(encoding="utf-8")
 BASE_TPL = (
     ROOT / "services/verification/api/templates/console/base.html"
@@ -102,6 +108,64 @@ def test_actor_prefers_the_authenticated_reviewer_over_the_header():
     i_session = body.index('getattr(request, "reviewer"')
     i_header = body.index('request.headers.get("X-App-User")')
     assert i_session < i_header, "الترويسةُ تُقرأ قبل الجلسة"
+
+
+# ═══════════ ٣ · الهوية ═══════════
+#
+# **هذا ما لم يرصده فحصٌ، فوقع.** أولُ صياغةٍ جعلت اسمَ الدخول هويةً مستقلة،
+# فكانت `app_current_user()` تُضبط على اسمٍ لا `uuid`: `app_is_reviewer()`
+# تُطابق لا شيء، فيرجع الطابورُ فارغاً ويُرفض كلُّ قرار — بلا خطأٍ ظاهر.
+
+
+def test_reviewer_row_is_keyed_to_the_platform_identity():
+    """الهويةُ `identity.app_user.is_reviewer` (هجرةُ المنصة 0009)، وعليها تقوم
+    سياساتُ RLS كلُّها هنا. فجدولُ الدخول يُعلَّق عليها، ولا يكون هويةً ثانية."""
+    assert "app_user_id    uuid        primary key references identity.app_user(id)" in MIGRATION
+    assert "username       text" in MIGRATION
+    # لا مفتاحَ خاصٌّ بهذا الجدول يُنافس الهوية
+    assert "id             uuid primary key default gen_random_uuid()" not in MIGRATION
+
+
+def test_the_connection_identity_is_the_uuid_not_the_login_name():
+    """ضبطُ اسمٍ مكان `uuid` يجعل الطابورَ يرجع فارغاً بلا خطأ."""
+    assert 'db_identity(reviewer.username' not in CONSOLE
+    assert CONSOLE.count('db_identity(reviewer.app_user_id, "verification")') >= 2
+    assert "return reviewer.app_user_id" in VIEWS
+
+
+def test_credentials_table_is_functions_only_with_rls():
+    """فاحصُ الحدود (`0006` بند ج) يُسقط أيَّ جدولٍ بلا RLS مُفعَّل — وهجرةٌ
+    بلا هذا السطر تُفشل `db/apply.sh` كلَّه. وفيه هاشُ كلمةِ السرِّ وسرُّ
+    التطبيق، فلا صلاحيةَ مباشرةً عليه لأحد."""
+    assert "alter table verification.reviewer enable row level security;" in MIGRATION
+    assert "ACCESS: functions only" in MIGRATION
+    assert "revoke all on verification.reviewer from" in MIGRATION
+    assert "grant select, insert, update on verification.reviewer" not in MIGRATION
+    # والوصولُ عبر الدوالّ وحدَها
+    assert "security definer" in MIGRATION
+    assert "reviewer_credentials" in AUTH
+    assert "Reviewer.objects" not in AUTH
+
+
+def test_losing_the_reviewer_flag_closes_an_open_session():
+    """نزعُ الوسم يجب أن يُغلق الجلسةَ القائمة فوراً، لا عند انتهائها."""
+    body = AUTH.split("def current(")[1].split("\ndef ")[0]
+    assert "_credentials(" in body, "الجلسةُ تُصدَّق على الكعكة وحدَها"
+    # والدالّةُ نفسُها تشترط الوسم
+    assert "u.is_reviewer" in MIGRATION
+
+
+def test_credentials_are_never_attached_to_a_non_reviewer():
+    """والاشتراطُ في القاعدة لا في الطبقة الوسطى: تمريرُ مُعرِّفٍ صراحةً
+    لا يتخطّاه."""
+    cmd = (
+        ROOT
+        / "services/verification/api/management/commands/create_reviewer.py"
+    ).read_text(encoding="utf-8")
+    assert "reviewer_upsert" in cmd
+    assert "is_reviewer" in cmd
+    upsert = MIGRATION.split("function verification.reviewer_upsert")[1]
+    assert "raise exception" in upsert
 
 
 def test_console_requires_both_factors():

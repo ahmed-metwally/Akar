@@ -1,5 +1,12 @@
 """مصادقةُ لوحة المراجعة — جلسةٌ قصيرةٌ موقّعة، وعاملان لا واحد.
 
+**والهويةُ هي `identity.app_user.is_reviewer`، لا سجلٌّ هنا.** جدولُ
+`verification.reviewer` بياناتُ دخولٍ معلَّقةٌ على تلك الهوية، موسومٌ «بالدوالّ
+فقط»: لا صلاحيةَ مباشرةً لدور الخدمة عليه، فالقراءةُ عبر `reviewer_credentials`
+وحدَها، وهي تشترط بقاءَ الوسم. وأولُ صياغةٍ جعلت اسمَ الدخول هويةً، فكانت
+`app_current_user()` تُضبط على اسمٍ لا `uuid`: `app_is_reviewer()` تُطابق لا
+شيء، **فيرجع الطابورُ فارغاً ويُرفض كلُّ قرارٍ بلا خطأٍ ظاهر**.
+
 **ولمَ عاملان إلزاماً.** هذه اللوحة تفتح بطاقاتِ الناس وعقودَ ملكيتهم. وكلمةُ
 سرٍّ وحدَها تُسرَّب بتصيُّدٍ واحدٍ أو بإعادة استعمالها في موقعٍ آخر — فيكفي
 خطأُ مراجِعٍ واحدٍ لفتح المستندات كلِّها. و MELK-0025 يوجب الثنائيةَ **إلزاماً
@@ -23,10 +30,9 @@ import os
 
 from django.conf import settings
 from django.core import signing
-from django.utils import timezone
+from django.db import connection
 from rest_framework.permissions import BasePermission
 
-from .models import Reviewer
 from .totp import check_password, verify as verify_totp
 
 COOKIE = "melk_review"
@@ -37,28 +43,49 @@ def _max_age() -> int:
     return int(getattr(settings, "REVIEW_SESSION_MINUTES", 30)) * 60
 
 
-def authenticate(username: str, password: str, code: str) -> Reviewer | None:
+class ReviewerSession:
+    """المراجِعُ كما تحمله الجلسة. `app_user_id` هو ما يُضبط على الاتصال."""
+
+    __slots__ = ("app_user_id", "username")
+
+    def __init__(self, app_user_id, username):
+        self.app_user_id = str(app_user_id)
+        self.username = username
+
+
+def _credentials(username: str):
+    with connection.cursor() as cur:
+        cur.execute(
+            "select app_user_id, username, password_hash, totp_secret "
+            "from verification.reviewer_credentials(%s)",
+            [username],
+        )
+        return cur.fetchone()
+
+
+def authenticate(username: str, password: str, code: str) -> ReviewerSession | None:
     """**الفشلُ واحدٌ لا ثلاثة.** لا يُقال أيُّ العوامل سقط: من عرف أن الاسم
     صحيحٌ والكلمةَ خطأ ضيّق البحثَ إلى عاملٍ واحد."""
-    row = Reviewer.objects.filter(
-        username=(username or "").strip().lower(), is_active=True
-    ).first()
+    row = _credentials((username or "").strip().lower())
     if row is None:
         # نُنفق زمنَ هاشٍ وهمياً: ردٌّ أسرعُ على اسمٍ غير موجود يكشف
         # الأسماءَ الصحيحةَ بالتوقيت وحدَه.
         check_password(password or "", "scrypt$16384$8$1$AAAA$AAAA")
         return None
-    if not check_password(password or "", row.password_hash):
+    app_user_id, uname, password_hash, totp_secret = row
+    if not check_password(password or "", password_hash):
         return None
-    if not verify_totp(row.totp_secret, code or ""):
+    if not verify_totp(totp_secret, code or ""):
         return None
-    return row
+    return ReviewerSession(app_user_id, uname)
 
 
-def start(response, reviewer: Reviewer) -> None:
+def start(response, reviewer: ReviewerSession) -> None:
     response.set_cookie(
         COOKIE,
-        signing.dumps({"id": str(reviewer.id), "u": reviewer.username}, salt=_SALT),
+        signing.dumps(
+            {"uid": str(reviewer.app_user_id), "u": reviewer.username}, salt=_SALT
+        ),
         max_age=_max_age(),
         httponly=True,
         samesite="Lax",
@@ -72,7 +99,7 @@ def end(response) -> None:
     response.delete_cookie(COOKIE, samesite="Lax")
 
 
-def current(request) -> Reviewer | None:
+def current(request) -> ReviewerSession | None:
     raw = request.COOKIES.get(COOKIE)
     if not raw:
         return None
@@ -80,11 +107,19 @@ def current(request) -> Reviewer | None:
         data = signing.loads(raw, salt=_SALT, max_age=_max_age())
     except signing.BadSignature:
         return None
-    return Reviewer.objects.filter(id=data.get("id"), is_active=True).first()
+    # **ويُعاد الفحصُ على القاعدة في كل طلب، لا على الكعكة وحدَها**: نزعُ
+    # `is_reviewer` يجب أن يُغلق الجلسةَ القائمة فوراً، لا عند انتهائها.
+    row = _credentials(data.get("u") or "")
+    if row is None or str(row[0]) != str(data.get("uid")):
+        return None
+    return ReviewerSession(row[0], row[1])
 
 
-def touch(reviewer: Reviewer) -> None:
-    Reviewer.objects.filter(id=reviewer.id).update(last_login_at=timezone.now())
+def touch(reviewer: ReviewerSession) -> None:
+    with connection.cursor() as cur:
+        cur.execute(
+            "select verification.reviewer_touch(%s)", [reviewer.app_user_id]
+        )
 
 
 def internal_token_ok(request) -> bool:

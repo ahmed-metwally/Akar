@@ -75,7 +75,7 @@ def queue(request):
     reviewer, redirect = _guard(request)
     if redirect:
         return redirect
-    with db_identity(reviewer.username, "verification"):
+    with db_identity(reviewer.app_user_id, "verification"):
         data = review.queue(
             page=request.GET.get("page", 1),
             size=getattr(settings, "REVIEW_QUEUE_PAGE_SIZE", 25),
@@ -99,14 +99,14 @@ def evidence(request, evidence_id):
                 request.POST.get("decision"),
                 request.POST.get("rule_note"),
                 request.POST.get("rejection_note"),
-                reviewer.username,
+                reviewer.app_user_id,
             )
         except Exception as exc:  # noqa: BLE001
             # دالّةُ القاعدة تسمّي الشرطَ الذي سقط، ونصُّها هو الرسالة:
             # «قرارٌ غير مقبول» لا يقول للمراجِع ما يُصلحه.
             error = str(exc)
 
-    with db_identity(reviewer.username, "verification"):
+    with db_identity(reviewer.app_user_id, "verification"):
         view = review.detail(evidence_id)
         if view is None:
             raise Http404

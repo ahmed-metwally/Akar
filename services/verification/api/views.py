@@ -34,7 +34,7 @@ def _actor(request):
     """
     reviewer = getattr(request, "reviewer", None)
     if reviewer is not None:
-        return reviewer.username
+        return reviewer.app_user_id
     data = request.data if isinstance(request.data, dict) else {}
     return request.headers.get("X-App-User") or data.get("actor_id")
 
