@@ -64,7 +64,7 @@ export function DoorGrid() {
     <section aria-label="ادخل من بابك" className="relative z-10">
       {/* **ثلاثةُ أعمدةٍ لثلاثة أبواب**، وعمودٌ واحدٌ على الضيّق: ثلاثُ بطاقاتٍ
           بعرض الهاتف تصير شريطاً لا يُقرأ. */}
-      <ul className="grid gap-5 sm:grid-cols-2 md:grid-cols-3">
+      <ul className="doors__grid grid gap-5 sm:grid-cols-2 md:grid-cols-3">
         {DOORS.map((door, i) => (
           <li key={door.href} className="motion-safe:animate-rise" style={{ animationDelay: `${120 + i * 110}ms` }}>
             <a
