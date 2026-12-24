@@ -166,23 +166,6 @@ export function EgyptMap({
     return { x: px(s.lon), y: py(s.lat), size };
   };
 
-  /** صورةُ الصفِّ في القائمة: **شكلُ المحافظة نفسِها** مرسوماً في إطارٍ صغير.
-   *
-   *  النموذجُ يضع صورةَ معلمٍ سياحيٍّ لكلِّ محافظة. ولا مجموعةَ صورٍ عندنا، وأيُّ
-   *  صورةٍ أضعها من عندي قد تقع على المحافظة الخطأ — والقائمةُ تُرتَّب بالبيانات
-   *  فتتغيّر محافظاتُها. وشكلُ المحافظة مشتقٌّ من البيانات نفسِها، فلا يُخطئ
-   *  أبداً، ويُعرّف المكان لمن يعرف خريطةَ بلده. ولو وصلت الصورُ لاحقاً حلّت
-   *  محلَّه في هذا الموضع وحدَه.
-   */
-  const miniOf = (s: AreaShape) => {
-    const { x0, x1, y0, y1 } = bboxOf(s);
-    const w = Math.max(x1 - x0, 0.001), h = Math.max(y1 - y0, 0.001);
-    const m = Math.max(w, h) * 0.12;
-    return {
-      viewBox: `${x0 - m} ${y0 - m} ${w + m * 2} ${h + m * 2}`,
-      d: pathOf(s),
-    };
-  };
 
   const ranked = [...shapes].sort(
     (a, b) => (byId.get(b.id) ?? 0) - (byId.get(a.id) ?? 0),
@@ -303,7 +286,7 @@ export function EgyptMap({
         ) : null}
 
         {/* شريحةُ البلد — حالةُ العرض الحالية، لا زرٌّ يَعِد بما لا يفعل. */}
-        <span className="absolute bottom-4 start-4 hidden items-center gap-2.5 rounded-full bg-paper/95 px-4 py-2 shadow-[0_8px_22px_-10px_rgb(11_45_80/0.8)] sm:flex">
+        <span className="absolute bottom-4 end-4 hidden items-center gap-2.5 rounded-full bg-paper/95 px-4 py-2 shadow-[0_8px_22px_-10px_rgb(11_45_80/0.8)] sm:flex">
           <span className="grid size-7 place-items-center rounded-full bg-brand-wash text-brand-deep" aria-hidden="true">
             <PinIcon size={15} />
           </span>
@@ -314,7 +297,7 @@ export function EgyptMap({
         </span>
 
         {/* مفتاحُ الألوان داخل اللوح كما في النموذج — لا تحته. */}
-        <figcaption className="absolute bottom-4 end-4 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-full bg-shell/70 px-3.5 py-2 text-[11px] text-on-dark/90 backdrop-blur-sm md:flex">
+        <figcaption className="absolute bottom-4 start-4 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-full bg-shell/70 px-3.5 py-2 text-[11px] text-on-dark/90 backdrop-blur-sm md:flex">
           <span className="flex items-center gap-1.5">
             <span className="size-2.5 rounded-full" style={{ background: SAND }} />
             {emptyLabel}
@@ -339,19 +322,22 @@ export function EgyptMap({
         ) : null}
 
         <ol className="divide-y divide-hair/70 px-2">
-          {ranked.slice(0, 9).map((s) => {
+          {ranked.slice(0, 9).map((s, i) => {
             const n = byId.get(s.id) ?? 0;
-            const mini = miniOf(s);
             const body = (
               <>
                 <span className="shrink-0 text-faint" aria-hidden="true">
                   <ChevronIcon size={15} flipped />
                 </span>
-                {/* شكلُ المحافظة بدل صورةِ المعلم — انظر `miniOf`. */}
-                <span className="grid h-10 w-14 shrink-0 place-items-center overflow-hidden rounded-[8px] bg-brand-wash" aria-hidden="true">
-                  <svg viewBox={mini.viewBox} className="h-7 w-10">
-                    <path d={mini.d} fill={n > 0 ? "var(--color-brand)" : "var(--color-edge)"} />
-                  </svg>
+                {/* **الرتبةُ لا صورةُ معلمٍ ولا شكلُ المحافظة.** النموذجُ يضع
+                    صورةَ معلمٍ لكلِّ محافظة، ولا مجموعةَ صورٍ عندنا — والقائمةُ
+                    تُرتَّب بالبيانات فتتغيّر محافظاتُها، فأيُّ صورةٍ قد تقع على
+                    الخطأ. وجرّبتُ شكلَ المحافظة مشتقّاً من مضلّعها، **فرأيتُه في
+                    المتصفّح طيناً**: محافظةُ الدلتا في 40×28 بكسلاً لطخةٌ لا
+                    تُعرَّف. والرتبةُ تُقرأ دائماً، وهي ما يقوله العنوانُ أصلاً:
+                    «أكثرُ المحافظات محتوى». */}
+                <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-brand-wash text-small font-bold text-brand-deep tabular-nums" aria-hidden="true">
+                  {(i + 1).toLocaleString("ar-EG")}
                 </span>
                 <span className="min-w-0 flex-1 truncate text-start font-semibold">{s.name_ar}</span>
                 <span

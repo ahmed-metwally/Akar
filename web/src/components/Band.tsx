@@ -83,7 +83,7 @@ export function SectionHeading({
         </p>
       ) : null}
 
-      <h2 className={`font-display text-display leading-tight ${ink}`}>
+      <h2 className={`font-display text-display leading-tight text-balance ${ink}`}>
         {lead} {accent ? <span className="text-brand-deep">{accent}</span> : null}
       </h2>
 

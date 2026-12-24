@@ -123,7 +123,7 @@ export default async function HomePage({
               حافّة الشاشة، والعنوانُ يميناً داخلَ صندوق المحتوى. وتنطوي إلى
               عمودٍ واحدٍ دون lg — صورةٌ بهذه النسبة (1:4.8) لا تُقرأ في نصف
               شاشةِ هاتف. */}
-          <div className="grid items-center gap-7 lg:grid-cols-[1fr_1.55fr]">
+          <div className="grid items-center gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)]">
             <div>
               <SectionHeading
                 eyebrow="أين المعروض"
@@ -182,7 +182,7 @@ export default async function HomePage({
       <Band tone="paper" className="overflow-hidden">
         {/* ترويسةٌ كترويسة قسم الخريطة: الرسمُ يساراً ينزف إلى حافّة الشاشة،
             والعنوانُ يمينَه داخلَ صندوق المحتوى. */}
-        <div className="grid items-center gap-7 lg:grid-cols-[1fr_1.2fr]">
+        <div className="grid items-center gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div>
             <SectionHeading
               eyebrow="عمليةٌ سهلةٌ ومضمونة"

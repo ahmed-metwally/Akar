@@ -119,12 +119,18 @@ export function MarketIntel() {
         </Tile>
 
         {/* ═══ 6 · مؤشّرُ السيولة ═══ */}
-        <Tile icon={<ClockIcon size={18} />} title="مؤشّرُ السيولة" note="متوسّطُ مدّة بقاء الإعلان حتى البيع">
-          <p className="mt-1 flex items-baseline gap-2">
-            <span className="font-display text-[2.5rem] leading-none font-bold text-title">{ar(42)}</span>
-            <span className="text-small text-muted">يوماً</span>
-          </p>
-          <Meter label="مقارنةً بالمركز كلِّه" value={42} cap={90} unit="يوم" go={go} delay={60} />
+        {/* **يملأ الصفَّ كلَّه**: ستّةُ ألواحٍ أحدُها بعرض اثنين تترك في شبكةٍ
+            ثلاثيةٍ خانتين خاويتين في آخر صفّ — رأيتُهما في المتصفّح. */}
+        <Tile icon={<ClockIcon size={18} />} title="مؤشّرُ السيولة" note="متوسّطُ مدّة بقاء الإعلان حتى البيع" full>
+          <div className="mt-1 flex flex-wrap items-center gap-x-8 gap-y-2">
+            <p className="flex items-baseline gap-2">
+              <span className="font-display text-[2.5rem] leading-none font-bold text-title">{ar(42)}</span>
+              <span className="text-small text-muted">يوماً</span>
+            </p>
+            <div className="min-w-[14rem] flex-1">
+              <Meter label="مقارنةً بالمركز كلِّه" value={42} cap={90} unit="يوم" go={go} delay={60} />
+            </div>
+          </div>
         </Tile>
       </div>
 
@@ -139,12 +145,13 @@ export function MarketIntel() {
 /* ═══════════════ القطع ═══════════════ */
 
 function Tile({
-  icon, title, note, wide = false, children,
+  icon, title, note, wide = false, full = false, children,
 }: {
-  icon: React.ReactNode; title: string; note: string; wide?: boolean; children: React.ReactNode;
+  icon: React.ReactNode; title: string; note: string; wide?: boolean; full?: boolean; children: React.ReactNode;
 }) {
+  const span = full ? "lg:col-span-3" : wide ? "lg:col-span-2" : "";
   return (
-    <figure className={`m-0 rounded-[14px] border border-hair/70 bg-paper p-4 ${wide ? "lg:col-span-2" : ""}`}>
+    <figure className={`m-0 rounded-[14px] border border-hair/70 bg-paper p-4 ${span}`}>
       <figcaption className="mb-2 flex items-start justify-between gap-2">
         <span>
           <span className="flex items-center gap-2 font-semibold text-title">
@@ -275,11 +282,14 @@ function FairRange({ go }: { go: boolean }) {
   return (
     <div className="mt-4">
       <div className="relative h-10">
+        {/* **المحورُ من اليسار لليمين** كالمحور الزمنيِّ في اللوح المجاور،
+            وإن كانت الصفحةُ RTL: مقياسٌ عدديٌّ معكوسٌ بجوار مقياسٍ غيرِ معكوسٍ
+            يُقرأ خطأً. ولذلك `left` فيزيائيٌّ لا `inset-inline-start`. */}
         <span className="absolute inset-x-0 top-4 block h-2.5 rounded-full" style={{ background: S(12) }} />
         <span
           className="absolute top-4 block h-2.5 rounded-full"
           style={{
-            insetInlineStart: `${p(lo)}%`,
+            left: `${p(lo)}%`,
             width: go ? `${p(hi) - p(lo)}%` : 0,
             background: S(55),
             transition: "width .9s cubic-bezier(.22,.9,.3,1)",
@@ -288,13 +298,13 @@ function FairRange({ go }: { go: boolean }) {
         {/* العلامةُ خارج النطاق — والنصُّ يقولها، لا اللون وحدَه. */}
         <span
           className="absolute top-2 block h-7 w-[3px] rounded-full bg-brand"
-          style={{ insetInlineStart: `${p(asked)}%`, opacity: go ? 1 : 0, transition: "opacity .4s ease .7s" }}
+          style={{ left: `${p(asked)}%`, opacity: go ? 1 : 0, transition: "opacity .4s ease .7s" }}
           aria-hidden="true"
         />
       </div>
-      <p className="flex items-baseline justify-between text-micro text-muted">
-        <span>النطاقُ العادل <span className="font-semibold text-ink tabular-nums">١٫٦–٢٫١ م</span></span>
-        <span>المطلوب <span className="font-semibold text-ink tabular-nums">٢٫٤ م</span></span>
+      <p className="flex items-baseline justify-between text-micro text-muted" dir="ltr">
+        <span className="text-start">النطاقُ العادل <span className="font-semibold text-ink tabular-nums">١٫٦–٢٫١ م</span></span>
+        <span className="text-end">المطلوب <span className="font-semibold text-ink tabular-nums">٢٫٤ م</span></span>
       </p>
       <p className="mt-2 text-micro font-semibold text-brand-deep">أعلى من نطاق السوق بنحو ١٥٪.</p>
     </div>
