@@ -1,70 +1,60 @@
-/** الشريطُ العلويُّ الرفيع — **ذهبيٌّ بنصٍّ كحليّ**، وفي طرفه كتلةٌ كحليةٌ تقطعه.
- *
- *  هذه أولُ علامةٍ في نسَق المرجع: شريطٌ ذهبيٌّ مصمتٌ فوق الهيدر الكحلي،
- *  فالصفحةُ تبدأ بالذهبي لا بالكحلي. والعنواينُ فيه بخطٍّ عريضٍ والقيمُ عادية،
- *  يفصل بينها شَرطٌ رأسيّ.
- *
- *  **والكتلةُ الكحليةُ في الطرف** تكسر الشريطَ الذهبيّ وتُثبّت الطرفَ بصرياً.
- *  وفي المرجع تحمل مُبدِّلَ اللغة؛ وعندنا المنصةُ عربيةٌ وحدَها، فوضعُ «EN»
- *  وعدٌ بما لا نملك — فتحمل مواعيدَ العمل، وهي معلومةٌ حقيقيةٌ تملأ نفسَ
- *  الموضع البصري.
- *
- *  **وأيقوناتُ التواصل حاضرةٌ بروابطَ فارغة** (قرارُ مالك المنتج): تُرى ولا
- *  تُنقر حتى تُفتح الحسابات — انظر `SocialRow`.
- */
+import { ClockIcon, MailIcon, PhoneIcon } from "./icons";
 import { LangSwitch } from "./LangSwitch";
 import { SocialRow } from "./SocialRow";
 import { ThemeToggle } from "./ThemeToggle";
 
+/** الشريطُ العلويُّ الرفيع — **بنفسجيٌّ عميقٌ بنصٍّ أبيضَ وأيقوناتٍ ذهبية**.
+ *
+ *  مبنيٌّ على نموذج مالك المنتج (٢٤ ديسمبر ٢٠٢٦). وكان ذهبياً بنصٍّ كحليّ
+ *  على الهوية السابقة.
+ *
+ *  **والذهبيُّ هنا لمسةٌ لا فعل**: يُلوّن أيقونتَي البريد والهاتف وقرصَ «ع»،
+ *  ولا يحمل رابطاً ولا زرّاً — فلا ينازع البنفسجيَّ على دلالة الفعل.
+ *
+ *  **وأيقوناتُ التواصل حاضرةٌ بروابطَ فارغة** (قرارُ مالك المنتج): تُرى ولا
+ *  تُنقر حتى تُفتح الحسابات — انظر `SocialRow`.
+ */
 export function UtilityBar() {
-  const CONTACT = [
-    { label: "البريد", value: "hello@melk.eg", href: "mailto:hello@melk.eg" },
-    { label: "الهاتف", value: "+20 2 5551234", href: "tel:+2025551234", ltr: true },
-  ];
-
   return (
-    <div className="w-full bg-shell text-on-dark">
-      <div className="mx-auto flex max-w-[1180px] items-stretch justify-between gap-4 ps-6">
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-micro">
-          {CONTACT.map((item, i) => (
-            <span key={item.label} className="flex items-center gap-3">
-              {i > 0 ? (
-                <span className="text-on-dark/35" aria-hidden="true">
-                  |
-                </span>
-              ) : null}
-              <span>
-                <span className="font-semibold">{item.label}:</span>{" "}
-                <a
-                  href={item.href}
-                  dir={item.ltr ? "ltr" : undefined}
-                  className={`text-on-dark hover:underline ${item.ltr ? "inline-block tabular-nums" : ""}`}
-                >
-                  {item.value}
-                </a>
-              </span>
-            </span>
-          ))}
+    <div className="w-full bg-brand-deep text-on-dark">
+      <div className="mx-auto flex max-w-[1560px] flex-wrap items-center justify-between gap-x-5 gap-y-1 px-5 py-2 text-micro">
+        {/* البريدُ والهاتف — أولُ ما يُقرأ في RTL، وهو طرفُ اليمين. */}
+        <div className="flex items-center gap-4">
+          <a
+            href="mailto:hello@melk.eg"
+            className="flex items-center gap-2 text-on-dark hover:underline"
+          >
+            <span className="text-amber" aria-hidden="true"><MailIcon size={15} /></span>
+            hello@melk.eg
+          </a>
+          <Bar />
+          <a
+            href="tel:+2025551234"
+            dir="ltr"
+            className="flex items-center gap-2 tabular-nums text-on-dark hover:underline"
+          >
+            <span className="text-amber" aria-hidden="true"><PhoneIcon size={15} /></span>
+            +20 2 5551234
+          </a>
         </div>
 
-        <div className="flex items-stretch gap-4">
-          <div className="hidden items-center pe-2 sm:flex">
-            <SocialRow />
-          </div>
-          {/* **الكتلةُ الكحليةُ تحمل أدواتِ الواجهة** — اللغةَ والوضعَ
-              ومواعيدَ العمل — كما تحمل في المرجع مُبدِّلَ اللغة. وهي تقطع
-              الشريطَ الذهبيَّ فتُثبّت طرفَه بصرياً. */}
-          <div className="flex items-center gap-4 bg-brand px-5 text-shell">
-            <LangSwitch />
-            <span className="h-4 w-px bg-shell/25" aria-hidden="true" />
-            <ThemeToggle />
-            <span className="hidden h-4 w-px bg-shell/25 lg:block" aria-hidden="true" />
-            <span className="hidden text-micro font-semibold text-shell lg:block">
-              الإثنين — السبت · 9ص إلى 5م
-            </span>
-          </div>
+        <div className="flex items-center gap-4">
+          <span className="hidden items-center gap-2 lg:flex">
+            <span className="text-amber" aria-hidden="true"><ClockIcon size={15} /></span>
+            الإثنين — السبت : 9 ص إلى 5 م
+          </span>
+          <span className="hidden lg:block"><Bar /></span>
+          <ThemeToggle />
+          <LangSwitch />
+          <Bar />
+          <SocialRow />
         </div>
       </div>
     </div>
   );
+}
+
+/** فاصلٌ رأسيٌّ خفيف. شفافيةٌ لا لونٌ ثابت: يتبع الأرضيةَ أيّاً كانت. */
+function Bar() {
+  return <span className="h-3.5 w-px bg-on-dark/30" aria-hidden="true" />;
 }

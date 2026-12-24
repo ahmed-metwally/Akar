@@ -2,9 +2,9 @@ import type { AreaNode } from "@/lib/api/areas";
 import type { Purpose } from "@/lib/display";
 import { BUDGET_BANDS, PROPERTY_TYPES } from "@/lib/search-filters";
 import { AreaPicker } from "./AreaPicker";
-import { CashIcon, HomeIcon, ScaleIcon, SearchIcon, ShieldIcon } from "./icons";
+import { CashIcon, HomeIcon, ScaleIcon, SealIcon, SearchIcon, ShieldIcon } from "./icons";
 import { btnClass } from "./Btn";
-import { HeroVideo } from "./HeroVideo";
+import { HeroStage } from "./HeroStage";
 
 /** البراهينُ الثلاثةُ التي كانت مطبوعةً في البانر — صارت نصّاً حيّاً. */
 const CLAIMS = [
@@ -45,40 +45,59 @@ export function Hero({
           الجملة لا كما تُلتقط اللوحة.
 
           **والحبرُ كحليٌّ لا أبيض**: الطبقةُ تقع على سماءِ غروبٍ فاتحة. */}
-      <HeroVideo>
-        <div className="mx-auto w-full max-w-[72%] text-center text-shell">
-          <p className="animate-fade font-display text-[clamp(1.4rem,3.4vw,2.9rem)] font-bold leading-none">
-            مِلْك
-            {/* الانسيابةُ الذهبيةُ تُرسَم من جهة البداية كما تُخطّ باليد. */}
-            <span
-              aria-hidden="true"
-              className="mx-auto mt-2 block h-[0.12em] w-[2.4em] origin-[100%_50%] animate-sweep rounded-full bg-brand-deep [animation-delay:260ms]"
-            />
+      <HeroStage>
+        <div className="mx-auto w-full max-w-[64rem] text-center text-title">
+          {/* ═══ العلامة بين خيطين ذهبيين ═══
+              الخيطُ يرسم حولها إطاراً أفقياً يفصلها عن العنوان تحتها، وهو ما
+              يفعله النموذج. ويُرسَم من جهة البداية كما يُخطّ باليد. */}
+          <p className="flex items-center justify-center gap-4">
+            <Rule />
+            <span className="animate-fade font-display text-[clamp(1.75rem,3.6vw,3rem)] font-bold leading-none text-brand">
+              مِلْك
+            </span>
+            <Rule />
           </p>
 
-          <h1 className="mt-[0.55em] animate-rise font-display text-[clamp(1rem,2.4vw,2rem)] font-bold leading-[1.3] text-balance [animation-delay:200ms]">
+          <h1 className="mt-4 animate-rise font-display text-[clamp(1.25rem,2.9vw,2.4rem)] font-bold leading-[1.25] text-balance text-title [animation-delay:200ms]">
             بوّابتك للعقار في مصر — كلُّ إعلانٍ{" "}
-            <span className="text-brand-deep">من مالكه</span>.
+            <span className="text-brand">من مالكه</span>.
           </h1>
 
-          <p className="mx-auto mt-[0.6em] max-w-[62ch] animate-rise text-[clamp(.68rem,1.2vw,1rem)] leading-snug text-shell/85 [animation-delay:360ms]">
+          <p className="mx-auto mt-3 max-w-[64ch] animate-rise text-[clamp(.8rem,1.35vw,1.0625rem)] leading-snug text-muted [animation-delay:360ms]">
             ابحث، وقارِن، واحصل على فرصتك بلا وسيط — بإثبات ملكيةٍ قبل النشر.
           </p>
 
-          <ul className="mx-auto mt-[1.2em] hidden justify-center gap-[clamp(.9rem,3vw,3.2rem)] md:flex">
+          {/* ═══ البراهينُ الثلاثة ═══
+              كلٌّ أيقونةٌ في مربّعٍ بنفسجيٍّ فاتحٍ وسطرانِ تحتها، يفصل بينها
+              خيطٌ رأسيّ — نسَقُ النموذج. والمربّعُ يُثبّت الأيقونةَ فلا تسبح
+              في النصّ، ويُبقيها مقروءةً على أيِّ موضعٍ من الصورة. */}
+          <ul className="mx-auto mt-7 hidden items-stretch justify-center gap-[clamp(1rem,3vw,2.75rem)] md:flex">
             {CLAIMS.map((claim, i) => (
               <li
                 key={claim.text}
-                className="flex animate-rise flex-col items-center gap-1.5 text-[clamp(.58rem,.95vw,.8125rem)] font-semibold leading-tight whitespace-pre-line"
+                className="flex animate-rise items-center gap-3 ps-[clamp(1rem,3vw,2.75rem)] text-start first:ps-0"
                 style={{ animationDelay: `${520 + i * 130}ms` }}
               >
-                <span className="text-brand-deep" aria-hidden="true">{claim.icon}</span>
-                {claim.text}
+                {i > 0 ? (
+                  <span
+                    className="-ms-[clamp(1rem,3vw,2.75rem)] me-[clamp(1rem,3vw,2.75rem)] h-10 w-px bg-brand-soft/45"
+                    aria-hidden="true"
+                  />
+                ) : null}
+                <span
+                  className="grid size-11 shrink-0 place-items-center rounded-[10px] bg-brand-wash text-brand"
+                  aria-hidden="true"
+                >
+                  {claim.icon}
+                </span>
+                <span className="text-[clamp(.7rem,1.05vw,.875rem)] leading-tight font-semibold whitespace-pre-line text-title">
+                  {claim.text}
+                </span>
               </li>
             ))}
           </ul>
         </div>
-      </HeroVideo>
+      </HeroStage>
 
       {/* ═══ أداةُ البحث ═══
           على الأرضية الكحلية لا بطاقةً بيضاءَ تطفو فوق صورة. والحقولُ
@@ -90,12 +109,12 @@ export function Hero({
         <form
           action="/listings"
           method="get"
-          className="border border-hair bg-paper p-2 shadow-[0_18px_44px_-20px_rgb(11_31_51/0.45)]"
+          className="rounded-[16px] border border-hair bg-paper p-2.5 shadow-[0_20px_50px_-24px_rgb(17_24_39/0.45)]"
         >
           <div className="flex flex-col gap-2 lg:flex-row lg:items-stretch">
             {/* حقلُ النصّ الحرّ أوسعُ من غيره: هو الأكثرُ استعمالاً، ويقبل
                 رقمَ إعلانٍ يُقال في التليفون كما يقبل اسمَ مكان. */}
-            <label className="flex min-h-12 flex-[1.5] min-w-0 items-center gap-2 rounded-card border border-edge bg-paper px-3 text-faint">
+            <label className="flex min-h-12 flex-[1.5] min-w-0 items-center gap-2 rounded-[11px] border border-edge bg-paper px-3 text-faint">
               <SearchIcon size={18} />
               <span className="sr-only">ابحث</span>
               <input
@@ -117,7 +136,7 @@ export function Hero({
               />
             </div>
 
-            <label className="flex min-h-12 flex-1 min-w-0 items-center gap-2 rounded-card border border-edge bg-paper px-3 text-faint">
+            <label className="flex min-h-12 flex-1 min-w-0 items-center gap-2 rounded-[11px] border border-edge bg-paper px-3 text-faint">
               <HomeIcon size={18} />
               <span className="sr-only">نوع العقار</span>
               <select
@@ -134,7 +153,7 @@ export function Hero({
               </select>
             </label>
 
-            <label className="flex min-h-12 flex-1 min-w-0 items-center gap-2 rounded-card border border-edge bg-paper px-3 text-faint">
+            <label className="flex min-h-12 flex-1 min-w-0 items-center gap-2 rounded-[11px] border border-edge bg-paper px-3 text-faint">
               <CashIcon size={18} />
               <span className="sr-only">الميزانية</span>
               <select
@@ -154,18 +173,37 @@ export function Hero({
             <input type="hidden" name="purpose" value={purpose} />
             <button
               type="submit"
-              className="min-h-12 rounded-card bg-brand px-10 text-body font-semibold text-shell transition-colors hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shell"
+              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-[11px] bg-brand px-10 text-body font-semibold text-on-dark transition-colors hover:bg-brand-lift focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand"
             >
+              <SearchIcon size={18} />
               بحث
             </button>
           </div>
         </form>
 
-        <p className="mt-3 text-center text-small text-muted">
-          كلُّ العقارات المنشورة على مِلْك مُتحقَّقة بنفس الشرط — فلا وسمَ
-          تحقُّقٍ على بطاقةٍ دون أخرى.
+        {/* سطرُ الثقة بين خيطين كالعلامة فوقه: يُقرأ خاتمةً للشاشة الأولى
+            لا حاشيةً منسيّةً تحت البطاقة. */}
+        <p className="mt-5 flex items-center justify-center gap-3 text-center text-small text-muted">
+          <Rule />
+          <span className="flex items-center gap-2">
+            <span className="text-amber-deep" aria-hidden="true"><SealIcon size={17} /></span>
+            كلُّ العقارات المنشورة على مِلْك مُتحقَّقة بنفس الشرط — فلا وسمَ
+            تحقُّقٍ على بطاقةٍ دون أخرى.
+          </span>
+          <Rule />
         </p>
       </div>
     </section>
+  );
+}
+
+/** خيطٌ ذهبيٌّ يتمدّد في الفراغ المتاح. **لمسةٌ لا فعل**: لا يحمل رابطاً ولا
+ *  معنى، ووجودُه في النموذج ليُطوّق العلامةَ وسطرَ الثقة أفقياً. */
+function Rule() {
+  return (
+    <span
+      aria-hidden="true"
+      className="h-px max-w-[7rem] flex-1 animate-sweep bg-amber-deep/70 [animation-delay:260ms]"
+    />
   );
 }

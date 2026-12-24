@@ -70,3 +70,17 @@ export const MailIcon = ({ size = 14 }: P) => (
 export const PhoneIcon = ({ size = 14 }: P) => (
   <svg {...base(size)}><path d="M6.5 3h3l1.5 4-2 1.4a12 12 0 0 0 5.6 5.6L16 12l4 1.5v3a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 3.5 5.2 2 2 0 0 1 5.5 3z" /></svg>
 );
+
+/* ── أيقوناتُ نموذج الواجهة (٢٤ ديسمبر ٢٠٢٦) ── */
+export const InfoIcon = ({ size = 18 }: P) => (
+  <svg {...base(size)}><circle cx="12" cy="12" r="9" /><path d="M12 11v5" /><path d="M12 7.6v.6" /></svg>
+);
+export const DocIcon = ({ size = 18 }: P) => (
+  <svg {...base(size)}><path d="M6 3h7l5 5v13H6z" /><path d="M13 3v5h5" /><path d="M9 13h6" /><path d="M9 17h4" /></svg>
+);
+export const ClockIcon = ({ size = 16 }: P) => (
+  <svg {...base(size)}><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3.2 2" /></svg>
+);
+export const SealIcon = ({ size = 18 }: P) => (
+  <svg {...base(size)}><path d="M12 3l2.3 1.6 2.8-.2.9 2.7 2.3 1.6-1 2.6 1 2.6-2.3 1.6-.9 2.7-2.8-.2L12 21l-2.3-1.6-2.8.2-.9-2.7L3.7 15.3l1-2.6-1-2.6 2.3-1.6.9-2.7 2.8.2z" /><path d="M9.2 12.2l1.9 1.9 3.7-3.9" /></svg>
+);

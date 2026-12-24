@@ -22,15 +22,25 @@
      (`brand` لا `gold`، و`shell` لا `navy`) كي لا تكذب المرةَ القادمة. */
 
   /* ── البنفسجيُّ: كلُّ فعلٍ في الواجهة ──
-     `--o-color-1` و`--primary` و`--link-color` في أودو لونٌ واحد. ونسبةُ
-     تباينه على الأبيض 7.0:1 — يصلح نصّاً عادياً لا زينةً فقط. */
-  --color-brand:      #714b67;
-  --color-brand-lift: #8a5d7e;   /* تمرير المؤشّر */
-  --color-brand-deep: #5a3b52;   /* الضغط */
-  --color-brand-wash: #f6f1f5;
+     **ومن نموذج مالك المنتج لا من أودو** (٢٤ ديسمبر ٢٠٢٦). استُخرجت القيمُ
+     من صورة النموذج بتجميع البكسلات المشبعة لا بالعين: الشريطُ العلويُّ
+     يتكتّل عند ‎#430d4c‎، والأزرارُ عند ‎#6e157a‎، والعلامةُ عند ‎#5e0e69‎.
+     وهو أعمقُ وأشدُّ إشباعاً من بنفسجيِّ أودو ‎#714b67‎ الذي سبقه. */
+  --color-brand:      #6e157a;   /* الأزرارُ والروابطُ والفعل */
+  --color-brand-lift: #871c95;   /* تمرير المؤشّر */
+  --color-brand-deep: #430d4c;   /* الشريطُ العلويُّ والضغط */
+  --color-brand-soft: #9565c5;   /* خطوطٌ وفواصلُ بنفسجيةٌ خفيفة */
+  --color-brand-wash: #f6edf8;
 
-  /* ── الفيروزيُّ الثانويّ (`--o-color-2`) ──
-     في أودو للتمييز لا للفعل، فلا يُستعمل زرّاً كي لا يتنازع مع البنفسجيّ. */
+  /* ── الذهبيُّ: لمسةٌ لا لون ──
+     في النموذج لا يحمل فعلاً ولا يُنقر: خيطان حول العلامة، وقرصُ «ع» في
+     مبدّل اللغة، وأيقونتا البريد والهاتف، وختمُ سطر الثقة. ولو حمل فعلاً
+     لنازع البنفسجيَّ عليه. */
+  --color-amber:      #eea122;   /* على الأرضية البنفسجية */
+  --color-amber-deep: #b2753a;   /* على الأبيض — تباينُه يكفي نصّاً صغيراً */
+  --color-amber-wash: #fdf6e8;
+
+  /* ── الفيروزيُّ الثانويّ ── */
   --color-teal:      #017e84;
   --color-teal-wash: #e9f4f4;
 
@@ -174,10 +184,14 @@
 
   /* البنفسجيُّ يُرفع: ‎#714b67‎ على أرضيةٍ داكنةٍ تباينُه دون 3:1 فلا يُقرأ.
      والمرفوعُ يبلغ 4.5:1 ويبقى البنفسجَ نفسَه في العين. */
-  --color-brand:      #c79bb8;
-  --color-brand-lift: #dcb8cf;
-  --color-brand-deep: #ad7fa0;
-  --color-brand-wash: #2a2029;
+  --color-brand:      #c58fd3;
+  --color-brand-lift: #d9b0e3;
+  --color-brand-deep: #a76bb6;
+  --color-brand-soft: #7d4f8c;
+  --color-brand-wash: #2b1733;
+  --color-amber:      #f0b347;
+  --color-amber-deep: #d99a4a;
+  --color-amber-wash: #2b2112;
 
   --color-teal:      #35b8bd;
   --color-teal-wash: #0f2a2c;
@@ -326,11 +340,6 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 }
 
 /* الفيديو فوق البانر لا بدلَه، فارتفاعُ القسم يبقى ارتفاعَ الصورة. */
-.hero__video {
-  position: absolute; inset: 0;
-  width: 100%; height: 100%; object-fit: cover;
-  opacity: 0;
-}
 /* ═══ حجابُ النصّ ═══
    **قِستُ الصورةَ قبل أن أضعه**: أعلاها سماءٌ ساطعة (إضاءة 199–215) فالحبرُ
    الداكنُ يُقرأ عليها، لكنّ شريطَ البراهين يقع على الناس والمباني (متوسط 137،
@@ -349,30 +358,8 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   );
   transition: opacity .85s ease;
 }
-.hero--video .hero__scrim { opacity: 0; }
 
-/* مفتاحُ الصوت فوق الفيديو، في طرف البداية أسفلَه. */
-.hero__sound {
-  position: absolute; inset-block-end: 14px; inset-inline-start: 14px;
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 7px 13px; font-size: 13px; line-height: 1;
-  color: var(--color-on-dark); background: rgb(15 26 56 / 0.72);
-  border: 1px solid rgb(255 255 255 / 0.25);
-  border-radius: var(--radius-card); cursor: pointer;
-}
-.hero__sound:hover { background: rgb(15 26 56 / 0.9); }
-/* الفيديو يقود التبديل بنفسه (HeroVideo)، والـ CSS ينفّذ التلاشي فقط. */
-.hero__banner,
-.hero__video { transition: opacity .85s ease; }
-.hero--video .hero__banner { opacity: 0; }
-.hero--video .hero__video { opacity: 1; }
-.hero__sound { opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility .5s; }
-.hero--video .hero__sound { opacity: 1; visibility: visible; }
 
-@media (prefers-reduced-motion: reduce) {
-  .hero__video, .hero__sound { display: none; }
-  .hero__banner { opacity: 1; }
-}
 
 .searchbar__field + .searchbar__field { border-inline-start: 1px solid var(--border); }
 

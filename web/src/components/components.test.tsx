@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { HeroVideo } from "./HeroVideo";
+import { HeroStage } from "./HeroStage";
 import { ListingCard, type ListingCardView } from "./ListingCard";
 import { ListingGrid } from "./ListingGrid";
 import { ResultsToolbar } from "./ResultsToolbar";
@@ -309,23 +309,21 @@ describe("ResultsToolbar", () => {
   });
 });
 
-describe("HeroVideo", () => {
-  it("يبدأ صامتاً ثم يُشغّل الصوتَ بنقرةٍ واحدة", async () => {
-    // jsdom لا ينفّذ play، فنمنعه من رمي خطأٍ غير ذي صلة بما نختبره.
-    HTMLMediaElement.prototype.play = vi.fn().mockResolvedValue(undefined);
-    const { container } = render(<HeroVideo />);
-    const video = container.querySelector("video")!;
-    const button = screen.getByRole("button");
+describe("HeroStage", () => {
+  // **وكان هنا اختبارُ مفتاح الصوت.** نُزع الفيديو بقرار مالك المنتج
+  // (٢٤ ديسمبر ٢٠٢٦)، فصار ما يُحرَس أن المسرحَ بقي مشهداً صامتاً: بانرٌ
+  // بـ`alt` فارغ، وحجابٌ للقراءة، وطبقةٌ حيّةٌ تحمل ما يُعطى — ولا وسمَ
+  // وسائطَ يعود من حيث لا يُنتبَه.
+  it("مشهدٌ بلا وسائط، وطبقتُه الحيّةُ تعرض ما يُعطى", () => {
+    const { container } = render(<HeroStage><p>نصٌّ حيّ</p></HeroStage>);
 
-    expect(video.muted).toBe(true);
-    expect(button.getAttribute("aria-pressed")).toBe("false");
+    expect(container.querySelector("video")).toBeNull();
+    expect(container.querySelector("audio")).toBeNull();
 
-    await act(async () => {
-      fireEvent.click(button);
-    });
-
-    expect(video.muted).toBe(false);
-    expect(button.getAttribute("aria-pressed")).toBe("true");
+    const banner = container.querySelector("img.hero__banner")!;
+    expect(banner.getAttribute("alt")).toBe("");
+    expect(container.querySelector(".hero__scrim")).not.toBeNull();
+    expect(document.body.textContent).toContain("نصٌّ حيّ");
   });
 });
 
