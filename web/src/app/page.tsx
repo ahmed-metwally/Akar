@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DoorGrid } from "@/components/DoorGrid";
+import { HowItWorks } from "@/components/HowItWorks";
 import { BoltIcon, ChevronIcon, HomeIcon, ShieldIcon } from "@/components/icons";
 import { Hero } from "@/components/Hero";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -175,40 +176,29 @@ export default async function HomePage({
         </Band>
       ) : null}
 
-      <Band tone="paper">
-        <SectionHeading
-          eyebrow="ثلاثُ خطوات"
-          lead="كيف تعمل"
-          accent="المنصة"
-          note="من إثبات الهوية إلى تاريخِ السعر — ما يحدث قبل أن يظهر الإعلان."
-        />
-        <ol className="grid gap-6 md:grid-cols-3">
-          {[
-            {
-              n: "1",
-              t: "المالك يثبت هويته",
-              b: "بطاقةٌ وتحقّقٌ حيّ. والمستنداتُ محفوظةٌ مشفّرة، لا يراها إلا المراجِع المسمّى، وكلُّ قراءةٍ لها تُسجَّل.",
-            },
-            {
-              n: "2",
-              t: "إثباتُ الملكية يُراجَع",
-              b: "مستندٌ أساسيٌّ وملكيةُ عدّاد، يُطابَق اسمُهما آلياً حيث يَصحّ، ويحكم فيما عداه إنسانٌ يكتب القاعدة التي حكم بها.",
-            },
-            {
-              n: "3",
-              t: "تاريخُ السعر يبقى",
-              b: "وقائعُ مُلاحَظة بتواريخها على العقار نفسه، تُقرأ عبر إعلاناتٍ متعاقبة على الوحدة — لا سعرَ إعلانٍ واحدٍ معزول.",
-            },
-          ].map((step) => (
-            <li key={step.n} className="border-t-2 border-brand pt-5">
-              {/* الرقمُ ذهبيٌّ كبيرٌ بلا دائرةٍ حوله: الدائرةُ تُضيف شكلاً ولا
-                  تُضيف معنى، والخيطُ الذهبيُّ فوقه يكفي للترقيم البصري. */}
-              <span className="font-display text-display font-bold tabular-nums text-brand-deep">{step.n}</span>
-              <h3 className="mt-2 font-display text-title text-title">{step.t}</h3>
-              <p className="mt-2 text-small text-muted">{step.b}</p>
-            </li>
-          ))}
-        </ol>
+      <Band tone="paper" className="overflow-hidden">
+        {/* ترويسةٌ كترويسة قسم الخريطة: الرسمُ يساراً ينزف إلى حافّة الشاشة،
+            والعنوانُ يمينَه داخلَ صندوق المحتوى. */}
+        <div className="grid items-center gap-7 lg:grid-cols-[1fr_1.2fr]">
+          <div>
+            <SectionHeading
+              eyebrow="عمليةٌ سهلةٌ ومضمونة"
+              lead="كيف تعمل"
+              accent="المنصة؟"
+              note="من تسجيل المالك إلى إعلانٍ موثوقٍ وتواصلٍ مباشر."
+            />
+          </div>
+          <img
+            src="/howitworks.webp"
+            alt=""
+            aria-hidden="true"
+            width={735}
+            height={282}
+            className="map__skyline order-first h-auto w-full select-none rounded-[20px] lg:order-none"
+          />
+        </div>
+
+        <HowItWorks />
       </Band>
 
       <SiteFooter />
