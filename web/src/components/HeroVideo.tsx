@@ -71,8 +71,8 @@ export function HeroVideo({ children }: { children?: ReactNode }) {
         className="hero__banner motion-safe:animate-drift"
         src="/banner.jpg"
         alt=""
-        width={1920}
-        height={720}
+        width={1672}
+        height={941}
       />
       <video
         ref={video}
@@ -85,6 +85,10 @@ export function HeroVideo({ children }: { children?: ReactNode }) {
         onError={() => setBroken(true)}
         aria-label="فيديو تعريفيّ عن منصة مِلْك"
       />
+
+      {/* حجابٌ أبيضُ متدرّجٌ يضمن قراءةَ النصّ على كلِّ ما تحته. التفصيل في
+          `globals.css` — وهو مقيسٌ على إضاءة الصورة لا مُقدَّر. */}
+      <div className="hero__scrim" aria-hidden="true" />
 
       {/* **الطبقةُ الحيّة.** تختفي أثناء الفيديو كي لا تُغطّيه. */}
       <div

@@ -316,7 +316,11 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
    الواجهة حجماً وصار مدخلاً تحته لا ملصقاً ثانياً فوقه. */
 .hero__banner {
   display: block; width: 100%; height: auto;
-  aspect-ratio: 1920 / 720; object-fit: cover; object-position: center;
+  /* **نسبةُ الصورة نفسُها** (1672×941): كانت الحاويةُ تفرض 1920/720 — أي
+     2.67 على صورةٍ نسبتُها 1.78 — فتقصّ ثلثَ ارتفاعها أعلى وأسفل بلا أن
+     يقرّر ذلك أحد. و`max-height` يمنعها من ابتلاع الشاشة على الواسعة. */
+  aspect-ratio: 1672 / 941; max-height: 76vh;
+  object-fit: cover; object-position: center;
   transform-origin: 60% 40%;   /* مركزُ الزحف على المدينة لا على طرفٍ أعمى */
   will-change: transform;
 }
@@ -327,6 +331,26 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   width: 100%; height: 100%; object-fit: cover;
   opacity: 0;
 }
+/* ═══ حجابُ النصّ ═══
+   **قِستُ الصورةَ قبل أن أضعه**: أعلاها سماءٌ ساطعة (إضاءة 199–215) فالحبرُ
+   الداكنُ يُقرأ عليها، لكنّ شريطَ البراهين يقع على الناس والمباني (متوسط 137،
+   وأدنى 1) — فيضيع النصُّ هناك ولا يظهر ذلك إلا لمن فتح الصفحة.
+
+   وحجابٌ أبيضُ متدرّجٌ يحلّها بلا أن يُخفي المشهد: شفافٌ تماماً عند 62٪ فما
+   دون، فالناسُ والمبنى والهاتفُ كما هي. */
+.hero__scrim {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.86) 0%,
+    rgb(255 255 255 / 0.70) 26%,
+    rgb(255 255 255 / 0.34) 46%,
+    rgb(255 255 255 / 0) 62%
+  );
+  transition: opacity .85s ease;
+}
+.hero--video .hero__scrim { opacity: 0; }
+
 /* مفتاحُ الصوت فوق الفيديو، في طرف البداية أسفلَه. */
 .hero__sound {
   position: absolute; inset-block-end: 14px; inset-inline-start: 14px;
