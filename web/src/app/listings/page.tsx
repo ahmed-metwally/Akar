@@ -138,8 +138,8 @@ export default async function ListingsPage({
 
       {/* ═══ قائمةٌ أو خريطة ═══
 
-          والخريطةُ ترسم **نطاقاتٍ لا مواقع**: العقدُ يحمل مركزاً مُزاحاً عشوائياً
-          عن المبنى ونصفَ قطر، لا إحداثيةَ المبنى — والتفصيل في `ResultsMap`.
+          والخريطةُ ترسم **دبابيسَ على المواضع**: العقدُ يحمل `location` الدقيق
+          منذ قرارِ ٢٤ ديسمبر ٢٠٢٦ — والتفصيل في `ResultsMap`.
 
           والقائمةُ تبقى تحت الخريطة لا تُستبدَل بها: الخريطةُ تُجيب «أين»،
           والبطاقةُ تُجيب «بكم وما هو». ومن أخفى إحداهما أجبر الباحثَ على
@@ -161,6 +161,8 @@ export default async function ListingsPage({
               .filter((m): m is NonNullable<typeof m> => m !== null)}
             tileUrl={process.env.TILE_URL}
             tileAttribution={process.env.TILE_ATTRIBUTION}
+            satelliteUrl={process.env.TILE_URL_SATELLITE}
+            satelliteAttribution={process.env.TILE_ATTRIBUTION_SATELLITE}
           />
         </div>
       ) : null}

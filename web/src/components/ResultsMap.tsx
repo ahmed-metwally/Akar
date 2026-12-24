@@ -36,6 +36,12 @@ import { useEffect, useRef } from "react";
  *
  * وبغير ضبطٍ لا تُرسم الخريطةُ ويُقال لماذا — تعطُّلٌ ظاهرٌ لا صامت. والقائمةُ
  * تحتها تعمل في الحالين.
+ *
+ * ═══ وطبقةُ القمر الصناعي اختيارية ═══
+ *
+ * تُضبَط بمتغيّرَين مستقلَّين، فإن غابا ظهرت الخريطةُ بلا مُبدِّل. **ومزوِّدُها
+ * غيرُ مزوِّد الشوارع غالباً**: لا توجد صورٌ فضائيةٌ مفتوحةُ المصدر بدقّةِ
+ * مبنى، فهي منتَجٌ مرخَّصٌ يُشترى — والمتغيّرُ يجعل الاختيارَ تشغيلياً كأخيه.
  */
 
 export type MapListing = {
@@ -59,11 +65,16 @@ export function ResultsMap({
   listings,
   tileUrl,
   tileAttribution,
+  satelliteUrl,
+  satelliteAttribution,
 }: {
   listings: readonly MapListing[];
   /** يُقرأ على الخادم من `TILE_URL`؛ الخاليةُ تعني «غير مضبوطة». */
   tileUrl?: string;
   tileAttribution?: string;
+  /** طبقةُ القمر الصناعي — اختيارية. بلا الاثنين لا يظهر المُبدِّل. */
+  satelliteUrl?: string;
+  satelliteAttribution?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
 
@@ -86,7 +97,26 @@ export function ResultsMap({
       // موضعٌ أوّليٌّ يُستبدَل فوراً بـ`fitBounds` على النتائج.
       map = L.map(el, { scrollWheelZoom: false, attributionControl: true })
         .setView([26.8, 30.8], 6);
-      L.tileLayer(tileUrl, { attribution: tileAttribution, maxZoom: 19 }).addTo(map);
+      const streets = L.tileLayer(tileUrl, {
+        attribution: tileAttribution,
+        maxZoom: 19,
+      }).addTo(map);
+
+      // **والمُبدِّلُ يظهر حين تُضبَط الطبقةُ الثانيةُ وحدَها.** مُبدِّلٌ بخيارٍ
+      // واحدٍ عنصرُ واجهةٍ يَعِد بما لا يفعل.
+      if (satelliteUrl && satelliteAttribution) {
+        const satellite = L.tileLayer(satelliteUrl, {
+          attribution: satelliteAttribution,
+          maxZoom: 20,
+        });
+        L.control
+          .layers(
+            { "خريطة": streets, "قمر صناعي": satellite },
+            {},
+            { collapsed: false, position: "topleft" },
+          )
+          .addTo(map);
+      }
 
       const icon = L.divIcon({
         html: PIN_SVG,
@@ -114,7 +144,7 @@ export function ResultsMap({
       cancelled = true;
       map?.remove();
     };
-  }, [listings, tileUrl, tileAttribution]);
+  }, [listings, tileUrl, tileAttribution, satelliteUrl, satelliteAttribution]);
 
   if (!listings.length) return null;
 

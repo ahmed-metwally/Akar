@@ -131,6 +131,8 @@ export default async function MarkazPage({ params }: Params) {
             listings={mapped}
             tileUrl={process.env.TILE_URL}
             tileAttribution={process.env.TILE_ATTRIBUTION}
+            satelliteUrl={process.env.TILE_URL_SATELLITE}
+            satelliteAttribution={process.env.TILE_ATTRIBUTION_SATELLITE}
           />
         </Band>
       ) : null}
