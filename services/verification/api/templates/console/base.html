@@ -1,0 +1,57 @@
+{% comment %} لوحةُ المراجعة. **لا أصولَ خارجية ولا خطٌّ من شبكة**: شاشةٌ تفتح مستنداتِ
+   الناس لا تُحمِّل من نطاقٍ ثالثٍ شيئاً — ولا تُسرّب إليه مُحيلاً يكشف أنها
+   فُتحت أصلاً. {% endcomment %}
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+{# لا فهرسة: لا يُدرَج هذا السطحُ في محرّك بحثٍ بحال. #}
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<title>{% block title %}لوحة المراجعة{% endblock %} — مِلْك</title>
+<style>
+  :root{--brand:#6e157a;--deep:#430d4c;--wash:#f6edf8;--ink:#374151;--title:#111827;
+        --hair:#e5e7eb;--paper:#fff;--mist:#f8f9fa;--muted:#4b5563;--ok:#017e84;--bad:#b42318}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--mist);color:var(--ink);
+       font:16px/1.6 "Segoe UI","Noto Naskh Arabic",system-ui,sans-serif}
+  a{color:var(--deep)}
+  .bar{background:var(--deep);color:#fff;padding:.7rem 1.2rem;display:flex;
+       align-items:center;justify-content:space-between;gap:1rem}
+  .bar b{font-size:1.05rem}
+  .bar form{margin:0}
+  .wrap{max-width:1100px;margin:1.5rem auto;padding:0 1.2rem}
+  .card{background:var(--paper);border:1px solid var(--hair);border-radius:14px;padding:1.2rem;margin-bottom:1rem}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:start;padding:.6rem .5rem;border-bottom:1px solid var(--hair);font-size:.95rem}
+  th{color:var(--muted);font-weight:600;font-size:.82rem}
+  .btn{display:inline-block;background:var(--brand);color:#fff;border:0;border-radius:999px;
+       padding:.6rem 1.4rem;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+  .btn.ghost{background:transparent;color:var(--deep);border:1px solid var(--hair)}
+  .btn.bad{background:var(--bad)}
+  .pill{display:inline-block;background:var(--wash);color:var(--deep);border-radius:999px;
+        padding:.15rem .7rem;font-size:.8rem;font-weight:600}
+  .err{background:#fef3f2;border:1px solid #fecdca;color:var(--bad);border-radius:10px;padding:.7rem 1rem}
+  .note{background:var(--wash);border-radius:10px;padding:.7rem 1rem;font-size:.9rem}
+  label{display:block;margin:.8rem 0 .25rem;font-size:.85rem;color:var(--muted)}
+  input,textarea,select{width:100%;padding:.6rem .8rem;border:1px solid var(--hair);
+        border-radius:10px;font:inherit;background:#fff}
+  .grid{display:grid;gap:.6rem 1.5rem;grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  .k{color:var(--muted);font-size:.8rem}
+  .v{font-weight:600;color:var(--title)}
+</style>
+</head>
+<body>
+<div class="bar">
+  <b>لوحة المراجعة — مِلْك</b>
+  {% if reviewer %}
+  <form method="post" action="{% url 'console-logout' %}">{% csrf_token %}
+    <span style="opacity:.85;margin-inline-end:.8rem">{{ reviewer.username }}</span>
+    <button class="btn ghost" style="color:#fff;border-color:rgba(255,255,255,.35)">خروج</button>
+  </form>
+  {% endif %}
+</div>
+<div class="wrap">{% block body %}{% endblock %}</div>
+</body>
+</html>

@@ -34,6 +34,11 @@ RELATION_LABEL = {
     "principal": "باسم الموكِّل",
 }
 
+# **و`unresolved` ليست عطباً** (`name_match`): سلسلةُ اسم الأم لا تُنقل مع
+# العدّاد في مصر، فعدمُ الحسم هو الحالُ الغالب لا الاستثناء. والتسميةُ تقول ذلك
+# ولا تُقرأ حكماً (MELK-0019: لا طبقاتِ ثقة).
+NAME_MATCH_LABEL = {"matched": "مطابق", "unresolved": "غيرُ محسوم"}
+
 STATUS_LABEL = {
     "pending": "في المراجعة",
     "escalated": "محوَّلة",
@@ -59,6 +64,7 @@ def _view(row):
         "meter_relation": row.meter_relation,
         "meter_relation_label": RELATION_LABEL.get(row.meter_relation or ""),
         "name_match_result": row.name_match_result,
+        "name_match_label": NAME_MATCH_LABEL.get(row.name_match_result or ""),
         "name_match_basis": row.name_match_basis,
         "status": row.status,
         "status_label": STATUS_LABEL.get(row.status, row.status),

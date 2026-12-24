@@ -43,3 +43,29 @@ if CATALOG_LISTINGS_BASE_URL and not CATALOG_LISTINGS_BASE_URL.startswith(
 # يقصده القرار.
 REVIEW_SESSION_MINUTES = int(os.environ.get("REVIEW_SESSION_MINUTES", "30"))
 REVIEW_QUEUE_PAGE_SIZE = int(os.environ.get("REVIEW_QUEUE_PAGE_SIZE", "25"))
+
+
+# ═══════════ لوحةُ المراجعة ═══════════
+# **قوالبُ هذه الخدمة وحدَها.** اللوحةُ تُصيَّر هنا لا في تطبيق الويب
+# (MELK-0025): المستنداتُ ومفاتيحُها مملوكةٌ لهذه الخدمة، وخدمةُ واجهةٍ ثانية
+# تحتاج منفذاً ثانياً إلى المخزن السرّي.
+TEMPLATES = [
+    {
+        "BACKEND": "django.template.backends.django.DjangoTemplates",
+        "APP_DIRS": True,
+        "DIRS": [],
+        "OPTIONS": {
+            "context_processors": [
+                "django.template.context_processors.request",
+                "django.template.context_processors.csrf",
+            ]
+        },
+    }
+]
+
+# **حارسُ CSRF للوحة وحدَها.** نقاطُ DRF معفاةٌ بطبيعتها (لا مصادقةَ جلسةٍ
+# فيها)، واللوحةُ نماذجُ HTML حقيقيةٌ تُرسل قرارَ قبولٍ أو رفض — فموقعٌ آخر
+# يستطيع إرسالَ ذلك القرار نيابةً عن مراجِعٍ مفتوحةٍ جلستُه ما لم يُحرَس.
+MIDDLEWARE = [*MIDDLEWARE, "django.middleware.csrf.CsrfViewMiddleware"]  # noqa: F405
+CSRF_COOKIE_HTTPONLY = False
+CSRF_COOKIE_SAMESITE = "Lax"

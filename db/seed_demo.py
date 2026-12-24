@@ -77,11 +77,27 @@ def dsn():
     )
 
 
+# **رمزُ الخدمة الداخلي.** نقاطُ المراجعة لم تعد مفتوحةً لمن أراد
+# (تذكرة 11/04): تَلزم جلسةَ لوحةٍ صالحةً أو هذا الرمز. والبذرُ آلةٌ لا
+# إنسان، فله الرمزُ لا جلسة.
+INTERNAL = os.environ.get("VERIFICATION_INTERNAL_TOKEN", "")
+
+
+def _headers(actor=None, json_body=False):
+    h = {}
+    if json_body:
+        h["Content-Type"] = "application/json"
+    if actor:
+        h["X-App-User"] = actor
+    if INTERNAL:
+        h["X-Internal-Token"] = INTERNAL
+    return h
+
+
 def post(url, payload, actor=None):
     req = urllib.request.Request(
         url, data=json.dumps(payload).encode(), method="POST",
-        headers={"Content-Type": "application/json",
-                 **({"X-App-User": actor} if actor else {})},
+        headers=_headers(actor, json_body=True),
     )
     try:
         with urllib.request.urlopen(req, timeout=25) as r:
@@ -94,7 +110,7 @@ def post(url, payload, actor=None):
 
 def get(url, actor=None):
     req = urllib.request.Request(
-        url, headers={**({"X-App-User": actor} if actor else {})})
+        url, headers=_headers(actor))
     with urllib.request.urlopen(req, timeout=40) as r:
         return json.loads(r.read())
 

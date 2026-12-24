@@ -8,15 +8,13 @@
 import logging
 
 from django.conf import settings
-from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from _shared.db_identity import db_identity
-from _shared.service_client import DownstreamError
 
-from . import name_match, review
-from .listings_client import record_ownership_proof
+from . import decisions, name_match, review
+from .reviewer_auth import IsReviewerOrInternal
 from .models import OwnershipEvidence
 
 log = logging.getLogger(__name__)
@@ -27,8 +25,18 @@ METER_KINDS = set(review.METER_LABEL)
 
 
 def _actor(request):
-    """هويةُ الطلب. والطبقةُ الوسطى تضبطها على الاتصال، وهذه قراءتُها."""
-    return request.headers.get("X-App-User") or request.data.get("actor_id")
+    """هويةُ الطلب. والطبقةُ الوسطى تضبطها على الاتصال، ثم تُقرأ في القاعدة.
+
+    **والمراجِعُ المُصادَقُ يغلب الترويسة.** كانت الهويةُ تُقرأ من `X-App-User`
+    وحدَها — أي يدّعيها من شاء — وعليها يقوم سجلُّ الوصول إلى المستندات
+    وسياساتُ RLS. فادّعاؤها كان يُفسد الاثنين بلا خطأٍ ظاهر. والترويسةُ تبقى
+    لنداءات الخدمات الداخلية، وهي الآن خلف رمزٍ سرّي لا مفتوحةٌ للجميع.
+    """
+    reviewer = getattr(request, "reviewer", None)
+    if reviewer is not None:
+        return reviewer.username
+    data = request.data if isinstance(request.data, dict) else {}
+    return request.headers.get("X-App-User") or data.get("actor_id")
 
 
 class EvidenceSubmitView(APIView):
@@ -38,7 +46,7 @@ class EvidenceSubmitView(APIView):
     نتيجتُها وسببُها، فلا ينتظر حساباً ولا يُعيد عملَ الآلة بعينه (قصة 75).
     """
 
-    permission_classes = [AllowAny]
+    permission_classes = [IsReviewerOrInternal]
 
     def post(self, request):
         data = request.data if isinstance(request.data, dict) else {}
@@ -110,7 +118,7 @@ class EvidenceSubmitView(APIView):
 
 
 class ReviewQueueView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsReviewerOrInternal]
 
     def get(self, request):
         with db_identity(_actor(request), "verification"):
@@ -124,7 +132,7 @@ class ReviewQueueView(APIView):
 
 
 class ReviewRuleNotesView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsReviewerOrInternal]
 
     def get(self, request):
         with db_identity(_actor(request), "verification"):
@@ -139,7 +147,7 @@ class ReviewRuleNotesView(APIView):
 
 
 class ReviewDetailView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsReviewerOrInternal]
 
     def get(self, request, evidence_id):
         with db_identity(_actor(request), "verification"):
@@ -158,19 +166,18 @@ class ReviewDecideView(APIView):
     يُنشر.
     """
 
-    permission_classes = [AllowAny]
+    permission_classes = [IsReviewerOrInternal]
 
     def post(self, request, evidence_id):
         data = request.data if isinstance(request.data, dict) else {}
-        actor = _actor(request)
-        decision = data.get("decision")
-        rule_note = data.get("rule_note")
-
         try:
-            with db_identity(actor, "verification"):
-                row = review.decide(
-                    evidence_id, decision, rule_note, data.get("rejection_note")
-                )
+            row, projected, published, detail = decisions.apply(
+                evidence_id,
+                data.get("decision"),
+                data.get("rule_note"),
+                data.get("rejection_note"),
+                _actor(request),
+            )
         except Exception as exc:  # noqa: BLE001
             # دالّةُ القاعدة تسمّي الشرطَ الذي سقط — غيرُ المراجِع، قاعدةٌ
             # فارغة، إثباتٌ محكومٌ فيه. ونصُّها هو الرسالة.
@@ -179,28 +186,9 @@ class ReviewDecideView(APIView):
         answer = {
             "evidence_id": str(row["id"]),
             "status": row["status"],
-            "projected": None,
-            "published": [],
+            "projected": projected,
+            "published": published,
         }
-
-        if row["status"] != "approved":
-            return Response(answer)
-
-        try:
-            result = record_ownership_proof(
-                row["lister_id"], row["property_id"], row["id"]
-            )
-        except DownstreamError as exc:
-            log.warning("نقلُ القرار %s لم يصل: %s", row["id"], exc)
-            answer["projected"] = False
-            answer["detail"] = (
-                "القرارُ محفوظ، ونقلُه إلى الإعلانات لم يصل بعد. "
-                "تُعيد حلقةُ الاستدراك المحاولة."
-            )
-            return Response(answer)
-
-        with db_identity(actor, "verification"):
-            review.mark_projected(row["id"])
-        answer["projected"] = True
-        answer["published"] = result.get("published", [])
+        if detail:
+            answer["detail"] = detail
         return Response(answer)

@@ -1,0 +1,70 @@
+{% extends "console/base.html" %}{% block title %}دليلُ ملكية{% endblock %}
+{% block body %}
+<p><a class="k" href="{% url 'console-queue' %}">→ عودةٌ إلى الصفّ</a></p>
+
+{% if error %}<p class="err">{{ error }}</p>{% endif %}
+{% if projected is False %}
+  {% comment %} **لا يُبتلع هذا صمتاً**: القرارُ محفوظٌ والنقلُ سقط. وابتلاعُه يجعل
+     المراجِعَ يظنّ أن الإعلانَ نُشر وهو لم يُنشر. {% endcomment %}
+  <p class="err">{{ projected_detail|default:"القرارُ محفوظ، ولم يصل إلى الإعلانات بعد." }} <b>ولا تُعِد القرار</b> — حلقةُ الاستدراك تُعيد المحاولة وحدَها.</p>
+{% endif %}
+
+<div class="card">
+  <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:baseline">
+    <h1 style="margin:0;font-size:1.2rem;color:var(--title)">{{ e.primary_doc_label }}</h1>
+    <span class="pill">{{ e.status_label }}</span>
+  </div>
+  <div class="grid" style="margin-top:1rem">
+    <div><div class="k">العدّاد</div><div class="v">{{ e.meter_kind_label|default:"—" }}</div></div>
+    <div><div class="k">علاقةُ حاملِ العدّاد</div><div class="v">{{ e.meter_relation_label|default:"—" }}</div></div>
+    <div><div class="k">اسمُ حاملِ العدّاد</div><div class="v">{{ e.meter_holder_name|default:"—" }}</div></div>
+    <div><div class="k">مطابقةُ الاسم</div><div class="v">{{ e.name_match_label|default:"—" }}</div></div>
+    <div><div class="k">أساسُ المطابقة</div><div class="v">{{ e.name_match_basis|default:"—" }}</div></div>
+    <div><div class="k">قُدِّم</div><div class="v" dir="ltr">{{ e.submitted_at|slice:":10" }} {{ e.submitted_at|slice:"11:16" }}</div></div>
+  </div>
+  {% if e.meter_exempt %}
+    <p class="note" style="margin-top:1rem">مُعفى من العدّاد — {{ e.meter_exempt_reason|default:"بلا سبب مكتوب" }}</p>
+  {% endif %}
+</div>
+
+{% comment %} **إشاراتٌ تُعرض ولا تحكم** (MELK-0020 · تذكرة 11/01): قاعداتٌ كُتبت في حالاتٍ
+   مشابهة. ولا تُرتَّب بدرجةٍ ولا تُقدَّم كتوصيةٍ بقرار — المراجِعُ يقرأ ويقرّر. {% endcomment %}
+{% if notes %}
+<div class="card">
+  <h2 style="margin:0 0 .5rem;font-size:1rem;color:var(--title)">قواعدُ كُتبت في حالاتٍ مشابهة</h2>
+  <p class="k" style="margin:0 0 .8rem">تُعرض للقراءة. لا توصيةَ فيها ولا ترتيبَ بدرجة.</p>
+  <ul style="margin:0;padding-inline-start:1.2rem">
+    {% for n in notes %}{% if n.rule_note %}
+      <li style="margin-bottom:.35rem">{{ n.rule_note }}
+        <span class="k">— {{ n.status }}{% if n.meter_relation_label %} · {{ n.meter_relation_label }}{% endif %}</span></li>
+    {% endif %}{% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+{% if e.status == "pending" or e.status == "escalated" %}
+<div class="card">
+  <h2 style="margin:0 0 .8rem;font-size:1rem;color:var(--title)">القرار</h2>
+  <form method="post">
+    {% csrf_token %}
+    <label for="rule">القاعدةُ التي حكمتُ بها</label>
+    <textarea id="rule" name="rule_note" rows="2" placeholder="تُكتب مع القبول والرفض معاً — وهي ما يُبنى عليه الاتساق."></textarea>
+    <label for="rej">سببُ الرفض (إلزاميٌّ عند الرفض)</label>
+    <textarea id="rej" name="rejection_note" rows="2"></textarea>
+    <div style="margin-top:1.1rem;display:flex;gap:.6rem;flex-wrap:wrap">
+      <button class="btn" name="decision" value="approve">قبول</button>
+      <button class="btn bad" name="decision" value="reject">رفض</button>
+      <button class="btn ghost" name="decision" value="escalate">تحويل</button>
+    </div>
+  </form>
+</div>
+{% else %}
+<div class="card">
+  <div class="grid">
+    <div><div class="k">القاعدةُ المكتوبة</div><div class="v">{{ e.reviewer_rule_note|default:"—" }}</div></div>
+    <div><div class="k">سببُ الرفض</div><div class="v">{{ e.rejection_note|default:"—" }}</div></div>
+    <div><div class="k">تاريخُ القرار</div><div class="v" dir="ltr">{{ e.reviewed_at|slice:":10" }} {{ e.reviewed_at|slice:"11:16" }}</div></div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

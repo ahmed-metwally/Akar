@@ -64,3 +64,26 @@ class EvidenceEvent(models.Model):
     class Meta:
         managed = False
         db_table = '"verification"."evidence_event"'
+
+
+class Reviewer(models.Model):
+    """المراجِعُ البشري — هويةٌ تفتح مستنداتِ الملكية وصفَّ المراجعة.
+
+    وليس مستخدمَ منصة: لا يتصفّح ولا ينشر. ولذلك هو في مخطط `verification`
+    لا في `identity` — انظر رأس `0004_reviewer.sql`.
+    """
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    username = models.TextField(unique=True)
+    password_hash = models.TextField()
+    totp_secret = models.TextField()
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    last_login_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        managed = False
+        db_table = '"verification"."reviewer"'
+
+    def __str__(self):  # pragma: no cover - عرضٌ في الإدارة والسجلّ
+        return self.username
