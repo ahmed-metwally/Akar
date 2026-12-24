@@ -150,9 +150,10 @@ ADMIN = "28000000-0000-4000-8000-000000000001"
 PLAIN = "28000000-0000-4000-8000-000000000002"
 try:
     ex(
-        """insert into identity.app_user (id, phone, display_name, is_admin, is_blocked)
-           values (%s, '+201000000281', 'إدارةُ اختبارِ الترحيل', true, false),
-                  (%s, '+201000000282', 'مستخدمُ اختبارِ الترحيل', false, false)
+        """insert into identity.app_user (id, phone, given_name, father_name,
+                                          grandfather_name, family_name, is_admin, is_blocked)
+           values (%s, '+201000000281', 'إدارةُ اختبارِ الترحيل', 'أحمد', 'علي', 'متولي', true, false),
+                  (%s, '+201000000282', 'مستخدمُ اختبارِ الترحيل', 'أحمد', 'علي', 'متولي', false, false)
            on conflict (id) do nothing""",
         (ADMIN, PLAIN),
     )
