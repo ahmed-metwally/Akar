@@ -258,9 +258,12 @@ export function EgyptMap({
             صاحبة أكبر معروض** لا على محافظةٍ مكتوبةٍ بيد: الفقاعةُ تتبع البيانات،
             وموضعُها من نقطة الوسم الرسمية نسبةً إلى الإطار — فتبقى فوقها مهما
             تغيّر حجمُ الشاشة. وتسقط كلَّها إن لم يكن في البلد معروضٌ بعد. */}
+        {/* **تسقط الفقاعةُ والدبّوسُ دون `md`**: الفقاعةُ ترتفع فوق موضعها
+            بمقدار ارتفاعها، وموضعُ الشرقية قرب أعلى الخريطة — فتُقصّ على
+            الإطار في عرض الهاتف. والقائمةُ تحتها تقول العددَ نفسَه. */}
         {top && topAt ? (
           <span
-            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-[132%] rounded-[12px] border border-hair/60 bg-paper/95 px-3 py-2 text-center shadow-[0_10px_26px_-12px_rgb(11_45_80/0.8)] backdrop-blur-sm"
+            className="pointer-events-none absolute z-10 hidden -translate-x-1/2 -translate-y-[132%] rounded-[12px] md:block border border-hair/60 bg-paper/95 px-3 py-2 text-center shadow-[0_10px_26px_-12px_rgb(11_45_80/0.8)] backdrop-blur-sm"
             style={{ left: `${topAt.x}%`, top: `${topAt.y}%` }}
           >
             <span className="flex items-center justify-center gap-1.5 text-small font-bold text-brand-deep">
@@ -277,7 +280,7 @@ export function EgyptMap({
         {/* دبّوسُ الموضع نفسُه — يُعلّم المحافظةَ تحت الفقاعة. */}
         {topAt ? (
           <span
-            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-1/2 text-paper drop-shadow-[0_2px_4px_rgb(11_45_80/0.9)]"
+            className="pointer-events-none absolute z-10 hidden -translate-x-1/2 -translate-y-1/2 text-paper md:block drop-shadow-[0_2px_4px_rgb(11_45_80/0.9)]"
             style={{ left: `${topAt.x}%`, top: `${topAt.y}%` }}
             aria-hidden="true"
           >

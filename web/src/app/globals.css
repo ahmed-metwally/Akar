@@ -352,6 +352,12 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
      يحجز ما يكفي للشريطين وبطاقةِ البحث فوقها — فلا تنزل البطاقةُ تحت
      الحافّة على شاشةٍ قصيرة. أيُّهما أصغرُ يفوز. */
   aspect-ratio: 1672 / 941; max-height: min(82vh, calc(100vh - 210px));
+  /* **وحدٌّ أدنى على الهاتف.** نسبةُ الصورة 1.78، فعلى شاشةٍ عرضُها 375
+     يصير البانرُ 211 بكسلاً: شريطٌ رفيعٌ يقع عليه اسمٌ وعنوانٌ وسطرٌ فرعي،
+     فينزل السطرُ الفرعيُّ خارج الحجاب على وجوه الناس ولا يُقرأ. رأيتُه في
+     عرض 375. والحدُّ الأدنى يُطيل الإطار فيقصُّ العرضَ (`cover`) ويبقى
+     النصُّ في النصف العلويِّ حيث الحجابُ كثيف. */
+  min-height: 420px;
   object-fit: cover;
   /* **الإطارُ أوسعُ نسبةً من الصورة، فالقصُّ رأسيٌّ لا مفرّ منه.** والسؤال
      أين يقع: `center` يقصّ من أعلى وأسفل بالسواء، فيبتلع السماءَ الهادئةَ
@@ -394,6 +400,8 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 @media (min-width: 1280px) {
   .doors__grid { padding-inline-end: max(0px, calc(360px - (100vw - 1180px) / 2)); }
 }
+
+@media (min-width: 768px) { .hero__banner { min-height: 0; } }
 
 .hero__scrim {
   position: absolute; inset: 0; pointer-events: none;

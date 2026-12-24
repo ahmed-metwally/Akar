@@ -47,7 +47,9 @@ export function UtilityBar() {
           <ThemeToggle />
           <LangSwitch />
           <Bar />
-          <SocialRow />
+          {/* **تسقط على الهاتف**: رموزُ التواصل تدفع الشريطَ إلى صفٍّ ثانٍ
+              فيأكل 110 بكسلاً من شاشةٍ طولُها 812 قبل أن يبدأ المحتوى. */}
+          <span className="hidden sm:inline-flex"><SocialRow /></span>
         </div>
       </div>
     </div>

@@ -119,7 +119,9 @@ export function Hero({
               />
             </label>
 
-            <div className="flex flex-[2.6] min-w-0 gap-2">
+            {/* **ينقسمان صفّين على الهاتف**: حقلان متجاوران في عرض 375
+                يقصّان اسميهما («اختر المحافظة أو…»)، ورأيتُه. */}
+            <div className="flex flex-col flex-[2.6] min-w-0 gap-2 sm:flex-row">
               <AreaPicker
                 governorates={governorates}
                 markazes={markazes}
