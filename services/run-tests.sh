@@ -19,6 +19,10 @@ python tests/test_tabi_normalization.py
 # مسارُ قراءة الإعلانات: يحتاج القاعدةَ ومشروعَ الوحدة على المسار.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_read.py
 
+# **السطحُ الإداريّ**: مهمةٌ ومستهلك، و**الفشلُ بصوتٍ لا النجاحُ الكاذب** —
+# فمهمةٌ تجري بهوية الإدارة تصطدم بـRLS فترجع UPDATE 0 بلا خطأ (#74 · #92).
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_surface.py
+
 # الإدخالُ الإداري: أثرٌ لا يُفلت، وبوّابةُ ملكيةٍ لا تُتجاوز.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry.py
 
