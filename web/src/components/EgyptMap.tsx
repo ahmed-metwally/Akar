@@ -1,46 +1,54 @@
+"use client";
+
+import { useRef, useState } from "react";
 import type { AreaCount, AreaShape } from "@/lib/api/areas";
-import { ChevronIcon, HomeIcon, PinIcon } from "./icons";
+import { ChevronIcon, GridIcon, HomeIcon, PinIcon } from "./icons";
 
 /**
  * خريطةُ مصر على الرئيسية: أين الإعلاناتُ فعلاً.
  *
- * ═══ ولمَ مضلّعاتُنا لا خريطةٌ مُبلَّطة ═══
+ * ═══ ومضلّعاتُنا فوق صورةِ قمرٍ صناعي ═══
  *
- * المراجعُ تضع خريطةً مُبلَّطة (Google/OSM) بدبابيسَ عليها. وهي الصحيحةُ على
- * **صفحة النتائج**، حيث يُراد شارعٌ ومسافةٌ وتقريب. وعلى الرئيسية السؤالُ
- * آخر: «أين المعروضُ في مصر؟» — وجوابُه بلدٌ كاملٌ في لقطةٍ واحدة.
+ * الخلفيةُ صورةٌ واحدةٌ ساكنةٌ نستضيفها بأنفسنا (`/egypt-sat.jpg`)، لا بلاطاتٌ
+ * تُطلب من طرفٍ ثالثٍ عند كلِّ زيارة. فلا انتظارَ على شبكةٍ مصرية، ولا عنوانَ
+ * زائرٍ يُسرَّب إلى خادمِ بلاطات، ولا حزمةَ خرائطَ في الحزمة — وتبقى الصفحةُ
+ * مُصيَّرةً من الخادم كما يقتضي MELK-0029.
  *
- * ولهذا ثلاثةُ مكاسبَ لا تُشترى بالبلاط:
+ * **والمصدرُ حرٌّ تجارياً**: Sentinel-2 cloudless نسخةُ 2016، تحت CC BY 4.0
+ * صراحةً (ما بعدها غيرُ تجاري). والنسبةُ واجبةُ ترخيصٍ لا زينة، فهي مكتوبةٌ
+ * تحت اللوحين.
  *
- * - **تُصيَّر من الخادم**، فيقرؤها الزاحفُ ومن لا جافاسكربتَ عنده. وMELK-0029
- *   يبني حجّتَه كلَّها على الفهرسة.
- * - **بلا طلبِ بلاطاتٍ إلى طرفٍ ثالث**: لا انتظارَ على شبكةٍ مصرية، ولا عنوانَ
- *   زائرٍ يُسرَّب إلى خادمِ بلاطات، ولا حزمةَ خرائطَ في الحزمة.
- * - **والحدودُ رسميةٌ لا تقريبية**: هي حدودُ CAPMAS/OCHA نفسُها التي يُرشَّح
- *   عليها البحث. فما تراه العينُ على الخريطة هو ما يُرجعه الترشيح بالضبط.
+ * **وإسقاطُ الصورة هو إسقاطُنا بعينه**: طُلبت من WMS بـ EPSG:4326 (شبكةٌ خطيةٌ
+ * في الطول والعرض مثلُنا)، وبعرضٍ إلى ارتفاعٍ يساوي نسبةَ الصندوق مضروبةً في
+ * جيب تمام متوسّط العرض — فالخدمةُ تمطّها إلى تصحيحِ خطِّ العرض نفسِه الذي
+ * نرسم به. فتنطبق الحدودُ على اليابسة بلا مكتبةِ إسقاط.
  *
- * والخريطةُ المُبلَّطةُ تبقى مطلوبةً على `/listings`، وهي عملٌ مستقلّ.
+ * **وإن غابت الصورة** — ولم تُجلب بعد — تظهر الخريطةُ كما كانت: أرضيةٌ كحليةٌ
+ * ومحافظاتٌ رملية. الطبقتان تحتها لهذا الغرض، لا زينةً مكرّرة.
+ *
+ * ═══ والتكبيرُ حقيقيٌّ لا زرٌّ معروض ═══
+ *
+ * نموذجُ مالك المنتج يرسم أزرارَ تكبيرٍ وتصغير. وزرٌّ لا يفعل شيئاً أسوأُ من
+ * زرٍّ غائب — فهي تحرّك `viewBox` فعلاً، والجرُّ يُحرّك المشهد. ولا حاجةَ إلى
+ * بلاطاتٍ جديدة: الصورةُ والمضلّعاتُ تكبر معاً داخل الـ SVG.
+ *
+ * **ولا زرَّ «موقعي»**: على خريطةٍ بمقياس بلدٍ كاملٍ لا يعني شيئاً.
  *
  * ═══ والإسقاطُ مستوٍ بتصحيحِ خطِّ العرض ═══
  *
  * مصرُ بين 22° و32° شمالاً، ودرجةُ الطول هناك أقصرُ من درجة العرض بنحو 11٪.
  * ورسمُها بلا تصحيحٍ يجعلها أعرضَ مما هي. فالطولُ يُضرب في جيبِ تمامِ متوسّطِ
- * العرض — وهو ما يكفي لبلدٍ بهذا الامتداد، بلا مكتبةِ إسقاط.
- *
- * ═══ والكسوةُ من نموذج مالك المنتج (٢٤ ديسمبر ٢٠٢٦) ═══
- *
- * أرضيةٌ كحليةٌ داكنة، ومحافظاتٌ رمليةٌ ما لم يكن فيها معروض، وحدودٌ بيضاء.
- * **ولا صورةَ قمرٍ صناعيٍّ تحتها**: النموذجُ يُظهر تصويراً فضائياً، ولا مزوّدَ
- * مفتوحَ المصدر يعطي هذه الدقّةَ بترخيصٍ يسمح بالإنتاج (سنتينل-2 عشرةُ أمتارٍ
- * للبكسل، وEsri وMapbox وBing مرخَّصة). ورسمُ صحراءَ وبحرٍ من عندنا تحت
- * الحدود الرسمية **تزويرُ جغرافيا** لا كسوة. فالأرضيةُ لونٌ صريحٌ يقول إنه لون.
+ * العرض — وهو ما يكفي لبلدٍ بهذا الامتداد.
  */
 const PAD = 8;
 const W = 1000;
 
-/** أرضيةُ اللوح ولونُ المحافظة الخالية — من بكسلات النموذج لا من التخمين. */
+/** أرضيةُ اللوح ولونُ المحافظة الخالية — تظهران إن لم تُحمّل الصورة. */
 const SEA = "#0b2d50";
 const SAND = "#d8b08c";
+
+/** صندوقُ الصورة الساكنة: الطول ثم العرض، كما طُلبت من الخدمة. */
+const SAT = { src: "/egypt-sat.jpg", w: 24.0, s: 21.3, e: 37.5, n: 32.2 };
 
 /** درجاتُ التلوين: من لا شيءَ إلى البنفسجيِّ الكامل.
  *
@@ -50,14 +58,13 @@ const SAND = "#d8b08c";
  *  ونسبةٌ إلى الأكبر تُغيّر معنى اللون كلَّما نُشر إعلان، فلا يُقارَن اليومُ
  *  بالأمس. والحدودُ المطلقةُ تثبت.
  *
- *  **والدرجاتُ مشتقّةٌ من البنفسجيِّ الواحد لا مكتوبةٌ بيد** (قرارُ مالك
- *  المنتج، ٢٤ ديسمبر ٢٠٢٦: بنفسجيٌّ واحدٌ في كلِّ ما ظهر بنفسجياً). كانت أربعَ
- *  قيمٍ سداسيةٍ تعيش هنا وحدَها، فلم تتبع الهويةَ حين تغيّرت. و`color-mix`
- *  تمزج التوكنَ بالأبيض بنِسَبٍ ثابتة — فلو تغيّر الأساسُ تبعته الخريطةُ بلا
- *  يدٍ تمسّها. والمزجُ في `oklab` لا `srgb`: الثاني يُنتج درجاتٍ وسطى طينيةً
- *  لأن الإضاءةَ فيه غيرُ موحّدة الإدراك.
+ *  **والدرجاتُ مشتقّةٌ من البنفسجيِّ الواحد لا مكتوبةٌ بيد**: `color-mix` تمزج
+ *  التوكنَ بالأبيض بنِسَبٍ ثابتة، فتتبع الهويةَ بلا يدٍ تمسّها. والمزجُ في
+ *  `oklab` لا `srgb`: الثاني يُنتج درجاتٍ وسطى طينيةً لأن الإضاءةَ فيه غيرُ
+ *  موحّدة الإدراك.
  */
 const MIX = (p: number) => `color-mix(in oklab, var(--color-brand) ${p}%, white)`;
+
 const SHADES = [
   { min: 25, fill: "var(--color-brand)", label: "25+" },
   { min: 10, fill: MIX(74), label: "10–24" },
@@ -66,37 +73,42 @@ const SHADES = [
 ] as const;
 
 function shadeOf(count: number) {
-  if (count <= 0) return SAND;
+  if (count <= 0) return null;
   return (SHADES.find((s) => count >= s.min) ?? SHADES[SHADES.length - 1]!).fill;
 }
 
 export function EgyptMap({
   shapes,
   counts,
-  hrefFor,
+  hrefs,
   emptyLabel = "لا إعلانات بعد",
   listTitle,
   allHref = "/listings",
 }: {
   shapes: readonly AreaShape[];
   counts: readonly AreaCount[];
-  /** **الرابطُ يُمرَّر ولا يُبنى هنا**: خريطةُ الرئيسية تنزل إلى صفحة المحافظة،
-   *  وخريطةُ المحافظة إلى صفحة المركز. ومكوّنٌ يبني مسارَه بنفسه يُجبر كلَّ
-   *  مستوىً جديدٍ على تعديله. */
-  hrefFor: (shape: AreaShape) => string;
+  /** **الروابطُ تُمرَّر مبنيّةً ولا تُبنى هنا**: خريطةُ الرئيسية تنزل إلى صفحة
+   *  المحافظة، وخريطةُ المحافظة إلى ترشيحٍ على المركز. ومكوّنٌ يبني مسارَه
+   *  بنفسه يُجبر كلَّ مستوىً جديدٍ على تعديله.
+   *
+   *  **وجدولٌ لا دالّة**: هذا المكوّنُ صار مكوّنَ عميلٍ (التكبيرُ والجرُّ)،
+   *  ولا تُمرَّر دالّةٌ من مكوّن خادمٍ إلى مكوّن عميل — تُسلسَل البياناتُ ولا
+   *  تُسلسَل الدوالّ، فيسقط البناء. */
+  hrefs: Readonly<Record<string, string>>;
   emptyLabel?: string;
   listTitle?: string;
   allHref?: string;
 }) {
+  const [view, setView] = useState<"map" | "list">("map");
+  const [box, setBox] = useState<null | { x: number; y: number; w: number; h: number }>(null);
+  const drag = useRef<null | { px: number; py: number; x: number; y: number; k: number }>(null);
+
   if (!shapes.length) return null;
 
   const byId = new Map(counts.map((c) => [c.id, c.listing_count ?? 0]));
 
   // حدودُ البلد تُحسب من المضلّعات نفسِها، فلا رقمَ مكتوبٌ بيد يَبلى.
-  let minLon = Infinity,
-    maxLon = -Infinity,
-    minLat = Infinity,
-    maxLat = -Infinity;
+  let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
   for (const s of shapes)
     for (const ring of s.rings)
       for (const [lon, lat] of ring) {
@@ -112,20 +124,22 @@ export function EgyptMap({
   const px = (lon: number) => PAD + (lon - minLon) * k * scale;
   const py = (lat: number) => PAD + (maxLat - lat) * scale;
 
-  const bboxOf = (s: AreaShape) => {
-    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
-    for (const ring of s.rings)
-      for (const [lon, lat] of ring) {
-        const x = px(lon), y = py(lat);
-        if (x < x0) x0 = x;
-        if (x > x1) x1 = x;
-        if (y < y0) y0 = y;
-        if (y > y1) y1 = y;
-      }
-    return { x0, x1, y0, y1 };
-  };
+  const full = { x: 0, y: 0, w: W, h: H };
+  const vb = box ?? full;
 
-  /** مسارُ محافظة. والتقريبُ إلى عُشر البكسل يحذف نقاطاً لا تُرى ويُصغّر الصفحة. */
+  /** التكبيرُ حول مركز المشهد، مقيَّدٌ بحدود اللوح فلا يخرج إلى الفراغ. */
+  const zoom = (factor: number) => {
+    const cx = vb.x + vb.w / 2, cy = vb.y + vb.h / 2;
+    const w = Math.min(W, Math.max(W * 0.22, vb.w * factor));
+    const h = (w / W) * H;
+    setBox(clamp({ x: cx - w / 2, y: cy - h / 2, w, h }));
+  };
+  const clamp = (b: { x: number; y: number; w: number; h: number }) => ({
+    w: b.w, h: b.h,
+    x: Math.min(Math.max(0, b.x), W - b.w),
+    y: Math.min(Math.max(0, b.y), H - b.h),
+  });
+
   const pathOf = (s: AreaShape) => {
     const out: string[] = [];
     for (const ring of s.rings) {
@@ -133,263 +147,304 @@ export function EgyptMap({
       const pts: string[] = [];
       for (const [lon, lat] of ring) {
         const p = `${px(lon).toFixed(1)} ${py(lat).toFixed(1)}`;
-        if (p !== last) {
-          pts.push(p);
-          last = p;
-        }
+        if (p !== last) { pts.push(p); last = p; }
       }
       if (pts.length > 2) out.push(`M${pts.join("L")}Z`);
     }
     return out.join("");
   };
 
-  /** ═══ أسماءُ المناطق على الخريطة ═══
+  const bboxOf = (s: AreaShape) => {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    for (const ring of s.rings)
+      for (const [lon, lat] of ring) {
+        const x = px(lon), y = py(lat);
+        if (x < x0) x0 = x; if (x > x1) x1 = x;
+        if (y < y0) y0 = y; if (y > y1) y1 = y;
+      }
+    return { x0, x1, y0, y1 };
+  };
+
+  /** ═══ أسماءُ المناطق ═══
+   *  الموضعُ من نقطة الوسم الرسمية لا من مركز ثقل المضلّع: مركزُ الثقل يقع
+   *  **خارجَ** الشكل في كلِّ منطقةٍ مقعّرة أو مجزّأة — والبحرُ الأحمر والوادي
+   *  الجديد كذلك — فيطير الاسمُ إلى جارته. والمصدرُ الرسميُّ يحمل نقطةً لكلِّ
+   *  عقدة (MELK-0040)، وهي داخلَ الشكل بالتعريف.
    *
-   *  **والموضعُ من نقطة الوسم الرسمية لا من مركز ثقل المضلّع.** مركزُ الثقل
-   *  يقع **خارجَ** الشكل في كلِّ منطقةٍ مقعّرة أو مجزّأة — والبحرُ الأحمر
-   *  والوادي الجديد كذلك — فيطير الاسمُ إلى جارته. والمصدرُ الرسميُّ يحمل
-   *  نقطةً لكلِّ عقدة (MELK-0040)، وهي داخلَ الشكل بالتعريف.
+   *  والحجمُ يتبع المساحةَ المتاحة، وما لا يسعه الشكلُ لا يُكتب: خريطةٌ مزدحمةٌ
+   *  أسوأُ من خريطةٍ صامتة، والاسمُ الساقطُ في القائمة بجانبها.
    *
-   *  **والحجمُ يتبع المساحةَ المتاحة، وما لا يسعه الشكلُ لا يُكتب.** محافظاتُ
-   *  الدلتا متلاصقةٌ وصغيرة، وكتابةُ أسمائها كلِّها عند هذا المقياس تُنتج
-   *  كومةً لا تُقرأ — وخريطةٌ مزدحمةٌ أسوأُ من خريطةٍ صامتة. والاسمُ الساقطُ
-   *  موجودٌ في القائمة بجانبها وفي تلميح المرور، فلا يضيع.
+   *  **ويكبر الخطُّ مع التكبير عكسياً** فيبقى حجمُه على الشاشة ثابتاً.
    */
   const MIN_PT = 8.5;
+  const kz = vb.w / W;
   const labelOf = (s: AreaShape) => {
     if (s.lat === null || s.lon === null) return null;
     const { x0, x1, y0, y1 } = bboxOf(s);
-    // عرضُ الحرف العربيِّ نحو 0.52 من حجم الخط في المتوسط.
     const fit = (x1 - x0) / (s.name_ar.length * 0.52);
     const size = Math.min(17, Math.max(MIN_PT, fit));
     if (size < MIN_PT || y1 - y0 < size * 1.3) return null;
-    return { x: px(s.lon), y: py(s.lat), size };
+    return { x: px(s.lon), y: py(s.lat), size: size * kz };
   };
 
-
-  const ranked = [...shapes].sort(
-    (a, b) => (byId.get(b.id) ?? 0) - (byId.get(a.id) ?? 0),
-  );
+  const ranked = [...shapes].sort((a, b) => (byId.get(b.id) ?? 0) - (byId.get(a.id) ?? 0));
   const top = ranked[0];
   const topCount = top ? (byId.get(top.id) ?? 0) : 0;
-  const topAt =
-    top && top.lat !== null && top.lon !== null && topCount > 0
-      ? { x: (px(top.lon) / W) * 100, y: (py(top.lat) / H) * 100 }
-      : null;
+  const topAt = top && top.lat !== null && top.lon !== null && topCount > 0
+    ? { x: ((px(top.lon) - vb.x) / vb.w) * 100, y: ((py(top.lat) - vb.y) / vb.h) * 100 }
+    : null;
+
+  const ctrl =
+    "grid size-9 place-items-center rounded-full bg-paper/95 text-brand-deep shadow-[0_6px_16px_-6px_rgb(11_45_80/0.8)] transition-colors hover:bg-paper disabled:opacity-40";
 
   return (
     <>
-    <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr] lg:items-start">
-      {/* ═══ لوحُ الخريطة ═══ */}
-      <figure className="relative m-0 overflow-hidden rounded-[22px] shadow-[0_26px_60px_-30px_rgb(11_45_80/0.65)]" style={{ background: SEA }}>
-        <svg
-          viewBox={`0 0 ${W} ${H}`}
-          className="block h-auto w-full"
-          role="img"
-          aria-label="خريطةُ مصر: المحافظاتُ التي فيها إعلاناتٌ منشورة"
-        >
-          {shapes.map((s) => {
-            const n = byId.get(s.id) ?? 0;
-            const shape = (
-              <path
-                d={pathOf(s)}
-                fill={shadeOf(n)}
-                stroke="var(--color-paper)"
-                strokeWidth={1.2}
-                strokeOpacity={0.9}
-                className={
-                  n > 0 ? "transition-[fill] hover:fill-[var(--color-brand-deep)]" : ""
-                }
-              >
-                {/* **نصٌّ واحدٌ لا أجزاء**: `<title>` يقبل نصّاً واحداً، وأجزاءٌ
-                    متجاورةٌ تُصيَّر على الخادم نصّاً ويتوقّعها العميلُ عُقَداً،
-                    فيفشل الترطيبُ وتُعاد الصفحةُ كلُّها في المتصفح. */}
-                <title>{`${s.name_ar} — ${n > 0 ? `${n} إعلان` : emptyLabel}`}</title>
-              </path>
-            );
-            // المحافظةُ الخاليةُ تُرسم ولا تُنقر: رابطٌ يفتح على فراغٍ وعدٌ كاذب.
-            return n > 0 ? (
-              <a key={s.id} href={hrefFor(s)}>
-                {shape}
-              </a>
-            ) : (
-              <g key={s.id}>{shape}</g>
-            );
-          })}
+      {/* مفتاحُ العرض — **لا يظهر على الواسع**: هناك اللوحان معاً، فلا شيءَ
+          يُبدَّل. وعلى الضيّق يتراكمان فيختار الزائر. */}
+      <div className="mb-3 flex justify-end gap-1 rounded-full lg:hidden">
+        {([["map", "خريطة", <PinIcon key="m" size={15} />], ["list", "قائمة", <GridIcon key="l" size={14} />]] as const).map(
+          ([v, t, ic]) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setView(v)}
+              aria-pressed={view === v}
+              className={`inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-small font-semibold transition-colors ${
+                view === v ? "bg-brand-deep text-on-dark" : "bg-panel text-muted"
+              }`}
+            >
+              {ic}
+              {t}
+            </button>
+          ),
+        )}
+      </div>
 
-          {/* الأسماءُ بعد المضلّعات كلِّها كي لا يحجبها جارٌ يُرسَم بعدها.
-              و`paint-order` يضع الحدَّ تحت الحرف فيُقرأ على أيِّ لون،
-              و`pointer-events` مُعطّلةٌ كي يبقى النقرُ على المنطقة لا على النصّ. */}
-          <g
-            className="pointer-events-none font-ui"
-            paintOrder="stroke"
-            textAnchor="middle"
-            aria-hidden="true"
+      <div className="grid gap-6 lg:grid-cols-[1.5fr_1fr] lg:items-start">
+        {/* ═══ لوحُ الخريطة ═══ */}
+        <figure
+          className={`relative m-0 overflow-hidden rounded-[22px] shadow-[0_26px_60px_-30px_rgb(11_45_80/0.65)] ${
+            view === "map" ? "" : "hidden lg:block"
+          }`}
+          style={{ background: SEA }}
+        >
+          <svg
+            viewBox={`${vb.x} ${vb.y} ${vb.w} ${vb.h}`}
+            className="block h-auto w-full touch-none select-none"
+            style={{ cursor: box ? "grab" : "default" }}
+            role="img"
+            aria-label="خريطةُ مصر: المحافظاتُ التي فيها إعلاناتٌ منشورة"
+            onPointerDown={(e) => {
+              if (!box) return;
+              drag.current = { px: e.clientX, py: e.clientY, x: vb.x, y: vb.y, k: vb.w / e.currentTarget.clientWidth };
+              e.currentTarget.setPointerCapture(e.pointerId);
+            }}
+            onPointerMove={(e) => {
+              const d = drag.current;
+              if (!d) return;
+              setBox(clamp({ w: vb.w, h: vb.h, x: d.x - (e.clientX - d.px) * d.k, y: d.y - (e.clientY - d.py) * d.k }));
+            }}
+            onPointerUp={() => { drag.current = null; }}
           >
+            {/* ١ · أرضيةٌ وطبقةٌ رمليةٌ: ما يُرى إن لم تُحمَّل الصورة. */}
+            <rect x={0} y={0} width={W} height={H} fill={SEA} />
+            <g fill={SAND}>
+              {shapes.map((s) => <path key={`b-${s.id}`} d={pathOf(s)} />)}
+            </g>
+
+            {/* ٢ · صورةُ القمر الصناعي، بصندوقها الجغرافيِّ مسقَطاً بإسقاطنا. */}
+            <image
+              href={SAT.src}
+              x={px(SAT.w)}
+              y={py(SAT.n)}
+              width={px(SAT.e) - px(SAT.w)}
+              height={py(SAT.s) - py(SAT.n)}
+              preserveAspectRatio="none"
+            />
+
+            {/* ٣ · المحافظات: الخاليةُ حدودٌ بلا حشو فتظهر الصورةُ تحتها. */}
             {shapes.map((s) => {
-              const label = labelOf(s);
-              if (!label) return null;
               const n = byId.get(s.id) ?? 0;
-              // **الحبرُ يتبع درجةَ ما تحته لا حالةَ «فيه إعلانٌ أم لا»**:
-              // الدرجتان الفاتحتان (أقلُّ من عشرة) تباينُ الأبيضِ عليهما 2.3
-              // و1.6 — ولا يُنقذه حدٌّ داكنٌ تحت الحرف.
-              const onLight = n < 10;
-              return (
-                <text
-                  key={`t-${s.id}`}
-                  x={label.x}
-                  y={label.y}
-                  fontSize={label.size}
-                  fontWeight={700}
-                  fill={onLight ? "var(--color-brand-deep)" : "var(--color-paper)"}
-                  stroke={onLight ? "var(--color-paper)" : "var(--color-brand-deep)"}
-                  strokeWidth={2.4}
-                  strokeOpacity={onLight ? 0.75 : 0.6}
+              const fill = shadeOf(n);
+              const shape = (
+                <path
+                  d={pathOf(s)}
+                  fill={fill ?? "transparent"}
+                  fillOpacity={fill ? 0.78 : 0}
+                  stroke="var(--color-paper)"
+                  strokeWidth={1.2 * kz}
+                  strokeOpacity={0.9}
+                  className={n > 0 ? "gov" : ""}
                 >
-                  {s.name_ar}
-                </text>
+                  {/* **نصٌّ واحدٌ لا أجزاء**: `<title>` يقبل نصّاً واحداً، وأجزاءٌ
+                      متجاورةٌ تُصيَّر على الخادم نصّاً ويتوقّعها العميلُ عُقَداً،
+                      فيفشل الترطيبُ وتُعاد الصفحةُ كلُّها في المتصفح. */}
+                  <title>{`${s.name_ar} — ${n > 0 ? `${n} إعلان` : emptyLabel}`}</title>
+                </path>
+              );
+              // المحافظةُ الخاليةُ تُرسم ولا تُنقر: رابطٌ يفتح على فراغٍ وعدٌ كاذب.
+              return n > 0 ? <a key={s.id} href={hrefs[s.id] ?? "#"}>{shape}</a> : <g key={s.id}>{shape}</g>;
+            })}
+
+            {/* ٤ · الأسماءُ فوق الجميع كي لا يحجبها جارٌ يُرسَم بعدها. */}
+            <g className="pointer-events-none font-ui" paintOrder="stroke" textAnchor="middle" aria-hidden="true">
+              {shapes.map((s) => {
+                const label = labelOf(s);
+                if (!label) return null;
+                return (
+                  <text
+                    key={`t-${s.id}`}
+                    x={label.x}
+                    y={label.y}
+                    fontSize={label.size}
+                    fontWeight={700}
+                    fill="var(--color-paper)"
+                    stroke="var(--color-brand-deep)"
+                    strokeWidth={2.4 * kz}
+                    strokeOpacity={0.65}
+                  >
+                    {s.name_ar}
+                  </text>
+                );
+              })}
+            </g>
+          </svg>
+
+          {/* ═══ أدواتُ التكبير — تعمل فعلاً ═══ */}
+          <div className="absolute top-4 start-4 z-10 grid gap-2">
+            <button type="button" className={ctrl} onClick={() => zoom(1 / 1.6)} aria-label="تكبير">+</button>
+            <button type="button" className={ctrl} onClick={() => zoom(1.6)} aria-label="تصغير" disabled={!box}>−</button>
+            <button type="button" className={ctrl} onClick={() => setBox(null)} aria-label="إعادة الضبط" disabled={!box}>
+              <PinIcon size={15} />
+            </button>
+          </div>
+
+          {/* ═══ شارةُ الأعلى ═══
+              ثابتةٌ على صاحبة أكبر معروضٍ لا على محافظةٍ مكتوبةٍ بيد، وموضعُها
+              من نقطة الوسم الرسمية نسبةً إلى المشهد — فتتبعه عند التكبير. */}
+          {top && topAt && topAt.x > 2 && topAt.x < 98 && topAt.y > 6 && topAt.y < 98 ? (
+            <>
+              <span
+                className="pointer-events-none absolute z-10 hidden -translate-x-1/2 -translate-y-[132%] rounded-[12px] border border-hair/60 bg-paper/95 px-3 py-2 text-center shadow-[0_10px_26px_-12px_rgb(11_45_80/0.8)] backdrop-blur-sm md:block"
+                style={{ left: `${topAt.x}%`, top: `${topAt.y}%` }}
+              >
+                <span className="flex items-center justify-center gap-1.5 text-small font-bold text-brand-deep">
+                  <HomeIcon size={15} />
+                  {top.name_ar}
+                </span>
+                <span className="mt-0.5 flex items-center justify-center gap-1.5 text-micro font-semibold text-muted tabular-nums">
+                  <HomeIcon size={13} />
+                  {topCount.toLocaleString("ar-EG")}
+                </span>
+              </span>
+              <span
+                className="pointer-events-none absolute z-10 hidden -translate-x-1/2 -translate-y-1/2 text-paper drop-shadow-[0_2px_4px_rgb(11_45_80/0.9)] md:block"
+                style={{ left: `${topAt.x}%`, top: `${topAt.y}%` }}
+                aria-hidden="true"
+              >
+                <PinIcon size={22} />
+              </span>
+            </>
+          ) : null}
+
+          <span className="absolute bottom-4 end-4 hidden items-center gap-2.5 rounded-full bg-paper/95 px-4 py-2 shadow-[0_8px_22px_-10px_rgb(11_45_80/0.8)] sm:flex">
+            <span className="grid size-7 place-items-center rounded-full bg-brand-wash text-brand-deep" aria-hidden="true">
+              <PinIcon size={15} />
+            </span>
+            <span className="leading-tight">
+              <span className="block text-small font-bold text-brand-deep">مصر</span>
+              <span className="block text-micro text-muted">جميعُ المحافظات</span>
+            </span>
+          </span>
+
+          <figcaption className="absolute bottom-4 start-4 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-full bg-shell/70 px-3.5 py-2 text-[11px] text-on-dark/90 backdrop-blur-sm md:flex">
+            <span className="flex items-center gap-1.5">
+              <span className="size-2.5 rounded-full border border-on-dark/40" />
+              {emptyLabel}
+            </span>
+            {[...SHADES].reverse().map((s) => (
+              <span key={s.label} className="flex items-center gap-1.5">
+                <span className="size-2.5 rounded-full" style={{ background: s.fill }} />
+                {s.label}
+              </span>
+            ))}
+          </figcaption>
+        </figure>
+
+        {/* ═══ لوحُ القائمة ═══ */}
+        <div
+          className={`relative rounded-[22px] bg-paper shadow-[0_22px_52px_-32px_rgb(17_24_39/0.45)] ${
+            view === "list" ? "" : "hidden lg:block"
+          }`}
+        >
+          {listTitle ? (
+            <p className="flex items-center gap-2.5 rounded-t-[22px] bg-brand-deep px-5 py-3.5 font-display text-body font-bold text-on-dark">
+              <ChartIcon />
+              {listTitle}
+            </p>
+          ) : null}
+
+          <ol className="divide-y divide-hair/70 px-2">
+            {ranked.slice(0, 9).map((s, i) => {
+              const n = byId.get(s.id) ?? 0;
+              const body = (
+                <>
+                  <span className="shrink-0 text-faint" aria-hidden="true">
+                    <ChevronIcon size={15} flipped />
+                  </span>
+                  {/* **الرتبةُ لا صورةُ معلمٍ ولا شكلُ المحافظة.** لا مجموعةَ صورٍ
+                      عندنا، والقائمةُ تُرتَّب بالبيانات فتتغيّر محافظاتُها. وشكلُ
+                      المحافظة جرّبتُه فرأيتُه في 40×28 بكسلاً لطخةً لا تُعرَّف. */}
+                  <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-brand-wash text-small font-bold text-brand-deep tabular-nums" aria-hidden="true">
+                    {(i + 1).toLocaleString("ar-EG")}
+                  </span>
+                  <span className="min-w-0 flex-1 truncate text-start font-semibold">{s.name_ar}</span>
+                  <span
+                    className={[
+                      "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 tabular-nums",
+                      n > 0 ? "bg-brand-wash text-brand-deep" : "bg-panel text-faint",
+                    ].join(" ")}
+                  >
+                    <span className="text-small font-bold">{n > 0 ? n.toLocaleString("ar-EG") : "—"}</span>
+                    <HomeIcon size={14} />
+                  </span>
+                </>
+              );
+              return (
+                <li key={s.id}>
+                  {n > 0 ? (
+                    <a
+                      className="flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-small text-title transition-colors duration-150 hover:bg-brand-wash/60 hover:no-underline"
+                      href={hrefs[s.id] ?? "#"}
+                    >
+                      {body}
+                    </a>
+                  ) : (
+                    <span className="flex items-center gap-3 px-3 py-2.5 text-small text-faint">{body}</span>
+                  )}
+                </li>
               );
             })}
-          </g>
-        </svg>
+          </ol>
 
-        {/* ═══ شارةُ الأعلى ═══
-            النموذجُ يضع فقاعةَ تلميحٍ على محافظةٍ بعينها. وهي هنا **ثابتةٌ على
-            صاحبة أكبر معروض** لا على محافظةٍ مكتوبةٍ بيد: الفقاعةُ تتبع البيانات،
-            وموضعُها من نقطة الوسم الرسمية نسبةً إلى الإطار — فتبقى فوقها مهما
-            تغيّر حجمُ الشاشة. وتسقط كلَّها إن لم يكن في البلد معروضٌ بعد. */}
-        {/* **تسقط الفقاعةُ والدبّوسُ دون `md`**: الفقاعةُ ترتفع فوق موضعها
-            بمقدار ارتفاعها، وموضعُ الشرقية قرب أعلى الخريطة — فتُقصّ على
-            الإطار في عرض الهاتف. والقائمةُ تحتها تقول العددَ نفسَه. */}
-        {top && topAt ? (
-          <span
-            className="pointer-events-none absolute z-10 hidden -translate-x-1/2 -translate-y-[132%] rounded-[12px] md:block border border-hair/60 bg-paper/95 px-3 py-2 text-center shadow-[0_10px_26px_-12px_rgb(11_45_80/0.8)] backdrop-blur-sm"
-            style={{ left: `${topAt.x}%`, top: `${topAt.y}%` }}
-          >
-            <span className="flex items-center justify-center gap-1.5 text-small font-bold text-brand-deep">
-              <HomeIcon size={15} />
-              {top.name_ar}
-            </span>
-            <span className="mt-0.5 flex items-center justify-center gap-1.5 text-micro font-semibold text-muted tabular-nums">
-              <HomeIcon size={13} />
-              {topCount.toLocaleString("ar-EG")}
-            </span>
-          </span>
-        ) : null}
-
-        {/* دبّوسُ الموضع نفسُه — يُعلّم المحافظةَ تحت الفقاعة. */}
-        {topAt ? (
-          <span
-            className="pointer-events-none absolute z-10 hidden -translate-x-1/2 -translate-y-1/2 text-paper md:block drop-shadow-[0_2px_4px_rgb(11_45_80/0.9)]"
-            style={{ left: `${topAt.x}%`, top: `${topAt.y}%` }}
-            aria-hidden="true"
-          >
-            <PinIcon size={22} />
-          </span>
-        ) : null}
-
-        {/* شريحةُ البلد — حالةُ العرض الحالية، لا زرٌّ يَعِد بما لا يفعل. */}
-        <span className="absolute bottom-4 end-4 hidden items-center gap-2.5 rounded-full bg-paper/95 px-4 py-2 shadow-[0_8px_22px_-10px_rgb(11_45_80/0.8)] sm:flex">
-          <span className="grid size-7 place-items-center rounded-full bg-brand-wash text-brand-deep" aria-hidden="true">
-            <PinIcon size={15} />
-          </span>
-          <span className="leading-tight">
-            <span className="block text-small font-bold text-brand-deep">مصر</span>
-            <span className="block text-micro text-muted">جميعُ المحافظات</span>
-          </span>
-        </span>
-
-        {/* مفتاحُ الألوان داخل اللوح كما في النموذج — لا تحته. */}
-        <figcaption className="absolute bottom-4 start-4 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-full bg-shell/70 px-3.5 py-2 text-[11px] text-on-dark/90 backdrop-blur-sm md:flex">
-          <span className="flex items-center gap-1.5">
-            <span className="size-2.5 rounded-full" style={{ background: SAND }} />
-            {emptyLabel}
-          </span>
-          {[...SHADES].reverse().map((s) => (
-            <span key={s.label} className="flex items-center gap-1.5">
-              <span className="size-2.5 rounded-full" style={{ background: s.fill }} />
-              {s.label}
-            </span>
-          ))}
-        </figcaption>
-      </figure>
-
-      {/* ═══ لوحُ القائمة ═══
-          ما لا تقوله الألوانُ بدقّة: الترتيبُ والعدد. */}
-      <div className="relative rounded-[22px] bg-paper shadow-[0_22px_52px_-32px_rgb(17_24_39/0.45)]">
-        {listTitle ? (
-          <p className="flex items-center gap-2.5 rounded-t-[22px] bg-brand-deep px-5 py-3.5 font-display text-body font-bold text-on-dark">
-            <ChartIcon />
-            {listTitle}
-          </p>
-        ) : null}
-
-        <ol className="divide-y divide-hair/70 px-2">
-          {ranked.slice(0, 9).map((s, i) => {
-            const n = byId.get(s.id) ?? 0;
-            const body = (
-              <>
-                <span className="shrink-0 text-faint" aria-hidden="true">
-                  <ChevronIcon size={15} flipped />
-                </span>
-                {/* **الرتبةُ لا صورةُ معلمٍ ولا شكلُ المحافظة.** النموذجُ يضع
-                    صورةَ معلمٍ لكلِّ محافظة، ولا مجموعةَ صورٍ عندنا — والقائمةُ
-                    تُرتَّب بالبيانات فتتغيّر محافظاتُها، فأيُّ صورةٍ قد تقع على
-                    الخطأ. وجرّبتُ شكلَ المحافظة مشتقّاً من مضلّعها، **فرأيتُه في
-                    المتصفّح طيناً**: محافظةُ الدلتا في 40×28 بكسلاً لطخةٌ لا
-                    تُعرَّف. والرتبةُ تُقرأ دائماً، وهي ما يقوله العنوانُ أصلاً:
-                    «أكثرُ المحافظات محتوى». */}
-                <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-brand-wash text-small font-bold text-brand-deep tabular-nums" aria-hidden="true">
-                  {(i + 1).toLocaleString("ar-EG")}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-start font-semibold">{s.name_ar}</span>
-                <span
-                  className={[
-                    "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 tabular-nums",
-                    n > 0 ? "bg-brand-wash text-brand-deep" : "bg-panel text-faint",
-                  ].join(" ")}
-                >
-                  <span className="text-small font-bold">{n > 0 ? n.toLocaleString("ar-EG") : "—"}</span>
-                  <HomeIcon size={14} />
-                </span>
-              </>
-            );
-            return (
-              <li key={s.id}>
-                {n > 0 ? (
-                  <a
-                    className="flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-small text-title transition-colors duration-150 hover:bg-brand-wash/60 hover:no-underline"
-                    href={hrefFor(s)}
-                  >
-                    {body}
-                  </a>
-                ) : (
-                  <span className="flex items-center gap-3 px-3 py-2.5 text-small text-faint">
-                    {body}
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ol>
-
-        <div className="px-5 pt-3 pb-5 text-center">
-          <a
-            href={allHref}
-            className="inline-flex items-center gap-2 rounded-full border border-brand/40 px-5 py-2 text-small font-semibold text-brand-deep no-underline transition-colors duration-150 hover:border-brand-deep hover:bg-brand-wash hover:no-underline"
-          >
-            عرض كلِّ المحافظات
-            <ChevronIcon size={14} flipped />
-          </a>
+          <div className="px-5 pt-3 pb-5 text-center">
+            <a
+              href={allHref}
+              className="inline-flex items-center gap-2 rounded-full border border-brand/40 px-5 py-2 text-small font-semibold text-brand-deep no-underline transition-colors duration-150 hover:border-brand-deep hover:bg-brand-wash hover:no-underline"
+            >
+              عرض كلِّ المحافظات
+              <ChevronIcon size={14} flipped />
+            </a>
+          </div>
         </div>
       </div>
-    </div>
 
-    {/* نسبةُ المصدر واجبةُ ترخيصٍ لا زينة: الحدودُ من CAPMAS عبر OCHA COD-AB.
-        وكانت تحت الخريطة فنُقلت تحت اللوحين معاً حين دخل المفتاحُ داخلَ اللوح. */}
-    <p className="mt-3 text-micro text-faint">
-      الحدودُ رسمية — المصدر CAPMAS عبر OCHA COD-AB.
-    </p>
+      {/* نسبةُ المصدر واجبةُ ترخيصٍ لا زينة. */}
+      <p className="mt-3 text-micro text-faint">
+        الحدودُ رسمية — المصدر CAPMAS عبر OCHA COD-AB. وصورةُ القمر الصناعي:{" "}
+        <a className="text-faint underline" href="https://s2maps.eu">Sentinel-2 cloudless</a>{" "}
+        by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017).
+      </p>
     </>
   );
 }

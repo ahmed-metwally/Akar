@@ -104,7 +104,7 @@ export default async function GovernoratePage({ params }: Params) {
           <EgyptMap
             shapes={shapes}
             counts={counts}
-            hrefFor={(s) => `/eg/${gov}/${s.slug}`}
+            hrefs={Object.fromEntries(shapes.map((s) => [s.id, `/eg/${gov}/${s.slug}`]))}
             listTitle={`مراكزُ ${name} وأقسامُها`}
           />
         </Band>

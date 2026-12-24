@@ -145,7 +145,7 @@ export default async function HomePage({
           <EgyptMap
             shapes={shapes}
             counts={govCounts}
-            hrefFor={(s) => `/eg/${s.slug}`}
+            hrefs={Object.fromEntries(shapes.map((s) => [s.id, `/eg/${s.slug}`]))}
             listTitle="أكثرُ المحافظات محتوى"
           />
 

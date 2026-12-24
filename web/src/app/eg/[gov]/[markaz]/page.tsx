@@ -158,7 +158,7 @@ export default async function MarkazPage({ params }: Params) {
               <EgyptMap
                 shapes={shapes}
                 counts={counts}
-                hrefFor={(s) => `/listings?area_id=${encodeURIComponent(s.id)}`}
+                hrefs={Object.fromEntries(shapes.map((s) => [s.id, `/listings?area_id=${encodeURIComponent(s.id)}`]))}
                 listTitle={`أكثرُ قرى ${name} عرضاً`}
               />
             </div>

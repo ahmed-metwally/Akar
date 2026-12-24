@@ -403,6 +403,10 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 
 @media (min-width: 768px) { .hero__banner { min-height: 0; } }
 
+/* المحافظةُ المعمورةُ تشتدّ عند المرور — فوق صورة القمر الصناعي يُقرأ الفرق. */
+.gov { transition: fill-opacity .18s ease; }
+.gov:hover { fill-opacity: 1; }
+
 .hero__scrim {
   position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(
