@@ -3,6 +3,7 @@ import { DoorGrid } from "@/components/DoorGrid";
 import { Hero } from "@/components/Hero";
 import { SiteFooter } from "@/components/SiteFooter";
 import { EgyptMap } from "@/components/EgyptMap";
+import type { AreaNode } from "@/lib/api/areas";
 import {
   fetchAreaChildren,
   fetchAreaShapes,
@@ -37,14 +38,26 @@ export default async function HomePage({
   const purpose = readPurpose(params.purpose);
   const governorate = one(params.gov);
 
-  // **التعاقبُ خادميّ**: اختيارُ المحافظة يُعيد الصفحةَ ومعها مراكزُها، فيعمل
-  // بلا جافاسكربت. والتفصيل في `AreaPicker`.
-  const [governorates, markazes, govCounts, shapes] = await Promise.all([
+  // **ومراكزُ مصر كلُّها تُجلب هنا، لا مراكزُ المحافظة المختارة.** نموذجُ
+  // الرئيسية يُرسل إلى `/listings`، فلا تعود إليها `gov` قطّ — وجلبُ أبناءِ
+  // المختارة كان يُرجع فارغاً دائماً، فتبقى منسدلةُ المركز معطَّلةً أبداً.
+  // والطبقةُ كلُّها 380 عقدةً باسمٍ ومعرّف: بضعةُ كيلوبايتات، والتعاقبُ بعدها
+  // في المتصفّح بلا دورة. والتفصيل في `AreaPicker`.
+  const [governorates, allMarkazes, govCounts, shapes] = await Promise.all([
     fetchGovernorates(),
-    governorate ? fetchAreaChildren(governorate, "2") : Promise.resolve([]),
+    fetchAreaChildren(undefined, "2"),
     fetchAreasWithListings("1"),
     fetchAreaShapes({ level: 1 }),
   ]);
+
+  const markazesByGov: Record<string, AreaNode[]> = {};
+  for (const m of allMarkazes) {
+    if (!m.parent_id) continue;
+    (markazesByGov[m.parent_id] ??= []).push(m);
+  }
+  // وما يُصيّره الخادمُ ابتداءً: مراكزُ المختارة إن كانت، وإلا فارغ — فيُطابق
+  // ما قبل الترطيب ما بعده.
+  const markazes = governorate ? (markazesByGov[governorate] ?? []) : [];
 
   return (
     <>
@@ -54,6 +67,7 @@ export default async function HomePage({
         purpose={purpose}
         governorates={governorates}
         markazes={markazes}
+        markazesByGov={markazesByGov}
         governorate={governorate}
       />
 

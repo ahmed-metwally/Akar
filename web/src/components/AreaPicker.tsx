@@ -1,3 +1,7 @@
+"use client";
+
+import { useState } from "react";
+
 import type { AreaNode } from "@/lib/api/areas";
 import { PinIcon } from "./icons";
 
@@ -13,11 +17,20 @@ import { PinIcon } from "./icons";
  * والمستويان يحلّان الاثنين: المحافظةُ 27 خياراً يعرفها كلُّ مصري، والمركزُ
  * أبناؤها وحدَهم — بين اثنين وسبعة عشر.
  *
- * ═══ ويعمل بلا جافاسكربت ═══
+ * ═══ والتعاقبُ طبقتان، لا واحدة ═══
  *
- * التعاقبُ **خادميّ لا متصفِّحيّ**: اختيارُ المحافظة يُرسل النموذج، فتعود
- * الصفحةُ ومعها مراكزُها. ولو بُني على جافاسكربت تملأ القائمةَ الثانية، لبقي
- * من لا تعمل عنده بقائمةٍ فارغة — وهي حالةٌ لا يراها من يبني ويراها من يستعمل.
+ * **كان خادمياً وحدَه**: اختيارُ المحافظة يُرسل النموذجَ فتعود الصفحةُ ومعها
+ * مراكزُها. وهو صحيحٌ على صفحة النتائج التي تُرسل إلى نفسِها — **وميّتٌ على
+ * الرئيسية**، لأن نموذجَها يُرسل إلى `/listings` فلا تعود إليها محافظةٌ قطّ.
+ * فبقيت منسدلةُ المركز هناك معطَّلةً أبداً تقول «اختر المحافظة أولاً» بعد أن
+ * اختِيرت.
+ *
+ * فصارت طبقتين: `markazesByGov` يحمل مراكزَ مصر كلَّها مُجمَّعةً، فيتعاقب
+ * الحقلان **في المتصفّح بلا دورة**. ومن لا جافاسكربت عنده يختار محافظتَه
+ * ويضغط بحث، فيصل إلى `/listings` حيث التعاقبُ الخادميُّ على حاله — ولا يبقى
+ * أحدٌ أمام قائمةٍ لا تُفتح.
+ *
+ * ومن لا يُمرِّر `markazesByGov` (شريطُ الترشيح) يبقى على السلوك الأول حرفاً.
  *
  * ═══ والمُرسَلُ `area_id` لا الاسم ═══
  *
@@ -28,19 +41,28 @@ import { PinIcon } from "./icons";
 export function AreaPicker({
   governorates,
   markazes,
+  markazesByGov,
   governorate,
   areaId,
   idPrefix,
 }: {
   governorates: readonly AreaNode[];
-  /** أبناءُ المحافظة المختارة. فارغةٌ حين لا محافظةَ بعد. */
+  /** أبناءُ المحافظة المختارة، كما صيّرها الخادم. فارغةٌ حين لا محافظةَ بعد. */
   markazes: readonly AreaNode[];
+  /** مراكزُ مصر كلُّها مُجمَّعةً بالمحافظة. يُمرَّر حيث لا تعود الصفحةُ إلى
+   *  نفسِها، فيتعاقب الحقلان في المتصفّح. وبدونه السلوكُ الخادميُّ كما كان. */
+  markazesByGov?: Readonly<Record<string, readonly AreaNode[]>>;
   governorate?: string;
   areaId?: string;
   idPrefix: string;
 }) {
   const govId = `${idPrefix}-gov`;
   const areaFieldId = `${idPrefix}-area`;
+
+  // الحالةُ الابتدائيةُ من الخادم، فيُطابق ما يُصيَّر ما يُرطَّب.
+  const [gov, setGov] = useState(governorate ?? "");
+  const [area, setArea] = useState(areaId ?? "");
+  const options = markazesByGov ? (markazesByGov[gov] ?? []) : markazes;
 
   // **شكلُ الحقل واحدٌ في كلِّ الصفحة**: كان هذان الحقلان على أصناف BEM
   // القديمة (`field`/`select`) بينما جيرانُهما في صفِّ البحث على Tailwind —
@@ -62,7 +84,18 @@ export function AreaPicker({
       <label className={FIELD} htmlFor={govId}>
         <PinIcon />
         <span className="sr-only">المحافظة</span>
-        <select id={govId} name="gov" className={SELECT} defaultValue={governorate ?? ""}>
+        <select
+          id={govId}
+          name="gov"
+          className={SELECT}
+          value={gov}
+          onChange={(e) => {
+            setGov(e.target.value);
+            // المركزُ المختارُ يسقط مع محافظته: «أبوكبير» تحت الشرقية لا تبقى
+            // مُختارةً وقد صارت المحافظةُ أسوان.
+            setArea("");
+          }}
+        >
           <option value="">كلُّ المحافظات</option>
           {governorates.map((g) => (
             <option key={g.id} value={g.id}>{g.name_ar}</option>
@@ -80,13 +113,14 @@ export function AreaPicker({
           id={areaFieldId}
           name="area_id"
           className={SELECT}
-          defaultValue={areaId ?? ""}
-          disabled={markazes.length === 0}
+          value={area}
+          onChange={(e) => setArea(e.target.value)}
+          disabled={options.length === 0}
         >
           <option value="">
-            {markazes.length === 0 ? "اختر المحافظة أولاً" : "كلُّ المراكز"}
+            {options.length === 0 ? "اختر المحافظة أولاً" : "كلُّ المراكز"}
           </option>
-          {markazes.map((m) => (
+          {options.map((m) => (
             <option key={m.id} value={m.id}>{m.name_ar}</option>
           ))}
         </select>

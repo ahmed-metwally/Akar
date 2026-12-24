@@ -85,8 +85,16 @@ def children(area_id=None, levels=None):
     بعينه الفرقُ بين العدّاد والقائمة الذي أُصلح من قبل.
     """
     wanted = list(PAGE_LEVELS if levels is None else levels)
-    where = ["parent_id is null"] if area_id is None else ["parent_id = %s"]
-    params = [] if area_id is None else [area_id]
+    # **والجذرُ يُفترض حين لا يُطلب مستوىً ولا عقدة.** `/areas` بلا معامل يعني
+    # «أعطني رأسَ الشجرة» — المحافظاتِ السبعَ والعشرين. لكنّ `?level=2` طلبٌ
+    # صريحٌ لطبقةٍ كاملة، وحصرُه في الجذر كان يُرجعه فارغاً دائماً: لا عقدةَ
+    # من المستوى الثاني بلا أب. فالشرطُ يسقط متى سُمّي المستوى.
+    if area_id is not None:
+        where, params = ["parent_id = %s"], [area_id]
+    elif levels is None:
+        where, params = ["parent_id is null"], []
+    else:
+        where, params = [], []
     where.append("level = any(%s)")
     params.append(wanted)
     where.append("selectable")

@@ -17,12 +17,16 @@ export function Hero({
   purpose,
   governorates,
   markazes,
+  markazesByGov,
   governorate,
   areaId,
 }: {
   purpose: Purpose;
   governorates: readonly AreaNode[];
   markazes: readonly AreaNode[];
+  /** مراكزُ مصر مُجمَّعةً — نموذجُ الرئيسية يُرسل إلى `/listings` فلا تعود
+   *  إليها محافظةٌ أبداً، والتعاقبُ يقع في المتصفّح. انظر `AreaPicker`. */
+  markazesByGov?: Readonly<Record<string, readonly AreaNode[]>>;
   governorate?: string;
   areaId?: string;
 }) {
@@ -106,6 +110,7 @@ export function Hero({
               <AreaPicker
                 governorates={governorates}
                 markazes={markazes}
+                markazesByGov={markazesByGov}
                 governorate={governorate}
                 areaId={areaId}
                 idPrefix="hero"
