@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { DoorGrid } from "@/components/DoorGrid";
 import { HowItWorks } from "@/components/HowItWorks";
-import { BoltIcon, ChevronIcon, HomeIcon, ShieldIcon } from "@/components/icons";
+import { StatusTracker } from "@/components/StatusTracker";
+import { BoltIcon, ChevronIcon, HomeIcon, SealIcon, ShieldIcon } from "@/components/icons";
 import { Hero } from "@/components/Hero";
 import { SiteFooter } from "@/components/SiteFooter";
 import { EgyptMap } from "@/components/EgyptMap";
@@ -199,6 +200,41 @@ export default async function HomePage({
         </div>
 
         <HowItWorks />
+      </Band>
+
+      {/* ═══ متابعةُ حالة العقار ═══
+          الخطواتُ الثمانُ فوق تقول **ما يحدث**، وهذه تقول **كيف يراه المالك**.
+          وهي أهمُّ ما تبيعه منصةُ مراجعة: أن تعرف أين وصل ورقُك بلا أن تسأل. */}
+      <Band tone="mist">
+        <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
+          <div>
+            <SectionHeading
+              eyebrow="شفافيةٌ كاملة"
+              lead="تابِع حالةَ"
+              accent="عقارك"
+              note="كلُّ خطوةٍ بتاريخها: تعرف أين وصل إعلانُك، ولماذا توقّف إن توقّف — بلا مكالمةٍ ولا وساطة."
+            />
+            <ul className="grid gap-4">
+              {[
+                { t: "لا تنتظر مكالمة", b: "الحالةُ معروضةٌ لحظةً بلحظة، ولا تحتاج أن تسأل أحداً عنها." },
+                { t: "سببُ الرفض مكتوب", b: "يكتب المراجِعُ القاعدةَ التي حكم بها — فتعرف ما تُصلحه بالضبط." },
+                { t: "وسجلٌّ لا يُمحى", b: "كلُّ تغيُّرِ سعرٍ وكلُّ موافقةٍ محفوظةٌ بتاريخها على العقار نفسِه." },
+              ].map((f) => (
+                <li key={f.t} className="flex items-start gap-3">
+                  <span className="mt-1 shrink-0 text-brand" aria-hidden="true">
+                    <SealIcon size={20} />
+                  </span>
+                  <span>
+                    <span className="block font-display font-bold text-title">{f.t}</span>
+                    <span className="block text-small text-muted">{f.b}</span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <StatusTracker />
+        </div>
       </Band>
 
       <SiteFooter />
