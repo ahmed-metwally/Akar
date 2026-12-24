@@ -1,8 +1,12 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import {
-  AreaIcon, BoltIcon, CashIcon, ChatIcon, ChevronIcon, ClockIcon, DocIcon,
-  GridIcon, HomeIcon, InfoIcon, ScaleIcon, SealIcon, SearchIcon, ShieldIcon,
-  TagIcon, UserIcon,
+  AreaIcon, BoltIcon, ChatIcon, ChevronIcon, ClockIcon, GridIcon, InfoIcon,
+  ScaleIcon, SearchIcon, ShieldIcon, TagIcon,
 } from "./icons";
+import { STEPS } from "./steps";
+import { useReveal } from "./useReveal";
 
 /**
  * كيف تعمل المنصة: ثماني خطواتٍ من التسجيل إلى التواصل.
@@ -17,24 +21,29 @@ import {
  * **وصفحةٌ تقول القولين معاً عن المال أسوأُ من صفحةٍ لا تقول شيئاً.** فسُئل
  * مالكُ المنتج، واختار إبقاءَ القرار. فالسدادُ هنا سادسٌ بعد المراجعة.
  *
+ * ═══ والقسمُ يمشي أمام العين ═══
+ *
+ * **ثماني بطاقاتٍ ساكنةٍ لا تُقرأ**: العينُ تراها جدولاً فتقفز إلى ما بعده.
+ * فالقسمُ يمشي خطوةً خطوة — تُضاء الواحدةُ ويُضاء السهمُ الداخلُ إليها، فيتتبّع
+ * الزائرُ المسارَ بلا أن يقرأ الأرقام.
+ *
+ * **ويبدأ حين يُرى لا حين تُحمّل الصفحة**: كانت حركةُ الدخول `animate-rise`
+ * تنتهي كلُّها والقسمُ ما زال تحت الطيّ بألفِ بكسل، فيصل إليه الزائرُ وقد فاتته.
+ * و`IntersectionObserver` يؤخّرها إلى لحظة الظهور — وهو **المكسبُ الحقيقيُّ**
+ * من تحويل المكوّن إلى مكوّن عميل، لا الدورةُ نفسُها.
+ *
+ * **والمرورُ يُثبّت ويُوقف**: من أراد أن يقرأ بطاقةً بعينها أوقف المشيَ بمجرّد
+ * أن يضع المؤشّر عليها — وإلا طاردته الإضاءةُ وهو يقرأ.
+ *
+ * **ومن طلب تقليلَ الحركة لا يمشي عنده شيء**: لا دورةَ ولا دخول، والبطاقاتُ
+ * كلُّها ظاهرةٌ من أوّل لحظة. والحركةُ زينةٌ، والمعنى في النصِّ والترقيم.
+ *
  * ═══ والمرحلةُ الرابعةُ موسومةٌ بأنها لم تُبنَ ═══
  *
  * «ذكاءُ السوق» (MELK-0041) طبقةُ تحليلٍ فوق المراحل الثلاث، وقرارُها مكتوبٌ
  * ولا سطرَ منها قائمٌ بعد. وعرضُها بلا وسمٍ يَعِد الزائرَ بما لا يجده — وهو
  * أغلى ما تخسره منصةٌ رأسُ مالها الثقة. فالوسمُ جزءٌ من الصدق لا من الزينة.
  */
-/** الخطواتُ الثماني — **مصدرٌ واحدٌ لا نسختان**: يقرؤها هذا القسم ولوحةُ
- *  المتابعة معاً، فلو تغيّر ترتيبُ الدفع مرّةً أخرى تغيّر في الموضعين. */
-export const STEPS = [
-  { n: 1, icon: <UserIcon size={30} />, t: "إنشاءُ الحساب", b: "تسجيلُ المالك وبياناتِ التواصل." },
-  { n: 2, icon: <HomeIcon size={30} />, t: "إضافةُ العقار", b: "إدخالُ الموقع والمواصفات والصور." },
-  { n: 3, icon: <DocIcon size={30} />, t: "مراجعةُ إثبات الملكية", b: "فحصُ المستندات وربطُ المالك بالعقار." },
-  { n: 4, icon: <SealIcon size={30} />, t: "موافقةُ المالك", b: "تأكيدُ الإعلان والسعر ونوعِ التعامل برمز تحقّق." },
-  { n: 5, icon: <ScaleIcon size={30} />, t: "مراجعةُ الإعلان", b: "فحصُ البيانات والمحتوى قبل الاعتماد — وهي مجانية." },
-  { n: 6, icon: <CashIcon size={30} />, t: "سدادُ الرسوم", b: "التحصيلُ بعد قبول المراجعة، عند لحظة النشر لا قبلها." },
-  { n: 7, icon: <BoltIcon size={30} />, t: "نشرُ الإعلان", b: "ظهورُ العقار في البحث بعد اكتمال الاعتماد." },
-  { n: 8, icon: <ChatIcon size={30} />, t: "تواصلٌ آمنٌ ومتابعة", b: "استفساراتٌ عبر المنصة وسجلُّ تغيّرات السعر." },
-] as const;
 
 const AFTER = [
   { icon: <SearchIcon size={20} />, t: "الباحثُ يكتشف العقار" },
@@ -52,40 +61,101 @@ const INTEL = [
   { icon: <ClockIcon size={22} />, t: "مؤشّرُ السيولة", b: "مدّةُ بقاء الإعلانات وسرعةُ البيع." },
 ] as const;
 
+/** زمنُ بقاء الخطوة مضاءةً. 1.7 ثانية: أقلُّ منها يُربك، وأكثرُ يُمِلّ. */
+const DWELL = 1700;
+
 export function HowItWorks() {
+  const { ref, shown, armed } = useReveal<HTMLOListElement>();
+  const [active, setActive] = useState(0);
+  const [held, setHeld] = useState(0);
+  const reduced = useRef(false);
+
+  useEffect(() => {
+    reduced.current =
+      typeof matchMedia === "function" &&
+      matchMedia("(prefers-reduced-motion: reduce)").matches;
+  }, []);
+
+  useEffect(() => {
+    // لا تمشي قبل أن تُرى، ولا وهي تحت المؤشّر، ولا عند من طلب تقليلَ الحركة.
+    if (!shown || held || reduced.current) return;
+    const id = setInterval(() => setActive((n) => (n % STEPS.length) + 1), DWELL);
+    return () => clearInterval(id);
+  }, [shown, held]);
+
+  const lit = held || active;
+
   return (
     <>
       {/* ═══ الخطواتُ الثماني ═══
           أربعةٌ في الصفّ على الواسعة كما في النموذج، واثنتان ثم واحدةٌ كلّما
           ضاقت. والسهمُ بين البطاقتين يظهر على أربعةِ أعمدةٍ وحدَها: على عمودين
           يشير إلى الجهة الخطأ في نهاية الصفّ، وعلى عمودٍ واحدٍ لا معنى له. */}
-      <ol className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
-        {STEPS.map((s, i) => (
-          <li
-            key={s.n}
-            className="relative motion-safe:animate-rise"
-            style={{ animationDelay: `${90 + i * 70}ms` }}
-          >
-            {i % 4 !== 0 ? (
-              <span
-                className="absolute -start-[1.85rem] top-1/2 z-10 hidden size-7 -translate-y-1/2 place-items-center rounded-full bg-brand-deep text-on-dark xl:grid"
-                aria-hidden="true"
-              >
-                <ChevronIcon size={13} />
-              </span>
-            ) : null}
+      <ol ref={ref} className="grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        {STEPS.map((s, i) => {
+          const on = lit === s.n;
+          return (
+            <li
+              key={s.n}
+              className="relative transition-[opacity,transform] duration-500 ease-out"
+              style={{
+                transitionDelay: `${i * 70}ms`,
+                // **ظاهرٌ ما لم يُسلَّح**: انظر `useReveal` — الخادمُ لا يُسلِّح.
+                opacity: armed && !shown ? 0 : 1,
+                transform: armed && !shown ? "translateY(14px)" : "none",
+              }}
+              onMouseEnter={() => setHeld(s.n)}
+              onMouseLeave={() => setHeld(0)}
+            >
+              {/* السهمُ الداخلُ إلى الخطوة يُضاء معها: الحركةُ تُقرأ مساراً لا
+                  وميضَ بطاقاتٍ متفرّقة. */}
+              {i % 4 !== 0 ? (
+                <span
+                  className={[
+                    "absolute -start-[1.85rem] top-1/2 z-10 hidden size-7 -translate-y-1/2 place-items-center rounded-full text-on-dark xl:grid",
+                    "transition-[background-color,transform] duration-300",
+                    on ? "scale-125 bg-brand" : "bg-brand-deep",
+                  ].join(" ")}
+                  aria-hidden="true"
+                >
+                  <ChevronIcon size={13} />
+                </span>
+              ) : null}
 
-            <div className="flex h-full flex-col items-center gap-2 rounded-[18px] border border-hair/70 bg-paper px-5 pt-7 pb-6 text-center shadow-[0_16px_40px_-30px_rgb(17_24_39/0.45)]">
-              {/* الرقمُ في جهة البداية فوق الحافّة — من النموذج. */}
-              <span className="absolute -top-2 start-3 grid size-9 place-items-center rounded-full bg-brand-deep text-small font-bold text-on-dark tabular-nums shadow-[0_8px_18px_-8px_rgb(67_13_76/0.75)]">
-                {s.n.toLocaleString("ar-EG")}
-              </span>
-              <span className="text-brand" aria-hidden="true">{s.icon}</span>
-              <h3 className="mt-1 font-display text-[1.0625rem] font-bold text-brand-deep">{s.t}</h3>
-              <p className="text-small leading-relaxed text-muted">{s.b}</p>
-            </div>
-          </li>
-        ))}
+              <div
+                className={[
+                  "flex h-full flex-col items-center gap-2 rounded-[18px] border bg-paper px-5 pt-7 pb-6 text-center",
+                  "transition-[transform,border-color,box-shadow] duration-300 ease-out",
+                  on
+                    ? "-translate-y-1.5 border-brand shadow-[0_26px_56px_-28px_rgb(113_75_103/0.75)]"
+                    : "border-hair/70 shadow-[0_16px_40px_-30px_rgb(17_24_39/0.45)]",
+                ].join(" ")}
+              >
+                {/* الرقمُ في جهة البداية فوق الحافّة — من النموذج. */}
+                <span
+                  className={[
+                    "absolute -top-2 start-3 grid size-9 place-items-center rounded-full text-small font-bold text-on-dark tabular-nums",
+                    "transition-[background-color,transform] duration-300",
+                    on ? "scale-110 bg-brand" : "bg-brand-deep",
+                  ].join(" ")}
+                >
+                  {s.n.toLocaleString("ar-EG")}
+                </span>
+                <span
+                  className={[
+                    "grid size-14 place-items-center rounded-[14px] transition-colors duration-300",
+                    on ? "bg-brand text-on-dark" : "bg-brand-wash text-brand",
+                  ].join(" ")}
+                  aria-hidden="true"
+                >
+                  {s.icon}
+                </span>
+                <h3 className="mt-1 font-display text-[1.0625rem] font-bold text-brand-deep">{s.t}</h3>
+                <p className="text-small leading-relaxed text-muted">{s.b}</p>
+              </div>
+            </li>
+          );
+        })}
       </ol>
 
       {/* ═══ شريطُ ما بعد النشر ═══ */}

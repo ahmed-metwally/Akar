@@ -1,5 +1,5 @@
 import { InfoIcon, SealIcon } from "./icons";
-import { STEPS } from "./HowItWorks";
+import { STEPS } from "./steps";
 
 /**
  * لوحةُ متابعة حالة العقار — نموذجٌ توضيحيٌّ على الرئيسية.
