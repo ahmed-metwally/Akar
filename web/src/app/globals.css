@@ -107,13 +107,19 @@
   --animate-fade:  fade  .9s ease both;
   --animate-sweep: sweep .9s cubic-bezier(.22,.9,.3,1) both;
   --animate-drift: drift 28s ease-in-out infinite alternate;
+  /* طفوٌ هادئٌ لمربّع الأيقونة فوق الرسم — حياةٌ بلا إلهاء. */
+  --animate-bob: bob 3.6s ease-in-out infinite alternate;
 
   @keyframes rise  { from { opacity:0; transform: translateY(14px); } to { opacity:1; transform:none; } }
   @keyframes fade  { from { opacity:0; } to { opacity:1; } }
+  @keyframes bob   { from { transform: translateY(0); } to { transform: translateY(-10px); } }
   /* الانسيابةُ الذهبيةُ تحت الاسم تُرسَم من جهة البداية — تقليدُ خطِّ اليد. */
   @keyframes sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-  /* زحفٌ بطيءٌ جداً على الصورة: المشهدُ يتنفّس ولا يتحرّك. */
-  @keyframes drift { from { transform: scale(1.04) translate3d(0,0,0); } to { transform: scale(1.1) translate3d(1.2%,-1%,0); } }
+  /* زحفٌ بطيءٌ جداً على الصورة: المشهدُ يتنفّس ولا يتحرّك. **وبلا تكبير**:
+     كان يبدأ من 1.04 وينتهي عند 1.1، فيقصُّ من الصورة عُشراً زائداً على ما
+     يقصّه الإطار. والإزاحةُ رأسيةٌ وحدَها — أفقياً لا فضلَ في العرض، فأيُّ
+     إزاحةٍ أفقيةٍ بلا تكبيرٍ تكشف حافّةً خالية. */
+  @keyframes drift { from { transform: translate3d(0,0,0); } to { transform: translate3d(0,-1.4%,0); } }
 
 }
 
@@ -333,9 +339,16 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   /* **نسبةُ الصورة نفسُها** (1672×941): كانت الحاويةُ تفرض 1920/720 — أي
      2.67 على صورةٍ نسبتُها 1.78 — فتقصّ ثلثَ ارتفاعها أعلى وأسفل بلا أن
      يقرّر ذلك أحد. و`max-height` يمنعها من ابتلاع الشاشة على الواسعة. */
-  aspect-ratio: 1672 / 941; max-height: 76vh;
-  object-fit: cover; object-position: center;
-  transform-origin: 60% 40%;   /* مركزُ الزحف على المدينة لا على طرفٍ أعمى */
+  /* **السقف مزدوج**: 82vh يمنعها من ابتلاع الشاشة الطويلة، و`100vh - 210px`
+     يحجز ما يكفي للشريطين وبطاقةِ البحث فوقها — فلا تنزل البطاقةُ تحت
+     الحافّة على شاشةٍ قصيرة. أيُّهما أصغرُ يفوز. */
+  aspect-ratio: 1672 / 941; max-height: min(82vh, calc(100vh - 210px));
+  object-fit: cover;
+  /* **الإطارُ أوسعُ نسبةً من الصورة، فالقصُّ رأسيٌّ لا مفرّ منه.** والسؤال
+     أين يقع: `center` يقصّ من أعلى وأسفل بالسواء، فيبتلع السماءَ الهادئةَ
+     التي يقف عليها النصّ ويُنزله على الوجوه. و30% يُبقي الأعلى ويقصّ من
+     الأسفل — حيث العشبُ وحافّةُ الصورة، ولا شيءَ يُفقَد. */
+  object-position: 50% 30%;
   will-change: transform;
 }
 
@@ -351,10 +364,11 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   position: absolute; inset: 0; pointer-events: none;
   background: linear-gradient(
     to bottom,
-    rgb(255 255 255 / 0.86) 0%,
-    rgb(255 255 255 / 0.70) 26%,
-    rgb(255 255 255 / 0.34) 46%,
-    rgb(255 255 255 / 0) 62%
+    rgb(255 255 255 / 0.92) 0%,
+    rgb(255 255 255 / 0.82) 24%,
+    rgb(255 255 255 / 0.46) 42%,
+    rgb(255 255 255 / 0.12) 54%,
+    rgb(255 255 255 / 0) 64%
   );
   transition: opacity .85s ease;
 }

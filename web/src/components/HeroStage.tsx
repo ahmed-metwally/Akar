@@ -30,7 +30,7 @@ export function HeroStage({ children }: { children?: ReactNode }) {
           `globals.css` — وهو مقيسٌ على إضاءة الصورة لا مُقدَّر. */}
       <div className="hero__scrim" aria-hidden="true" />
 
-      <div className="pointer-events-none absolute inset-0 flex items-start justify-center px-6 pt-[6%]">
+      <div className="pointer-events-none absolute inset-0 flex items-start justify-center px-6 pt-[4%]">
         {children}
       </div>
     </section>

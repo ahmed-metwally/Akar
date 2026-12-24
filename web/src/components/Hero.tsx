@@ -63,7 +63,7 @@ export function Hero({
             <span className="text-brand">من مالكه</span>.
           </h1>
 
-          <p className="mx-auto mt-3 max-w-[64ch] animate-rise text-[clamp(.8rem,1.35vw,1.0625rem)] leading-snug text-muted [animation-delay:360ms]">
+          <p className="mx-auto mt-3 max-w-[64ch] animate-rise text-[clamp(.85rem,1.4vw,1.125rem)] leading-snug font-medium text-ink [animation-delay:360ms]">
             ابحث، وقارِن، واحصل على فرصتك بلا وسيط — بإثبات ملكيةٍ قبل النشر.
           </p>
 
@@ -71,21 +71,15 @@ export function Hero({
               كلٌّ أيقونةٌ في مربّعٍ بنفسجيٍّ فاتحٍ وسطرانِ تحتها، يفصل بينها
               خيطٌ رأسيّ — نسَقُ النموذج. والمربّعُ يُثبّت الأيقونةَ فلا تسبح
               في النصّ، ويُبقيها مقروءةً على أيِّ موضعٍ من الصورة. */}
-          <ul className="mx-auto mt-7 hidden items-stretch justify-center gap-[clamp(1rem,3vw,2.75rem)] md:flex">
+          <ul className="mx-auto mt-7 hidden items-stretch justify-center gap-[clamp(.5rem,1.3vw,1rem)] md:flex">
             {CLAIMS.map((claim, i) => (
               <li
                 key={claim.text}
-                className="flex animate-rise items-center gap-3 ps-[clamp(1rem,3vw,2.75rem)] text-start first:ps-0"
+                className="flex animate-rise items-center gap-3 rounded-[12px] border border-hair/70 bg-paper/85 px-4 py-2.5 text-start shadow-[0_10px_26px_-18px_rgb(17_24_39/0.55)] backdrop-blur-[3px]"
                 style={{ animationDelay: `${520 + i * 130}ms` }}
               >
-                {i > 0 ? (
-                  <span
-                    className="-ms-[clamp(1rem,3vw,2.75rem)] me-[clamp(1rem,3vw,2.75rem)] h-10 w-px bg-brand-soft/45"
-                    aria-hidden="true"
-                  />
-                ) : null}
                 <span
-                  className="grid size-11 shrink-0 place-items-center rounded-[10px] bg-brand-wash text-brand"
+                  className="grid size-10 shrink-0 place-items-center rounded-[9px] bg-brand-wash text-brand"
                   aria-hidden="true"
                 >
                   {claim.icon}

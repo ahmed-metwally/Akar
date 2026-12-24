@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { DoorGrid } from "@/components/DoorGrid";
+import { HomeIcon } from "@/components/icons";
 import { Hero } from "@/components/Hero";
 import { SiteFooter } from "@/components/SiteFooter";
 import { EgyptMap } from "@/components/EgyptMap";
@@ -78,13 +79,34 @@ export default async function HomePage({
           والقائمةُ الجانبيةُ تسقط من الرئيسية: شريطٌ بعرض الشاشة لا يقبل عموداً
           بجانبه، وهي باقيةٌ في صفحات النتائج حيث تنفع. */}
 
-      <Band tone="paper">
-        <SectionHeading
-          eyebrow="ابدأ من هنا"
-          lead="ادخل من"
-          accent="بابك"
-          note="ثلاثةُ أبوابٍ لثلاثة أغراض — ولكلٍّ منها صفحتُه وقواعدُه."
-        />
+      <Band tone="paper" className="relative overflow-hidden">
+        {/* ═══ زينةُ القسم ═══
+            الهاتفُ والعمارةُ من نموذج مالك المنتج: `alt` فارغٌ و`aria-hidden`
+            لأنها لا تقول شيئاً لا يقوله النصُّ بجوارها. وتختفي دون `xl`:
+            البطاقاتُ تحتاج العرضَ كلَّه هناك، والزينةُ أولُ ما يُضحّى به.
+            وحافّتُها متلاشيةٌ في الملفّ نفسِه (قناعُ شفافيةٍ مخبوز) فلا يظهر
+            قطعٌ حادٌّ حيث تلتقي البطاقات. */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute bottom-0 left-0 hidden h-[88%] select-none xl:block"
+        >
+          <img src="/doors.webp" alt="" width={478} height={810} className="h-full w-auto" />
+          {/* مربّعُ الأيقونة الطافي — العنصرُ الوحيدُ المتحرّك في القسم. وموضعُه
+              **بالنسبة إلى الصورة لا إلى الشريط**: في النموذج يقف خارج حافّتها
+              بقليل، فلو قيس إلى الشريط لانزلق داخلَها كلّما ضاقت الشاشة. */}
+          <span className="absolute top-[1%] left-[96%] grid size-16 place-items-center rounded-[18px] bg-brand-deep text-on-dark shadow-[0_16px_34px_-14px_rgb(67_13_76/0.7)] motion-safe:animate-bob">
+            <HomeIcon size={30} />
+          </span>
+        </div>
+
+        <div className="relative xl:max-w-[64%]">
+          <SectionHeading
+            eyebrow="ابدأ من هنا"
+            lead="ادخل من"
+            accent="بابك"
+            note="ثلاثةُ أبوابٍ لثلاثة أغراض — ولكلٍّ منها صفحتُه وقواعدُه."
+          />
+        </div>
         <DoorGrid />
       </Band>
 

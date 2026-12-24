@@ -71,7 +71,14 @@ export function SectionHeading({
     <header className="mb-9 max-w-[62ch]">
       {eyebrow ? (
         <p className={`mb-3 flex items-center gap-3 text-micro font-bold tracking-[0.18em] ${mark}`}>
-          <span className="h-px w-8 bg-current" aria-hidden="true" />
+          {/* خيطٌ متدرّجٌ لا مصمت: يبدأ من لون النصّ عند الكلمة ويتلاشى بعيداً
+              عنها — كما في نموذج مالك المنتج. والاتجاهُ `to left` فيزيائيٌّ
+              بحكم أنّ الصفحةَ كلَّها RTL والحاجبُ يسار الكلمة دائماً. */}
+          <span
+            className="h-[3px] w-10 rounded-full"
+            style={{ background: "linear-gradient(to left, currentColor, transparent)" }}
+            aria-hidden="true"
+          />
           {eyebrow}
         </p>
       ) : null}

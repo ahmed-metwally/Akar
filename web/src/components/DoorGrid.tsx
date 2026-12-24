@@ -1,4 +1,4 @@
-import { CashIcon, HomeIcon, SearchIcon, UserIcon } from "./icons";
+import { ArrowIcon, CashIcon, HomeIcon, SearchIcon } from "./icons";
 
 /**
  * أبوابُ الرئيسية الثلاثة: باحثٌ، ومالك، ومطوّر.
@@ -20,6 +20,17 @@ import { CashIcon, HomeIcon, SearchIcon, UserIcon } from "./icons";
  * بابَ تسجيل ولا تعرض كتالوجاً مُختلَقاً — وبابٌ يُفتح على وحداتٍ وهمية
  * يُعلّم زائرَه أن ما على المنصة غيرُ حقيقي، وهو أغلى ما تخسره منصةٌ رأسُ
  * مالها الثقة.
+ *
+ * ═══ وترتيبُ البطاقة من نموذج مالك المنتج (٢٤ ديسمبر ٢٠٢٦) ═══
+ *
+ * مربّعُ الأيقونة في جهة البداية أعلى البطاقة، ثم العنوان، ثم الشرح، ثم سطرُ
+ * الفعل في الأسفل: **قرصٌ داكنٌ أولاً ثم النصّ** — قِستُ موضعَه في النموذج
+ * ولم أقدّره، ورأسُ السهم فيه نحو اليمين كما رسمه.
+ *
+ * **وعند المرور تنقلب البطاقةُ كلُّها بنفسجيةً داكنة** لا حدَّها وحدَه: الفرقُ
+ * يُرى من طرف العين على شبكةٍ من ثلاث، والحدُّ وحدَه لا يُرى. والنصُّ والأيقونةُ
+ * والقرصُ تنقلب معها في النَّفَس نفسِه — ولو تأخّر أحدُها لظهرت البطاقةُ
+ * مكسورةً نصفَ ثانية.
  */
 const DOORS = [
   {
@@ -27,7 +38,7 @@ const DOORS = [
     title: "باحثٌ عن عقار",
     body: "ابحث في المعروض من ملّاكه مباشرةً، وقارِن، وتابِع تاريخَ السعر على الوحدة نفسِها.",
     cta: "ابدأ البحث",
-    icon: <SearchIcon size={24} />,
+    icon: <SearchIcon size={26} />,
     ready: true,
   },
   {
@@ -35,7 +46,7 @@ const DOORS = [
     title: "مالكُ عقار",
     body: "اعرض وحدتك بنفسك بلا وسيط. المراجعةُ مجانية، والتحصيلُ بعد القبول لا قبله.",
     cta: "اعرض عقارك",
-    icon: <HomeIcon size={24} />,
+    icon: <HomeIcon size={26} />,
     ready: true,
   },
   {
@@ -43,50 +54,90 @@ const DOORS = [
     title: "مطوّرٌ عقاري",
     body: "اعرض مشاريعك ووحداتها في قسمٍ مستقلٍّ لا يختلط بإعلانات الملّاك.",
     cta: "تعرَّف على القسم",
-    icon: <CashIcon size={24} />,
+    icon: <CashIcon size={26} />,
     ready: false,
   },
 ] as const;
 
 export function DoorGrid() {
   return (
-    <section aria-label="ادخل من بابك">
-      {/* **ثلاثةُ أعمدةٍ لثلاثة أبواب.** كانت أربعةً حين كان بابُ
-          المقاولات معها، وبقيت أربعةً بعد حذفه — فظلّ عمودٌ فارغٌ
-          يُزيح الأبوابَ عن وسط الصفحة. */}
-      <div className="grid grid-cols-3 gap-3.5">
-        {DOORS.map((door) => (
-          <a
-            key={door.href}
-            href={door.href}
-            data-door={door.href}
-            className={[
-              "grid content-start gap-2 rounded-card border border-hair",
-              "bg-paper px-5 py-6 text-ink no-underline",
-              "transition-[border-color,transform] duration-[120ms]",
-              "hover:border-brand hover:no-underline",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
-            ].join(" ")}
-          >
-            <span className="flex size-6 items-center text-brand" aria-hidden="true">{door.icon}</span>
-            <span className="flex min-h-7 flex-wrap items-center gap-2">
-              <span className="font-display text-body font-bold text-title">{door.title}</span>
-              {/*
-                «قريباً» وسمٌ صادقٌ لا زينة: القسمُ مفتوحٌ للقراءة والتسجيل،
-                ولا مخزونَ فيه بعد. وإخفاءُ ذلك حتى ينقر الزائرُ أسوأ.
-              */}
-              {door.ready ? null : <span
-                  data-soon
-                  className="rounded-full bg-hair px-2 py-0.5 text-[11px] text-muted"
+    <section aria-label="ادخل من بابك" className="relative z-10">
+      {/* **ثلاثةُ أعمدةٍ لثلاثة أبواب**، وعمودٌ واحدٌ على الضيّق: ثلاثُ بطاقاتٍ
+          بعرض الهاتف تصير شريطاً لا يُقرأ. */}
+      <ul className="grid gap-5 sm:grid-cols-2 md:grid-cols-3">
+        {DOORS.map((door, i) => (
+          <li key={door.href} className="motion-safe:animate-rise" style={{ animationDelay: `${120 + i * 110}ms` }}>
+            <a
+              href={door.href}
+              data-door={door.href}
+              className={[
+                "group relative flex h-full flex-col gap-4 overflow-hidden rounded-[18px]",
+                "border border-hair/70 bg-paper p-6 no-underline",
+                "shadow-[0_18px_44px_-30px_rgb(17_24_39/0.45)]",
+                "transition-[transform,background-color,border-color,box-shadow] duration-200 ease-out",
+                "hover:-translate-y-1.5 hover:border-brand-deep hover:bg-brand-deep",
+                "hover:no-underline hover:shadow-[0_28px_60px_-26px_rgb(67_13_76/0.55)]",
+                "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
+              ].join(" ")}
+            >
+              {/* قوسٌ باهتٌ في الزاوية السفلى — من النموذج، ويُبقي البطاقةَ من
+                  أن تكون مستطيلاً فارغاً. */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-12 -start-12 size-44 rounded-full bg-brand-wash/70 transition-colors duration-200 group-hover:bg-paper/10"
+              />
+
+              <span
+                aria-hidden="true"
+                className="relative grid size-14 place-items-center rounded-[14px] bg-brand-wash text-brand transition-colors duration-200 group-hover:bg-paper/15 group-hover:text-on-dark"
+              >
+                {door.icon}
+              </span>
+
+              <span className="relative flex min-h-8 flex-wrap items-center gap-2">
+                <span className="font-display text-[clamp(1.2rem,1.6vw,1.45rem)] font-bold text-brand-deep transition-colors duration-200 group-hover:text-on-dark">
+                  {door.title}
+                </span>
+                {/*
+                  «قريباً» وسمٌ صادقٌ لا زينة: القسمُ مفتوحٌ للقراءة والتسجيل،
+                  ولا مخزونَ فيه بعد. وإخفاءُ ذلك حتى ينقر الزائرُ أسوأ.
+                */}
+                {door.ready ? null : (
+                  <span
+                    data-soon
+                    className="rounded-full bg-hair px-2 py-0.5 text-[11px] text-muted transition-colors duration-200 group-hover:bg-paper/20 group-hover:text-on-dark"
+                  >
+                    قريباً
+                  </span>
+                )}
+              </span>
+
+              <span className="relative text-body leading-relaxed text-muted transition-colors duration-200 group-hover:text-on-dark/85">
+                {door.body}
+              </span>
+
+              {/* `mt-auto` يُسوّي سطرَ الفعل في البطاقات الثلاث مهما اختلف طولُ
+                  الشرح — وبغيره يتراقص السطرُ صعوداً وهبوطاً عبر الشبكة. */}
+              <span className="relative mt-auto flex items-center gap-3 pt-1">
+                <span
+                  aria-hidden="true"
+                  className="grid size-9 shrink-0 place-items-center rounded-full bg-brand-deep text-on-dark transition-[background-color,color,transform] duration-200 group-hover:translate-x-1 group-hover:bg-on-dark group-hover:text-brand-deep"
                 >
-                  قريباً
-                </span>}
-            </span>
-            <span className="text-small text-muted">{door.body}</span>
-            <span className="text-small font-semibold text-brand-deep underline underline-offset-4">{door.cta}</span>
-          </a>
+                  {/* رأسُ السهم نحو اليمين كما في النموذج، و`ArrowIcon` يرسمه
+                      نحو اليسار — فيُقلَب أفقياً هنا لا في الأيقونة، لأنّ بقيةَ
+                      الموضع تستعمله على وجهه. */}
+                  <span className="scale-x-[-1]">
+                    <ArrowIcon size={16} />
+                  </span>
+                </span>
+                <span className="font-semibold text-brand-deep underline decoration-brand/40 underline-offset-[6px] transition-colors duration-200 group-hover:text-on-dark group-hover:decoration-on-dark/60">
+                  {door.cta}
+                </span>
+              </span>
+            </a>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   );
 }
