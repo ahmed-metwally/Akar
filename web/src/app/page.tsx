@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { DoorGrid } from "@/components/DoorGrid";
 import { HowItWorks } from "@/components/HowItWorks";
+import { IntelBand } from "@/components/IntelBand";
+import { MarketIntel } from "@/components/MarketIntel";
 import { StatusTracker } from "@/components/StatusTracker";
 import { BoltIcon, ChevronIcon, HomeIcon, SealIcon, ShieldIcon } from "@/components/icons";
 import { Hero } from "@/components/Hero";
@@ -235,6 +237,14 @@ export default async function HomePage({
 
           <StatusTracker />
         </div>
+      </Band>
+
+      {/* ═══ MELK Intelligence ═══
+          قرارُ مالك المنتج (٢٤ ديسمبر ٢٠٢٦): من أقوى عناصر الرئيسية، ومدخلٌ
+          إلى منتجٍ مستقلّ — لا ذيلٌ ولا قسمٌ ملحق. */}
+      <IntelBand />
+      <Band tone="paper">
+        <MarketIntel />
       </Band>
 
       <SiteFooter />

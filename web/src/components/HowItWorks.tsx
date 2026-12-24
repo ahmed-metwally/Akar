@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChatIcon, ChevronIcon, InfoIcon, SearchIcon, ShieldIcon } from "./icons";
-import { MarketIntel } from "./MarketIntel";
 import { STEPS } from "./steps";
 import { useReveal } from "./useReveal";
 
@@ -36,11 +35,13 @@ import { useReveal } from "./useReveal";
  * **ومن طلب تقليلَ الحركة لا يمشي عنده شيء**: لا دورةَ ولا دخول، والبطاقاتُ
  * كلُّها ظاهرةٌ من أوّل لحظة. والحركةُ زينةٌ، والمعنى في النصِّ والترقيم.
  *
- * ═══ والمرحلةُ الرابعةُ موسومةٌ بأنها لم تُبنَ ═══
+ * ═══ والمرحلةُ الرابعةُ خرجت من هنا ═══
  *
- * «ذكاءُ السوق» (MELK-0041) طبقةُ تحليلٍ فوق المراحل الثلاث، وقرارُها مكتوبٌ
- * ولا سطرَ منها قائمٌ بعد. وعرضُها بلا وسمٍ يَعِد الزائرَ بما لا يجده — وهو
- * أغلى ما تخسره منصةٌ رأسُ مالها الثقة. فالوسمُ جزءٌ من الصدق لا من الزينة.
+ * كانت «ذكاءُ السوق» (MELK-0041) ملحقةً بآخر هذا القسم. وقرّر مالكُ المنتج
+ * (٢٤ ديسمبر ٢٠٢٦) أن تكون **منتجاً مستقلاً** باسم MELK Intelligence، لا ذيلاً
+ * لقسمٍ عن العملية. فصار لها شريطُها على الرئيسية (`IntelBand`) وصفحتُها
+ * (`/intelligence`). وهذا القسمُ عاد إلى ما هو له: ما يحدث للإعلان من التسجيل
+ * إلى التواصل.
  */
 
 const AFTER = [
@@ -182,33 +183,6 @@ export function HowItWorks() {
         </li>
       </ul>
 
-      {/* ═══ المرحلةُ الرابعة ═══ */}
-      <div className="mt-12 rounded-[22px] border border-hair/70 bg-paper p-6 lg:p-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <p className="flex items-center gap-3 text-micro font-bold tracking-[0.18em] text-brand-deep">
-              <span
-                className="h-[3px] w-10 rounded-full"
-                style={{ background: "linear-gradient(to left, currentColor, transparent)" }}
-                aria-hidden="true"
-              />
-              المرحلةُ الرابعة
-            </p>
-            <h3 className="mt-2 font-display text-title font-bold text-title">
-              ذكاءُ السوق العقاري
-            </h3>
-            <p className="mt-1 text-body text-muted">السوقُ بالأرقام فوق المراحل الثلاث.</p>
-          </div>
-          {/* وسمٌ صادقٌ لا زينة — انظر رأسَ الملف. */}
-          <span className="rounded-full bg-panel px-3.5 py-1.5 text-micro font-semibold text-muted">
-            لم تُبنَ بعد
-          </span>
-        </div>
-
-        <div className="mt-6">
-          <MarketIntel />
-        </div>
-      </div>
     </>
   );
 }
