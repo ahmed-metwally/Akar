@@ -138,13 +138,92 @@ check("دبوسٌ على ~25م يُرجع المبنيين المتلاصقين"
       set(ids) == {str(B_NILE), str(B_MERGED)}, str([(r[1], float(r[2])) for r in near]))
 check("ولا يُرجع البعيدَ على ~2كم", str(B_FAR) not in ids)
 
-print("\n=== 3. والدمجُ فعلُ مراجِعٍ قابلٌ للنقض — ولا حذف ===")
+print("\n=== 3. والمنصةُ تمنع التكرارَ قبل أن يُولَد ===")
+
+# **هنا يقع منعُ التكرار**، لا في مهمةٍ بعدية. والمُعلِن لا يُسأل ولا ينتظر.
+def find_or_create(name, lon, lat, markaz="الزقازيق", actor=OWNER):
+    with conn.cursor() as c:
+        c.execute("select set_config('app.user_id',%s,false)", (str(actor),))
+        c.execute("select catalog.find_or_create_building(%s,%s,%s,%s)",
+                  (markaz, name, lon, lat))
+        return str(c.fetchone()[0])
+
+
+before = find_or_create("برج النيل", *PIN)
+check("اسمٌ ودبوسٌ مطابقان ⇒ يُستعمل القائمُ ولا يُنشأ جديد",
+      before == str(B_NILE), f"{before} ≠ {B_NILE}")
+
+# والتطبيعُ فوق العربي: البادئةُ نوعٌ لا اسم.
+for variant in ("النيل", "عمارة النيل", "بُرجُ  النِّيل", "برج النيل "):
+    got = find_or_create(variant, *PIN_NEAR)
+    check(f"و«{variant}» يُطابِق نفسَ المبنى", got == str(B_NILE), got)
+
+# **والاسمُ والقربُ معاً، لا أحدُهما.**
+far_same_name = find_or_create("برج النيل", *PIN_FAR)
+check("واسمٌ مطابقٌ على ~2كم ⇒ مبنىً جديد — القربُ شرطٌ لا زينة",
+      far_same_name != str(B_NILE), far_same_name)
+
+other_name_near = find_or_create("برج الشروق", *PIN_NEAR)
+check("ودبوسٌ ملاصقٌ باسمٍ آخر ⇒ مبنىً جديد — فبرجان متلاصقان لا يُجمعان",
+      other_name_near not in (str(B_NILE), far_same_name), other_name_near)
+
+with conn.cursor() as c:
+    c.execute("select value from catalog.setting where key='building_match_radius_m'")
+    check("ونصفُ القطر قيمةٌ مضبوطةٌ لا ثابتٌ في الكود", c.fetchone()[0] == "60")
+
+print("\n=== 4. وما يفلت تدمجه المنصةُ آلياً — بلا تحريكِ عقارِ أحد ===")
+
+# مكرَّرٌ يفلت: اسمٌ لا يجمعه التطبيع، ثم يُصحَّح فيصير مطابقاً.
+ESCAPED = uuid.uuid4()
+with conn.cursor() as c:
+    c.execute(
+        "insert into catalog.building (id, markaz, address_text, pin, created_by)"
+        " values (%s,'الزقازيق','النيل',st_point(%s,%s)::geography,%s)",
+        (str(ESCAPED), PIN_NEAR[0], PIN_NEAR[1], str(OWNER)),
+    )
+ok_, p_on_dup = add_property(ESCAPED, 2, "3")
+check("عقارٌ أُدخل على المكرَّر", ok_, p_on_dup)
+
+with conn.cursor() as c:
+    c.execute("select merged, survivor from catalog.merge_duplicate_buildings()")
+    merged = {str(dup): str(keep) for dup, keep in c.fetchall()}
+check("المهمةُ دمجت المكرَّر", str(ESCAPED) in merged, str(merged)[:120])
+check("والباقي هو الأقدمُ إنشاءً", merged.get(str(ESCAPED)) == str(B_NILE),
+      str(merged.get(str(ESCAPED))))
+
+with conn.cursor() as c:
+    c.execute("select merged_by, merged_by_system from catalog.building where id=%s",
+              (str(ESCAPED),))
+    by, by_system = c.fetchone()
+    check("ومَن دمج مكتوبٌ: المنصةُ لا إنسان — ولا صفَّ مستخدمٍ وهميٍّ يُخترع",
+          by is None and by_system is True, f"{by} · {by_system}")
+
+    # **وهذا هو ما يجعل الآليَّ مقبولاً**: لا صفَّ عقارٍ واحدٍ تحرّك.
+    c.execute("select building_id from catalog.property where id=%s", (p_on_dup,))
+    check("ولم يتحرّك صفُّ العقار — ما زال يشير إلى المبنى الذي أُنشئ عليه",
+          str(c.fetchone()[0]) == str(ESCAPED))
+
+    c.execute("select catalog.building_canonical(%s)", (str(ESCAPED),))
+    check("والقراءةُ تتبع الدمجَ إلى الباقي", str(c.fetchone()[0]) == str(B_NILE))
+
+    # **والنقضُ `update` واحدة**، لا استعادةُ حالة.
+    c.execute("update catalog.building set merged_into=null, merged_at=null,"
+              " merged_by=null, merged_by_system=false where id=%s", (str(ESCAPED),))
+    c.execute("select catalog.building_canonical(%s)", (str(ESCAPED),))
+    check("ونقضُ الدمج سطرٌ واحد، والعقارُ حيث كان",
+          str(c.fetchone()[0]) == str(ESCAPED))
+    c.execute("select catalog.merge_duplicate_buildings()")  # يُعاد الدمج
+
+    # ولا تُدمج المهمةُ ما ليس مكرَّراً.
+    c.execute("select merged_into from catalog.building where id=%s", (str(B_FAR),))
+    check("ولا تمسّ المهمةُ مبنىً ليس له مكرَّر", c.fetchone()[0] is None)
+
+print("\n=== 5. ولا حذفَ — فالنقضُ يبقى ممكناً ===")
 
 with conn.cursor() as c:
     c.execute("select has_table_privilege('akar_catalog','catalog.building','delete')")
-    check("لا صلاحيةَ حذفٍ لدور الخدمة — المدموجُ يبقى", c.fetchone()[0] is False)
+    check("لا صلاحيةَ حذفٍ لدور الخدمة", c.fetchone()[0] is False)
 
-    # نصفُ دمجٍ مرفوض: أثرٌ لا يُقرأ.
     try:
         c.execute("update catalog.building set merged_into = %s where id = %s",
                   (str(B_NILE), str(B_MERGED)))
@@ -153,18 +232,6 @@ with conn.cursor() as c:
         conn.rollback()
         half = False
     check("ونصفُ دمجٍ مرفوض — إمّا بأطرافه الثلاثة أو لم يقع", not half)
-
-    c.execute(
-        "update catalog.building set merged_into=%s, merged_at=now(), merged_by=%s"
-        " where id=%s",
-        (str(B_NILE), str(OWNER), str(B_MERGED)),
-    )
-    c.execute("select merged_into is not null from catalog.building where id=%s",
-              (str(B_MERGED),))
-    check("ودمجٌ تامٌّ يُقبل", c.fetchone()[0] is True)
-
-    c.execute("select count(*) from catalog.building where id=%s", (str(B_MERGED),))
-    check("والمدموجُ باقٍ — إحالاتُه القديمةُ ما زالت صالحة", c.fetchone()[0] == 1)
 
     try:
         c.execute("update catalog.building set merged_into=id, merged_at=now(),"
@@ -175,7 +242,7 @@ with conn.cursor() as c:
         self_merge = False
     check("ولا يُدمج المبنى في نفسه", not self_merge)
 
-print("\n=== 4. وعقاراتُ المبنى تُعرض من حدّ القراءة ===")
+print("\n=== 6. وعقاراتُ المبنى تُعرض من حدّ القراءة ===")
 
 with db_identity(user_id=str(OWNER)):
     body = read.properties_in_building(str(B_NILE))
@@ -193,7 +260,7 @@ flat = _json.dumps(body, ensure_ascii=False, default=str)
 check("ولا تصنيفَ ثقةٍ في الرد",
       not any(w in flat for w in ("verif", "trust", "موثق", "تحقق")), flat[:120])
 
-print("\n=== 5. والفهرسُ المكانيُّ — قياسٌ لا ادّعاء (#117) ===")
+print("\n=== 7. والفهرسُ المكانيُّ — قياسٌ لا ادّعاء (#117) ===")
 
 svc = psycopg2.connect(
     host=os.environ.get("DB_HOST", "localhost"), port=os.environ.get("DB_PORT", "5433"),
