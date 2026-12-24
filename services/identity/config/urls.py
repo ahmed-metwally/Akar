@@ -9,5 +9,8 @@ from django.urls import include, path
 # /healthz and /readyz are answered by _shared.health.HealthMiddleware, ahead of
 # the identity layer, and so have no route here.
 urlpatterns = [
-    path("api/v1/", include("identity.api.urls")),
+    # تحت `internal/` كبقية الخدمات، وكما ينادي عميلُ البوّابة فعلاً
+    # (`gateway/clients/identity.py`). وكان `api/v1/` هنا ولا شيءَ خلفه،
+    # فكان #65 سيصطدم بعدم تطابقٍ لا يظهر إلا وقت النداء.
+    path("internal/", include("identity.api.urls")),
 ]

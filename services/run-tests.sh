@@ -19,6 +19,10 @@ python tests/test_tabi_normalization.py
 # مسارُ قراءة الإعلانات: يحتاج القاعدةَ ومشروعَ الوحدة على المسار.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_read.py
 
+# **الاسمُ أربعةُ أعمدة**: مطابقةُ الأقارب تعمل على الأجزاء، وتقطيعُ نصٍّ
+# مخزَّنٍ لاحقاً خسارةٌ لا تُستعاد (#32 · MELK-0005).
+PYTHONPATH="$PWD:$PWD/identity:$PWD/tests" python tests/test_identity_quad_name.py
+
 # الإدخالُ الإداري: أثرٌ لا يُفلت، وبوّابةُ ملكيةٍ لا تُتجاوز.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry.py
 

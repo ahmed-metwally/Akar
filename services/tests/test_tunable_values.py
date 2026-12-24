@@ -108,8 +108,9 @@ print("\n=== 3. والأثرُ شرطُ الكتابة لا عادةٌ حسنة 
 ACTOR = "90000000-0000-4000-8000-000000000001"
 with owner.cursor() as c:
     c.execute(
-        """insert into identity.app_user (id, phone, display_name, is_admin)
-           values (%s, '+201000000901', 'ضابطُ قيمٍ', true)
+        """insert into identity.app_user (id, phone, given_name, father_name,
+                                          grandfather_name, family_name, is_admin)
+           values (%s, '+201000000901', 'ضابطُ قيمٍ', 'أحمد', 'علي', 'متولي', true)
            on conflict (id) do nothing""", (ACTOR,))
     c.execute("select set_config('app.user_id', %s, false)", (ACTOR,))
     c.execute(
