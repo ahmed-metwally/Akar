@@ -87,7 +87,7 @@ export default async function GovernoratePage({ params }: Params) {
         </nav>
 
         <h1 className="font-display text-display leading-tight text-title">
-          عقارات <span className="text-gold-deep">{name}</span>
+          عقارات <span className="text-brand-deep">{name}</span>
         </h1>
         <p className="mt-3 max-w-[62ch] text-body text-muted">
           {total > 0
@@ -113,7 +113,7 @@ export default async function GovernoratePage({ params }: Params) {
       {/* كلُّ المراكز نصّاً — الخريطةُ تُقرأ بالعين والقائمةُ بالزاحف وبمن لا
           يرى. والمركزُ الفارغُ رابطٌ أيضاً: صفحتُه تُفتح ولا تُفهرَس. */}
       <Band tone="mist">
-        <h2 className="mb-5 font-display text-title text-[1.375rem]">
+        <h2 className="mb-5 font-display text-title text-title">
           كلُّ مراكز {name} وأقسامها
         </h2>
         <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
@@ -122,7 +122,7 @@ export default async function GovernoratePage({ params }: Params) {
             return (
               <li key={child.id}>
                 <a
-                  className="flex items-baseline justify-between gap-3 border-b border-hair py-2.5 text-small text-title hover:text-gold-deep hover:no-underline"
+                  className="flex items-baseline justify-between gap-3 border-b border-hair py-2.5 text-small text-title hover:text-brand-deep hover:no-underline"
                   href={`/eg/${gov}/${child.slug}`}
                 >
                   <span className="truncate">{child.name_ar}</span>
@@ -138,13 +138,13 @@ export default async function GovernoratePage({ params }: Params) {
 
       {page && page.items.length ? (
         <Band tone="paper">
-          <h2 className="mb-5 font-display text-title text-[1.375rem]">
+          <h2 className="mb-5 font-display text-title text-title">
             أحدثُ ما نُشر في {name}
           </h2>
           <ListingGrid listings={page.items.slice(0, 6).map(toCardView)} />
           <p className="mt-7">
             <a
-              className="inline-flex min-h-11 items-center border border-edge px-6 text-small font-semibold text-title hover:border-navy hover:bg-navy hover:text-on-dark hover:no-underline"
+              className="inline-flex min-h-11 items-center border border-edge px-6 text-small font-semibold text-title hover:border-shell hover:bg-shell hover:text-on-dark hover:no-underline"
               href={`/listings?area_id=${encodeURIComponent(area.node.id)}`}
             >
               كلُّ إعلانات {name}

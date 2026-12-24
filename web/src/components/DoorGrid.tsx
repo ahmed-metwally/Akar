@@ -64,11 +64,11 @@ export function DoorGrid() {
               "grid content-start gap-2 rounded-card border border-hair",
               "bg-paper px-5 py-6 text-ink no-underline",
               "transition-[border-color,transform] duration-[120ms]",
-              "hover:border-gold hover:no-underline",
-              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold",
+              "hover:border-brand hover:no-underline",
+              "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
             ].join(" ")}
           >
-            <span className="flex size-6 items-center text-gold" aria-hidden="true">{door.icon}</span>
+            <span className="flex size-6 items-center text-brand" aria-hidden="true">{door.icon}</span>
             <span className="flex min-h-7 flex-wrap items-center gap-2">
               <span className="font-display text-body font-bold text-title">{door.title}</span>
               {/*
@@ -83,7 +83,7 @@ export function DoorGrid() {
                 </span>}
             </span>
             <span className="text-small text-muted">{door.body}</span>
-            <span className="text-small font-semibold text-gold-deep underline underline-offset-4">{door.cta}</span>
+            <span className="text-small font-semibold text-brand-deep underline underline-offset-4">{door.cta}</span>
           </a>
         ))}
       </div>

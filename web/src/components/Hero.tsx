@@ -46,22 +46,22 @@ export function Hero({
 
           **والحبرُ كحليٌّ لا أبيض**: الطبقةُ تقع على سماءِ غروبٍ فاتحة. */}
       <HeroVideo>
-        <div className="mx-auto w-full max-w-[72%] text-center text-navy-deep">
+        <div className="mx-auto w-full max-w-[72%] text-center text-shell">
           <p className="animate-fade font-display text-[clamp(1.4rem,3.4vw,2.9rem)] font-bold leading-none">
             مِلْك
             {/* الانسيابةُ الذهبيةُ تُرسَم من جهة البداية كما تُخطّ باليد. */}
             <span
               aria-hidden="true"
-              className="mx-auto mt-2 block h-[0.12em] w-[2.4em] origin-[100%_50%] animate-sweep rounded-full bg-gold-deep [animation-delay:260ms]"
+              className="mx-auto mt-2 block h-[0.12em] w-[2.4em] origin-[100%_50%] animate-sweep rounded-full bg-brand-deep [animation-delay:260ms]"
             />
           </p>
 
           <h1 className="mt-[0.55em] animate-rise font-display text-[clamp(1rem,2.4vw,2rem)] font-bold leading-[1.3] text-balance [animation-delay:200ms]">
             بوّابتك للعقار في مصر — كلُّ إعلانٍ{" "}
-            <span className="text-gold-deep">من مالكه</span>.
+            <span className="text-brand-deep">من مالكه</span>.
           </h1>
 
-          <p className="mx-auto mt-[0.6em] max-w-[62ch] animate-rise text-[clamp(.68rem,1.2vw,1rem)] leading-snug text-navy-deep/85 [animation-delay:360ms]">
+          <p className="mx-auto mt-[0.6em] max-w-[62ch] animate-rise text-[clamp(.68rem,1.2vw,1rem)] leading-snug text-shell/85 [animation-delay:360ms]">
             ابحث، وقارِن، واحصل على فرصتك بلا وسيط — بإثبات ملكيةٍ قبل النشر.
           </p>
 
@@ -72,7 +72,7 @@ export function Hero({
                 className="flex animate-rise flex-col items-center gap-1.5 text-[clamp(.58rem,.95vw,.8125rem)] font-semibold leading-tight whitespace-pre-line"
                 style={{ animationDelay: `${520 + i * 130}ms` }}
               >
-                <span className="text-gold-deep" aria-hidden="true">{claim.icon}</span>
+                <span className="text-brand-deep" aria-hidden="true">{claim.icon}</span>
                 {claim.text}
               </li>
             ))}
@@ -154,7 +154,7 @@ export function Hero({
             <input type="hidden" name="purpose" value={purpose} />
             <button
               type="submit"
-              className="min-h-12 rounded-card bg-gold px-10 text-body font-semibold text-navy-deep transition-colors hover:bg-gold-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy"
+              className="min-h-12 rounded-card bg-brand px-10 text-body font-semibold text-shell transition-colors hover:bg-brand-deep focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-shell"
             >
               بحث
             </button>

@@ -1,6 +1,6 @@
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "react";
 
-/** الزرُّ: ذهبيٌّ ممتلئ، أو كحليٌّ، أو محدَّدٌ على أبيض.
+/** الزرُّ: بنفسجيٌّ ممتلئ، أو داكنٌ، أو محدَّدٌ على أبيض.
  *
  *  **مكوّنٌ لا صنفٌ في CSS.** الزرُّ يظهر في ثمانيةٍ وثلاثين موضعاً بأربع
  *  صور، وصنفُ `btn btn--sm` يُكتب بيدٍ في كلٍّ منها — فيُنسى `btn` مرةً
@@ -10,15 +10,22 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes, ReactNode } from "reac
  *  أن يكون رابطاً — تفتحه في لسانٍ جديد، وقارئُ الشاشة يُعلنه رابطاً.
  */
 
-type Tone = "accent" | "navy" | "outline";
+type Tone = "accent" | "shell" | "outline";
 type Size = "sm" | "md" | "lg";
 
 const TONE: Record<Tone, string> = {
-  accent: "border-transparent bg-gold text-navy-deep hover:bg-gold-lift hover:text-navy-deep",
-  navy: "border-transparent bg-navy text-paper hover:bg-navy-deep hover:text-paper",
+  // **أبيضُ على البنفسجيّ** كما في أودو: الزرُّ الأساسيُّ عنده
+  // `--o-cc2-btn-primary-text: #FFFFFF`. وكان النصُّ داكناً على الذهبيِّ
+  // القديم، ونقلُه كما هو على بنفسجيٍّ غامقٍ يُسقط التباينَ إلى 2.4:1.
+  accent:
+    "border-transparent bg-brand text-on-dark font-semibold " +
+    "hover:bg-brand-lift hover:text-on-dark",
+  shell:
+    "border-transparent bg-shell text-on-dark font-semibold " +
+    "hover:bg-shell-soft hover:text-on-dark",
   outline:
-    "border-title bg-transparent font-semibold text-title " +
-    "hover:bg-navy hover:text-paper",
+    "border-edge bg-transparent font-semibold text-title " +
+    "hover:border-brand hover:bg-brand-wash hover:text-brand",
 };
 
 const SIZE: Record<Size, string> = {

@@ -9,11 +9,14 @@ import type { Metadata, Viewport } from "next";
    وهو خطُّ المنصة الرسمية المصرية فيألفه القارئ المصري. وPlex Arabic للمتن
    والبيانات — الكوفيُّ أعرضُ وأبطأُ قراءةً في الصفوف الكثيفة، وصفُّ بياناتٍ
    مكتوبٌ به يُقرأ عنواناً مكرّراً لا معلومة. */
+import "@fontsource/inter/400.css";
+import "@fontsource/inter/500.css";
+import "@fontsource/inter/600.css";
+import "@fontsource/inter/700.css";
 import "@fontsource/ibm-plex-sans-arabic/400.css";
 import "@fontsource/ibm-plex-sans-arabic/500.css";
 import "@fontsource/ibm-plex-sans-arabic/600.css";
-import "@fontsource/amiri/400.css";
-import "@fontsource/amiri/700.css";
+import "@fontsource/ibm-plex-sans-arabic/700.css";
 import "@fontsource/noto-kufi-arabic/400.css";
 import "@fontsource/noto-kufi-arabic/500.css";
 import "@fontsource/noto-kufi-arabic/700.css";

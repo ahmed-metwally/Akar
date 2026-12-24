@@ -34,10 +34,10 @@ export function QuickChips() {
         <a
           key={q.href}
           href={q.href}
-          className="inline-flex items-center gap-2 border border-edge px-4 py-2 text-small text-muted hover:border-gold hover:text-title hover:no-underline"
+          className="inline-flex items-center gap-2 border border-edge px-4 py-2 text-small text-muted hover:border-brand hover:text-title hover:no-underline"
         >
           {q.label}
-          <span aria-hidden="true" className="text-gold-deep">←</span>
+          <span aria-hidden="true" className="text-brand-deep">←</span>
         </a>
       ))}
     </nav>
@@ -56,8 +56,8 @@ export function PlaceRail({ places }: { places: readonly FooterPlace[] }) {
             className="flex w-24 flex-col items-center gap-2.5 text-center hover:no-underline"
           >
             {/* الحلقةُ الذهبيةُ خارج الدائرة بفجوةٍ بيضاء — نسَقُ المرجع. */}
-            <span className="rounded-full bg-gold p-[2px]">
-              <span className="flex size-[72px] items-center justify-center rounded-full border-2 border-paper bg-navy font-display text-[1.5rem] text-on-dark">
+            <span className="rounded-full bg-brand p-[2px]">
+              <span className="flex size-[72px] items-center justify-center rounded-full border-2 border-paper bg-shell font-display text-[1.5rem] text-on-dark">
                 {place.name_ar.replace(/^(مركز|قسم|مدينة)\s+/u, "").charAt(0)}
               </span>
             </span>

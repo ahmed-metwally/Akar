@@ -33,7 +33,7 @@ function NavLink({
         // ثلاثَ بكسلاتٍ كلَّما انتقل المستخدم.
         "border-b-2 px-3 py-5 text-small text-muted",
         "hover:text-title hover:no-underline",
-        current ? "border-gold font-semibold text-title" : "border-transparent",
+        current ? "border-brand font-semibold text-title" : "border-transparent",
       ].join(" ")}
     >
       {label}
@@ -64,7 +64,7 @@ export function TopBar({ current }: { current: string }) {
           {/* **لوحةٌ ذهبيةٌ تحمل العلامةَ كلَّها** — أيقونةً واسماً وسطراً
               تحته — لا أيقونةً ذهبيةً بجوار نصٍّ أبيض. واللوحةُ المصمتةُ
               تُثبّت العلامةَ على أيِّ أرضيةٍ أتت، وهي علامةُ المرجع. */}
-          <span className="flex items-center gap-2.5 rounded-card bg-gold px-3.5 py-2 text-navy-deep">
+          <span className="flex items-center gap-2.5 rounded-card bg-brand px-3.5 py-2 text-shell">
             <HomeIcon size={24} />
             <span className="flex flex-col leading-none">
               <span className="font-display text-title font-bold">مِلْك</span>
@@ -103,7 +103,7 @@ export function TopBar({ current }: { current: string }) {
               وسطه. وهو في المرجع كتلةٌ ذهبيةٌ كاملةُ الارتفاع، فتُقرأ امتداداً
               للشريط الذهبيِّ فوقها لا زرّاً صغيراً عائماً. */}
           <a
-            className="-my-px inline-flex items-center gap-2 self-stretch bg-gold px-7 text-small font-bold tracking-[0.06em] text-navy-deep hover:bg-gold-lift hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy-deep"
+            className="-my-px inline-flex items-center gap-2 self-stretch bg-brand px-7 text-small font-bold tracking-[0.06em] text-shell hover:bg-brand-lift hover:no-underline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-shell"
             href="/account"
           >
             <UserIcon />

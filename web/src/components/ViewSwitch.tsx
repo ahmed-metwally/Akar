@@ -25,7 +25,7 @@ export function ViewSwitch({
           <span
             key={o.key}
             aria-current="true"
-            className="bg-navy px-5 py-2 text-small font-semibold text-on-dark"
+            className="bg-shell px-5 py-2 text-small font-semibold text-on-dark"
           >
             {o.label}
           </span>

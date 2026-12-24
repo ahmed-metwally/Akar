@@ -12,75 +12,82 @@
    وكلُّ قيمةٍ من هنا. لا لونَ ولا تباعدَ ولا حجمَ خطٍّ خارج هذا الباب.       */
 
 @theme {
-  /* ══ اللوحة مأخوذةٌ من المرجع الذي اختاره مالك المنتج ══
-     استُخرجت القيمُ من الصورة نفسِها بتجميع البكسلات لا بالعين:
-     الكحليُّ يتكتّل عند #07112c، والذهبيُّ الكهرمانيُّ عند #e9a806.         */
+  /* ══ اللوحة مقيسةٌ من odoo.com بالعدّ لا بالعين ══
+     (قرارُ مالك المنتج، ٢٤ ديسمبر ٢٠٢٦). مُسحت كلُّ عناصر الصفحة وأُحصيت
+     قيمُها المحسوبة: البنفسجيُّ ‎#714b67‎ في 92 موضعَ نصٍّ و8 خلفيات، ونصُّ
+     المتن ‎#374151‎ في 461 موضعاً — وهو الغالبُ لا الأسود. وكلُّ قيمةٍ هنا
+     من ذلك الإحصاء أو من متغيّرات أودو نفسِها (`--o-color-1..9`).
 
-  /* ── كحليٌّ عميق: أرضيةُ الأشرطة ── */
-  /* **كحليٌّ واحدٌ لكلِّ سطحٍ داكنٍ في الصفحة** (قرارُ مالك المنتج، 22 ديسمبر
-     2026). كانا اثنين — ‎#07112c‎ للهيدر والذيل و‎#0f1a38‎ لأشرطة المحتوى —
-     فبدا الهيدرُ أغمقَ من الهيرو تحته مباشرةً بلا سببٍ يُفسّره الناظر.
-     والاسمان باقيان كي لا يُعاد كتابةُ كلِّ مكوّن، وقيمتُهما واحدة. */
-  --color-navy-deep: #0b1f33;
-  --color-navy:      #0f2a44;
-  --color-navy-soft: #24415f;   /* حدودٌ وفواصلُ داخل الداكن */
-  --color-navy-wash: #eef2f6;
+     **وكانت الهويةُ كحليةً وذهبية.** بقيت أسماءُ التوكنز دلاليةً لا لونية
+     (`brand` لا `gold`، و`shell` لا `navy`) كي لا تكذب المرةَ القادمة. */
 
-  /* ── الذهبيُّ الكهرماني: الفعلُ والتمييز ── */
-  --color-gold:      #b08d57;
-  --color-gold-lift: #c6a271;   /* تمرير المؤشّر */
-  --color-gold-deep: #8a6b3a;   /* الضغط، والنصُّ الذهبيُّ على أبيض */
-  --color-gold-wash: #f7f4ee;
+  /* ── البنفسجيُّ: كلُّ فعلٍ في الواجهة ──
+     `--o-color-1` و`--primary` و`--link-color` في أودو لونٌ واحد. ونسبةُ
+     تباينه على الأبيض 7.0:1 — يصلح نصّاً عادياً لا زينةً فقط. */
+  --color-brand:      #714b67;
+  --color-brand-lift: #8a5d7e;   /* تمرير المؤشّر */
+  --color-brand-deep: #5a3b52;   /* الضغط */
+  --color-brand-wash: #f6f1f5;
 
-  /* ── المحايدات ── */
-  /* **النصُّ فوق الكحليِّ توكنٌ مستقلٌّ عن سطح البطاقة.** كانا واحداً
-     (`paper`)، فلمّا انقلب السطحُ في الوضع الداكن انقلب النصُّ معه واختفى
-     على أرضيةٍ كحليةٍ لم تنقلب. والأشرطةُ الكحليةُ لا تنقلب أبداً، فنصُّها
-     لا ينقلب. */
-  --color-on-dark: #ffffff;   /* أبيضُ صريحٌ على كلِّ كحليّ */
-  /* **لونُ العناوين توكنٌ مستقلٌّ عن كحليِّ الأرضيات.** كان العنوانُ
-     `text-navy`، و`navy` لونُ أرضيةٍ لا ينقلب — فلمّا انقلب سطحُ الشريط في
-     الوضع الداكن بقي العنوانُ كحلياً غامقاً على أرضيةٍ غامقة واختفى. وهذا
-     ينقلب مع السطح الذي يقع عليه. */
-  --color-title:  #0f2a44;
+  /* ── الفيروزيُّ الثانويّ (`--o-color-2`) ──
+     في أودو للتمييز لا للفعل، فلا يُستعمل زرّاً كي لا يتنازع مع البنفسجيّ. */
+  --color-teal:      #017e84;
+  --color-teal-wash: #e9f4f4;
+
+  /* ── القِشرة: الأشرطةُ الداكنةُ والهيدرُ والذيل ──
+     `--o-color-5` / `--dark` في أودو. وهو رماديٌّ مُزرَقٌّ لا أسود. */
+  --color-shell:      #111827;
+  --color-shell-soft: #374151;   /* حدودٌ وفواصلُ داخل الداكن */
+  --color-shell-wash: #f3f4f6;
+
+  /* ── المحايدات: سلّمُ أودو الرماديُّ كما هو ──
+     **والنصُّ فوق الداكن توكنٌ مستقلّ.** كانا واحداً، فلمّا انقلب السطحُ في
+     الوضع الداكن انقلب النصُّ معه واختفى على أرضيةٍ لم تنقلب. */
+  --color-on-dark: #ffffff;
+  --color-title:  #111827;   /* العناوين — 179 موضعاً في أودو */
   --color-paper:  #ffffff;
-  --color-mist:   #f7f4ee;   /* أرضيةُ الأشرطة الفاتحة */
-  --color-panel:  #f0ece4;   /* لوحُ البطاقة — رماديٌّ لا أبيض */
-  --color-hair:   #dce2e8;
-  --color-edge:   #c3cdd7;
-  --color-faint:  #5a6673;
-  --color-muted:  #3a4756;
-  --color-ink:    #1b2733;
+  --color-mist:   #f8f9fa;   /* أرضيةُ الأشرطة الفاتحة (`--o-color-3`) */
+  --color-panel:  #f3f4f6;
+  --color-hair:   #e5e7eb;
+  --color-edge:   #d1d5db;
+  --color-faint:  #6b7280;
+  --color-muted:  #4b5563;
+  --color-ink:    #374151;   /* نصُّ المتن — الغالبُ عند أودو */
 
   /* ── الحالة ── */
-  --color-proof:      #16653c;
-  --color-proof-wash: #eaf4ee;
-  --color-proof-edge: #bfdccb;
-  --color-warn:       #9a3412;
-  --color-warn-wash:  #fdf0e9;
+  --color-proof:      #15803d;
+  --color-proof-wash: #ecfdf3;
+  --color-proof-edge: #bbf7d0;
+  --color-warn:       #b45309;
+  --color-warn-wash:  #fffbeb;
 
-  /* ── الزوايا شبه قائمة ──
-     المرجعُ يستعمل نصفَ قطرٍ ضئيلاً جداً: ٣ بكسلات على الأزرار واللوحات.
-     وهذا ما يعطيه طابعَه المؤسّسيَّ الحادّ — ورفعُه إلى ١٢ يُحوّله إلى
-     واجهةٍ استهلاكيةٍ أخرى. والاستثناءُ الوحيد: الشاراتُ دائريةٌ تامّة. */
-  --radius-card: 0px;
+  /* ── الزوايا ──
+     أودو شبه مستقيم: 769 عنصراً بصفر، ثم 4px و8px للأزرار والبطاقات
+     (`--btn-border-radius: 0.4rem`). فستّةٌ وسطٌ بين الاثنين. */
+  --radius-card: 6px;
   --radius-seal: 999px;
 
-  --shadow-lift: 0 18px 48px -12px rgb(7 17 44 / 0.35);
+  /* ظلٌّ خفيفٌ رماديّ لا كحليّ: السطحُ يرتفع ولا يُلوَّن. */
+  --shadow-lift: 0 12px 34px -14px rgb(17 24 39 / 0.22);
 
-  /* **خطُّ العناوين مُشَرَّفٌ لا كوفيّ.** المرجعُ يضع عناوينَه بخطٍّ رومانيٍّ
-     مُشَرَّف (Marcellus) ومتنَه بسانسٍ إنسانيّ (Mulish) — تقابلٌ يصنع رسميّتَه
-     كلَّها. ولا مُشَرَّفَ لاتينياً يُستعمل في العربية، فمقابلُه نسخٌ كلاسيكيّ:
-     أميري. وهو فوق ذلك أحسنُ الخطوط الحرّة في حمل التشكيل — وهذا متنٌ مُشكَّل.
-     والكوفيُّ يبقى احتياطاً. */
-  --font-display: "Amiri", "Noto Kufi Arabic", Georgia, serif;
-  --font-ui: "IBM Plex Sans Arabic", "Noto Kufi Arabic", system-ui, sans-serif;
+  /* ── الخطوط ──
+     **Inter أولاً وهو بلا حرفٍ عربيّ، وهذا مقصود**: اللاتينيُّ والأرقامُ
+     تقع عليه، والعربيُّ يسقط إلى Plex Arabic — وهو الخطُّ الذي صُمِّم
+     ليُجاور Inter. وأُسقط أميري: أودو بلا مُشَرَّفٍ بتاتاً، وعنوانُه سانسٌ
+     ثقيل.
+     وCaveat اليدويُّ في أودو لا مقابلَ عربياً له يصلح لعنوانٍ بهذا الحجم،
+     فأُسقط ولم يُستبدَل. */
+  --font-display: "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-ui:      "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
 
-  --text-display: 2.125rem;  --text-display--line-height: 1.3;
-  --text-title:   1.25rem;   --text-title--line-height: 1.45;
-  --text-body:    1rem;      --text-body--line-height: 1.75;
-  --text-small:   0.875rem;  --text-small--line-height: 1.6;
-  --text-micro:   0.75rem;   --text-micro--line-height: 1.5;
+  /* ── المقاسات: أودو ضخمٌ وثقيل ──
+     H1 عنده 88 بكسلاً بوزن 700، وH2 ‏76 — ومتنُه 20. والسلّمُ هنا يتمدّد
+     بالشاشة كي لا يكسر 88 بكسلاً شاشةَ هاتف. */
+  --text-display: clamp(2.25rem, 5.5vw, 4.5rem);  --text-display--line-height: 1.08;
+  --text-title:   clamp(1.5rem, 2.4vw, 2.125rem); --text-title--line-height: 1.2;
+  --text-body:    1.0625rem;  --text-body--line-height: 1.7;
+  --text-small:   0.875rem;   --text-small--line-height: 1.6;
+  --text-micro:   0.75rem;    --text-micro--line-height: 1.5;
 
   /* ═══ الحركة ═══
      النصُّ فوق البانر يدخل مرتَّباً لا دفعةً واحدة: الترتيبُ يقود العينَ من
@@ -108,8 +115,8 @@
      ما بقي من قواعد BEM يقرأ الأسماءَ القديمة. ويُحذف هذا الباب كلُّه مع
      آخرِ قاعدةٍ منها — وبقاؤه بعدها يعني أن اسماً ميّتاً ما زال يعمل، وهو
      بعينه ما جعل خمسةَ أسماءٍ وهميةٍ تمرّ صامتةً من قبل. */
-  --brand: var(--color-navy);          --brand-dark: var(--color-navy-deep);
-  --accent: var(--color-gold);         --accent-dark: var(--color-gold-deep);
+  --brand: var(--color-shell);          --brand-dark: var(--color-shell);
+  --accent: var(--color-brand);         --accent-dark: var(--color-brand-deep);
   --surface: var(--color-paper);       --surface-sunken: var(--color-mist);
   --border: var(--color-hair);         --border-strong: var(--color-edge);
   --chip: var(--color-panel);           --bg: var(--color-mist);
@@ -147,47 +154,39 @@
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 [data-theme="dark"] {
-  --color-title: #e8edf6;
-  --color-paper:  #121a2b;   /* سطحُ البطاقة */
-  --color-mist:   #0a1120;   /* أرضيةُ الصفحة */
-  --color-panel:  #172338;   /* لوحُ البطاقة */
-  --color-hair:   #243049;
-  --color-edge:   #32405c;
-  --color-faint:  #78839a;
-  --color-muted:  #a6b0c4;
-  --color-ink:    #e8edf6;
+  /* **أودو بلا وضعٍ ليليّ**، فهذا مشتقٌّ لا منقول: القِشرةُ ‎#111827‎ تصير
+     أرضيةَ الصفحة، والأسطحُ ترتفع عنها درجاتٍ رمادية. */
+  --color-title:  #f3f4f6;
+  --color-paper:  #1a2130;   /* سطحُ البطاقة */
+  --color-mist:   #111827;   /* أرضيةُ الصفحة — قِشرةُ أودو نفسُها */
+  --color-panel:  #232c3d;
+  --color-hair:   #2e3848;
+  --color-edge:   #3f4a5c;
+  --color-faint:  #9aa4b2;
+  --color-muted:  #c3cbd6;
+  --color-ink:    #eef1f5;
 
   /* الأشرطةُ الداكنةُ تنزل درجةً كي تبقى مميَّزةً عن أرضيةٍ صارت داكنة. */
-  --color-on-dark: #ffffff;   /* لا ينقلب: الأشرطةُ الكحليةُ كحليةٌ دائماً */
-  --color-navy-deep: #0c1529;
-  --color-navy:      #0c1529;
-  --color-navy-soft: #27365c;
-  --color-navy-wash: #1b2744;
+  --color-on-dark:    #ffffff;   /* لا ينقلب: الأشرطةُ الداكنةُ داكنةٌ دائماً */
+  --color-shell:      #0b111c;
+  --color-shell-soft: #39465c;
+  --color-shell-wash: #1a2130;
 
-  /* الذهبيُّ يُرفع قليلاً: اللونُ المشبعُ على أرضيةٍ داكنةٍ يُقرأ أغمقَ مما
-     هو، والتباينُ المطلوبُ للنصّ 4.5:1. */
-  --color-gold:      #f0b526;
-  --color-gold-lift: #f7cf62;
-  --color-gold-deep: #e9a806;
-  --color-gold-wash: #2a2110;
+  /* البنفسجيُّ يُرفع: ‎#714b67‎ على أرضيةٍ داكنةٍ تباينُه دون 3:1 فلا يُقرأ.
+     والمرفوعُ يبلغ 4.5:1 ويبقى البنفسجَ نفسَه في العين. */
+  --color-brand:      #c79bb8;
+  --color-brand-lift: #dcb8cf;
+  --color-brand-deep: #ad7fa0;
+  --color-brand-wash: #2a2029;
+
+  --color-teal:      #35b8bd;
+  --color-teal-wash: #0f2a2c;
 
   --color-proof:      #6ee7a8;
   --color-proof-wash: #11291d;
   --color-proof-edge: #1f4a33;
-  --color-warn:       #fca97a;
-  --color-warn-wash:  #2a150c;
-
-  /* الظلُّ على أرضيةٍ داكنةٍ لا يُرى، فيُستبدَل بعمقٍ أشدّ. */
-  --shadow-lift: 0 18px 48px -12px rgb(0 0 0 / 0.6);
-
-  /* والجسرُ المؤقّتُ يتبع: ما بقي من قواعد BEM يقرأ هذه الأسماء. */
-  --brand: var(--color-navy);          --brand-dark: var(--color-navy-deep);
-  --accent: var(--color-gold);         --accent-dark: var(--color-gold-deep);
-  --surface: var(--color-paper);       --surface-sunken: var(--color-mist);
-  --border: var(--color-hair);         --border-strong: var(--color-edge);
-  --chip: var(--color-panel);          --bg: var(--color-mist);
-  --text: var(--color-ink);            --muted: var(--color-muted);
-  --faint: var(--color-faint);
+  --color-warn:       #fcbf7a;
+  --color-warn-wash:  #2a1d0c;
 }
 
 /* صورةٌ أو فيديو على أرضيةٍ ليليةٍ يبدو أشدَّ سطوعاً مما هو. */
@@ -257,9 +256,9 @@
    ═══════════════════════════════════════════════════════════════════════ */
 @layer base {
 :root {
-  --brand-tint: var(--color-navy-soft);
-  --brand-wash: var(--color-navy-wash);
-  --accent-wash: var(--color-gold-wash);
+  --brand-tint: var(--color-shell-soft);
+  --brand-wash: var(--color-shell-wash);
+  --accent-wash: var(--color-brand-wash);
 
   --ok-bg: var(--color-proof-wash);
   --ok-border: var(--color-proof-edge);
@@ -310,7 +309,7 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 }
 
 /* ── الواجهة الكبرى ──────────────────────────────────────────────────────── */
-.hero { position: relative; overflow: hidden; background: var(--color-navy); line-height: 0; }
+.hero { position: relative; overflow: hidden; background: var(--color-shell); line-height: 0; }
 /* **البانرُ يُعرض كاملاً بنسبته الأصلية** (قرارُ مالك المنتج، 22 ديسمبر 2026).
    كان مقصوصاً على المدينة (`object-position: 50% 88%`) كي يختفي عنوانُه
    المطبوع فلا يزاحم عنوانَ الواجهة. وبعد عودته مطلوباً كاملاً، نزل عنوانُ

@@ -69,25 +69,25 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
   ];
 
   return (
-    <article className="card group flex h-full flex-col transition-colors hover:border-gold">
+    <article className="card group flex h-full flex-col transition-colors hover:border-brand">
       <div className="relative flex aspect-[16/10] items-center justify-center border-b border-hair bg-panel">
         <span className="text-micro text-faint">صورة العقار</span>
         {/* الوسمُ مربّعٌ كحليٌّ في بداية السطر — زاويةٌ حادّةٌ كبقية الواجهة. */}
-        <span className="absolute start-0 top-0 bg-navy px-3.5 py-1.5 text-micro font-bold tracking-[0.12em] text-on-dark">
+        <span className="absolute start-0 top-0 bg-shell px-3.5 py-1.5 text-micro font-bold tracking-[0.12em] text-on-dark">
           {purposeLabel(listing.purpose)}
         </span>
       </div>
 
       <div className="flex flex-1 flex-col p-5">
         {/* المكانُ سطرٌ صغيرٌ ذهبيٌّ فوق العنوان — نسَقُ المرجع. */}
-        <p className="flex items-center gap-1.5 text-micro font-bold tracking-[0.12em] text-gold-deep">
+        <p className="flex items-center gap-1.5 text-micro font-bold tracking-[0.12em] text-brand-deep">
           <PinIcon size={13} />
           {listing.markaz}
         </p>
 
         <a
           href={`/listings/${listing.id}`}
-          className="mt-2 font-display text-[1.0625rem] leading-snug text-title hover:text-gold-deep hover:no-underline"
+          className="mt-2 font-display text-[1.0625rem] leading-snug text-title hover:text-brand-deep hover:no-underline"
         >
           {listing.title}
         </a>
@@ -109,7 +109,7 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
             السعر وتاريخِه (MELK-0007/0017)، وإخفاؤه يهدم ما بُنيت عليه. */}
         <div className="mt-auto flex items-end justify-between gap-3 border-t border-hair pt-4">
           <div className="min-w-0">
-            <p className="font-display text-[1.375rem] leading-none font-bold tabular-nums text-title">
+            <p className="font-display text-title leading-none font-bold tabular-nums text-title">
               {formatPrice(listing.price)}
               <span className="ms-1.5 font-ui text-micro font-normal text-muted">
                 {listing.purpose === "rent" ? "جنيه / شهر" : "جنيه"}
@@ -125,7 +125,7 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
 
           <a
             href={`/listings/${listing.id}`}
-            className="inline-flex min-h-10 shrink-0 items-center border border-edge px-4 text-small font-semibold text-title hover:border-navy hover:bg-navy hover:text-on-dark hover:no-underline"
+            className="inline-flex min-h-10 shrink-0 items-center border border-edge px-4 text-small font-semibold text-title hover:border-shell hover:bg-shell hover:text-on-dark hover:no-underline"
           >
             التفاصيل
           </a>

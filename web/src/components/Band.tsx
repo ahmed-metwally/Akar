@@ -11,7 +11,7 @@ export function Band({
   children,
   className = "",
 }: {
-  tone?: "light" | "mist" | "paper" | "dark" | "gold";
+  tone?: "light" | "mist" | "paper" | "dark" | "brand";
   children: ReactNode;
   className?: string;
 }) {
@@ -19,8 +19,8 @@ export function Band({
     light: "bg-mist text-ink",
     mist: "bg-mist text-ink",
     paper: "bg-paper text-ink",
-    dark: "bg-navy text-on-dark",
-    gold: "bg-gold text-navy-deep",
+    dark: "bg-shell text-on-dark",
+    brand: "bg-brand text-shell",
   } as const;
 
   return (
@@ -65,7 +65,7 @@ export function SectionHeading({
 }) {
   const ink = tone === "dark" ? "text-on-dark" : "text-title";
   const sub = tone === "dark" ? "text-on-dark/75" : "text-muted";
-  const mark = tone === "dark" ? "text-gold-lift" : "text-gold-deep";
+  const mark = tone === "dark" ? "text-brand-lift" : "text-brand-deep";
 
   return (
     <header className="mb-9 max-w-[62ch]">
@@ -77,7 +77,7 @@ export function SectionHeading({
       ) : null}
 
       <h2 className={`font-display text-display leading-tight ${ink}`}>
-        {lead} {accent ? <span className="text-gold-deep">{accent}</span> : null}
+        {lead} {accent ? <span className="text-brand-deep">{accent}</span> : null}
       </h2>
 
       {note ? <p className={`mt-3 text-body ${sub}`}>{note}</p> : null}

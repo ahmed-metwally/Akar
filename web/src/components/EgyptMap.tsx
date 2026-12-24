@@ -38,10 +38,12 @@ const W = 1000;
  *  بالأمس. والحدودُ المطلقةُ تثبت.
  */
 const SHADES = [
-  { min: 25, fill: "var(--color-navy)", label: "25+" },
-  { min: 10, fill: "#2b4868", label: "10–24" },
-  { min: 4, fill: "#5b7695", label: "4–9" },
-  { min: 1, fill: "#9db0c5", label: "1–3" },
+  // سُلَّمٌ من البنفسجيِّ الأساسيِّ إلى أفتحِ درجاته. والدرجاتُ مكتوبةٌ صريحةً
+  // لا توكنز: هي سُلَّمُ كثافةٍ لخريطةٍ واحدة، لا ألوانَ هويةٍ تُعاد في الواجهة.
+  { min: 25, fill: "var(--color-brand)", label: "25+" },
+  { min: 10, fill: "#8d6a83", label: "10–24" },
+  { min: 4, fill: "#b096a9", label: "4–9" },
+  { min: 1, fill: "#d8cbd4", label: "1–3" },
 ] as const;
 
 function shadeOf(count: number) {
@@ -162,7 +164,7 @@ export function EgyptMap({
                 strokeWidth={1.2}
                 className={
                   n > 0
-                    ? "transition-[fill] hover:fill-[var(--color-gold)]"
+                    ? "transition-[fill] hover:fill-[var(--color-brand)]"
                     : ""
                 }
               >
@@ -188,7 +190,7 @@ export function EgyptMap({
           <g
             className="pointer-events-none font-ui"
             fill="var(--color-paper)"
-            stroke="var(--color-navy-deep)"
+            stroke="var(--color-shell)"
             strokeWidth={2.4}
             strokeOpacity={0.55}
             paintOrder="stroke"
@@ -207,7 +209,7 @@ export function EgyptMap({
                   fontSize={label.size}
                   fontWeight={600}
                   fill={empty ? "var(--color-muted)" : "var(--color-paper)"}
-                  stroke={empty ? "var(--color-paper)" : "var(--color-navy-deep)"}
+                  stroke={empty ? "var(--color-paper)" : "var(--color-shell)"}
                   strokeOpacity={empty ? 0.85 : 0.55}
                 >
                   {s.name_ar}
@@ -238,7 +240,7 @@ export function EgyptMap({
       {/* القائمةُ بجانب الخريطة كما في المرجع: ما لا تقوله الألوانُ بدقّة. */}
       <div>
         {listTitle ? (
-          <p className="mb-3 text-micro font-bold tracking-[0.18em] text-gold-deep">
+          <p className="mb-3 text-micro font-bold tracking-[0.18em] text-brand-deep">
             {listTitle}
           </p>
         ) : null}

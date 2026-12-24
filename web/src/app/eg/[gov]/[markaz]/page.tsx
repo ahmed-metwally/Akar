@@ -108,7 +108,7 @@ export default async function MarkazPage({ params }: Params) {
         </nav>
 
         <h1 className="font-display text-display leading-tight text-title">
-          عقارات <span className="text-gold-deep">{name}</span>
+          عقارات <span className="text-brand-deep">{name}</span>
         </h1>
         <p className="mt-3 max-w-[62ch] text-body text-muted">
           {total > 0
@@ -120,7 +120,7 @@ export default async function MarkazPage({ params }: Params) {
       {mapped.length ? (
         <Band tone="paper">
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-            <h2 className="font-display text-[1.375rem] text-title">
+            <h2 className="font-display text-title text-title">
               {name} على الخريطة
             </h2>
             <p className="text-small text-muted">
@@ -142,7 +142,7 @@ export default async function MarkazPage({ params }: Params) {
           من ادّعاء: ما لا إعلانَ فيه يُكتب «—» لا يُخفى. */}
       {area.children.length ? (
         <Band tone="mist">
-          <h2 className="mb-2 font-display text-[1.375rem] text-title">
+          <h2 className="mb-2 font-display text-title text-title">
             قرى {name} ونجوعها
           </h2>
           <p className="mb-5 max-w-[62ch] text-small text-muted">
@@ -170,7 +170,7 @@ export default async function MarkazPage({ params }: Params) {
               return (
                 <li key={child.id}>
                   <a
-                    className="flex items-baseline justify-between gap-2 border-b border-hair py-2 text-small text-title hover:text-gold-deep hover:no-underline"
+                    className="flex items-baseline justify-between gap-2 border-b border-hair py-2 text-small text-title hover:text-brand-deep hover:no-underline"
                     href={`/listings?area_id=${encodeURIComponent(child.id)}`}
                   >
                     <span className="truncate">{child.name_ar}</span>
@@ -187,14 +187,14 @@ export default async function MarkazPage({ params }: Params) {
 
       {items.length ? (
         <Band tone="paper">
-          <h2 className="mb-5 font-display text-[1.375rem] text-title">
+          <h2 className="mb-5 font-display text-title text-title">
             إعلانات {name}
           </h2>
           <ListingGrid listings={items.map(toCardView)} />
           {total > items.length ? (
             <p className="mt-7">
               <a
-                className="inline-flex min-h-11 items-center border border-edge px-6 text-small font-semibold text-title hover:border-navy hover:bg-navy hover:text-on-dark hover:no-underline"
+                className="inline-flex min-h-11 items-center border border-edge px-6 text-small font-semibold text-title hover:border-shell hover:bg-shell hover:text-on-dark hover:no-underline"
                 href={`/listings?area_id=${encodeURIComponent(area.node.id)}`}
               >
                 كلُّ الإعلانات ({total})

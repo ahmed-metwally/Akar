@@ -52,25 +52,25 @@ export async function SiteFooter() {
 
 export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
   return (
-    <footer className="w-full bg-navy-deep text-on-dark">
+    <footer className="w-full bg-shell text-on-dark">
       <div className="mx-auto grid max-w-[1180px] gap-10 px-6 py-14 sm:grid-cols-2 lg:grid-cols-4">
         <section className="">
-          <h2 className="mb-4 border-b border-on-dark/15 pb-3 font-display text-body font-bold text-gold">تصفَّح بالمكان</h2>
+          <h2 className="mb-4 border-b border-on-dark/15 pb-3 font-display text-body font-bold text-brand">تصفَّح بالمكان</h2>
           <ul className="grid gap-2.5 text-small">
             {browse.map((a) => (
               <li key={a.id}>
-                <a className="text-on-dark hover:text-gold" href={`/listings?area_id=${encodeURIComponent(a.id)}`}>{a.name_ar}</a>
+                <a className="text-on-dark hover:text-brand" href={`/listings?area_id=${encodeURIComponent(a.id)}`}>{a.name_ar}</a>
               </li>
             ))}
           </ul>
         </section>
 
         <section className="">
-          <h2 className="mb-4 border-b border-on-dark/15 pb-3 font-display text-body font-bold text-gold">للبيع</h2>
+          <h2 className="mb-4 border-b border-on-dark/15 pb-3 font-display text-body font-bold text-brand">للبيع</h2>
           <ul className="grid gap-2.5 text-small">
             {browse.slice(0, 6).map((a) => (
               <li key={a.id}>
-                <a className="text-on-dark hover:text-gold" href={`/listings?purpose=sale&area_id=${encodeURIComponent(a.id)}`}>
+                <a className="text-on-dark hover:text-brand" href={`/listings?purpose=sale&area_id=${encodeURIComponent(a.id)}`}>
                   عقاراتٌ للبيع في {a.name_ar}
                 </a>
               </li>
@@ -79,11 +79,11 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
         </section>
 
         <section className="">
-          <h2 className="mb-4 border-b border-on-dark/15 pb-3 font-display text-body font-bold text-gold">للإيجار</h2>
+          <h2 className="mb-4 border-b border-on-dark/15 pb-3 font-display text-body font-bold text-brand">للإيجار</h2>
           <ul className="grid gap-2.5 text-small">
             {browse.slice(0, 6).map((a) => (
               <li key={a.id}>
-                <a className="text-on-dark hover:text-gold" href={`/listings?purpose=rent&area_id=${encodeURIComponent(a.id)}`}>
+                <a className="text-on-dark hover:text-brand" href={`/listings?purpose=rent&area_id=${encodeURIComponent(a.id)}`}>
                   عقاراتٌ للإيجار في {a.name_ar}
                 </a>
               </li>
@@ -92,14 +92,14 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
         </section>
 
         <section className="">
-          <h2 className="mb-4 border-b border-on-dark/15 pb-3 font-display text-body font-bold text-gold">المنصّة</h2>
+          <h2 className="mb-4 border-b border-on-dark/15 pb-3 font-display text-body font-bold text-brand">المنصّة</h2>
           <ul className="grid gap-2.5 text-small">
-            <li><a className="text-on-dark hover:text-gold" href="/owners">مالكُ عقار</a></li>
-            <li><a className="text-on-dark hover:text-gold" href="/developers">مطوّرٌ عقاري</a></li>
-            <li><a className="text-on-dark hover:text-gold" href="/about">عن مِلْك</a></li>
-            <li><a className="text-on-dark hover:text-gold" href="/blog">المدوّنة</a></li>
-            <li><a className="text-on-dark hover:text-gold" href="/contact">تواصل معنا</a></li>
-            <li><a className="text-on-dark hover:text-gold" href="/account">الدخول والتسجيل</a></li>
+            <li><a className="text-on-dark hover:text-brand" href="/owners">مالكُ عقار</a></li>
+            <li><a className="text-on-dark hover:text-brand" href="/developers">مطوّرٌ عقاري</a></li>
+            <li><a className="text-on-dark hover:text-brand" href="/about">عن مِلْك</a></li>
+            <li><a className="text-on-dark hover:text-brand" href="/blog">المدوّنة</a></li>
+            <li><a className="text-on-dark hover:text-brand" href="/contact">تواصل معنا</a></li>
+            <li><a className="text-on-dark hover:text-brand" href="/account">الدخول والتسجيل</a></li>
           </ul>
         </section>
       </div>

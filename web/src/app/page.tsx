@@ -133,10 +133,10 @@ export default async function HomePage({
               b: "وقائعُ مُلاحَظة بتواريخها على العقار نفسه، تُقرأ عبر إعلاناتٍ متعاقبة على الوحدة — لا سعرَ إعلانٍ واحدٍ معزول.",
             },
           ].map((step) => (
-            <li key={step.n} className="border-t-2 border-gold pt-5">
+            <li key={step.n} className="border-t-2 border-brand pt-5">
               {/* الرقمُ ذهبيٌّ كبيرٌ بلا دائرةٍ حوله: الدائرةُ تُضيف شكلاً ولا
                   تُضيف معنى، والخيطُ الذهبيُّ فوقه يكفي للترقيم البصري. */}
-              <span className="font-display text-display font-bold tabular-nums text-gold-deep">{step.n}</span>
+              <span className="font-display text-display font-bold tabular-nums text-brand-deep">{step.n}</span>
               <h3 className="mt-2 font-display text-title text-title">{step.t}</h3>
               <p className="mt-2 text-small text-muted">{step.b}</p>
             </li>

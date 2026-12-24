@@ -23,7 +23,7 @@ export function UtilityBar() {
   ];
 
   return (
-    <div className="w-full bg-navy-deep text-on-dark">
+    <div className="w-full bg-shell text-on-dark">
       <div className="mx-auto flex max-w-[1180px] items-stretch justify-between gap-4 ps-6">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 text-micro">
           {CONTACT.map((item, i) => (
@@ -54,12 +54,12 @@ export function UtilityBar() {
           {/* **الكتلةُ الكحليةُ تحمل أدواتِ الواجهة** — اللغةَ والوضعَ
               ومواعيدَ العمل — كما تحمل في المرجع مُبدِّلَ اللغة. وهي تقطع
               الشريطَ الذهبيَّ فتُثبّت طرفَه بصرياً. */}
-          <div className="flex items-center gap-4 bg-gold px-5 text-navy-deep">
+          <div className="flex items-center gap-4 bg-brand px-5 text-shell">
             <LangSwitch />
-            <span className="h-4 w-px bg-navy-deep/25" aria-hidden="true" />
+            <span className="h-4 w-px bg-shell/25" aria-hidden="true" />
             <ThemeToggle />
-            <span className="hidden h-4 w-px bg-navy-deep/25 lg:block" aria-hidden="true" />
-            <span className="hidden text-micro font-semibold text-navy-deep lg:block">
+            <span className="hidden h-4 w-px bg-shell/25 lg:block" aria-hidden="true" />
+            <span className="hidden text-micro font-semibold text-shell lg:block">
               الإثنين — السبت · 9ص إلى 5م
             </span>
           </div>

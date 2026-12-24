@@ -18,14 +18,14 @@ export function LangSwitch() {
     >
       <span
         aria-current="true"
-        className="rounded-[3px] bg-gold px-1.5 py-0.5 text-navy-deep"
+        className="rounded-[3px] bg-brand px-1.5 py-0.5 text-shell"
       >
         ع
       </span>
       <span
         title="English — قريباً"
         aria-label="English — لم تُترجَم المنصة بعد"
-        className="cursor-default rounded-[3px] px-1.5 py-0.5 text-navy-deep/50"
+        className="cursor-default rounded-[3px] px-1.5 py-0.5 text-shell/50"
       >
         EN
       </span>
