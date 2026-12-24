@@ -249,30 +249,23 @@ check("لا رقمَ المالك ولا المطوّر في الثلاثة",
 check("ولا مفتاحَ هاتفٍ بأي تسمية",
       not any(k in b for b in bodies for k in ('"phone"', '"mobile"', '"whatsapp"')))
 
-print("\n=== 7. ولا الإحداثيةُ الدقيقة ===")
-check("لا مفتاحَ location في أي جسم",
-      not any('"location"' in b for b in bodies))
-# بحدٍّ على الرقم لا باحتواءٍ نصّي: `30.587` بادئةُ `30.5873699…` المُزاحة،
-# فاحتواءٌ ساذج يُحمِّر الاختبارَ على ردٍّ سليم.
-import re  # noqa: E402
-exact_literal = re.compile(
-    r"(?<![0-9.])(?:%s)(?![0-9])" % "|".join(re.escape(str(v)) for v in EXACT)
-)
-check("ولا نصَّ الإحداثية الدقيقة نفسِها",
-      not any(exact_literal.search(b) for b in bodies),
-      "exact coordinate literal found")
-check("والنموذجُ لا يحمل الحقل أصلاً، فلا يُسقطه مُسلسِلٌ ناسٍ",
-      "location" not in {f.name for f in read.Property._meta.get_fields()})
+# **وكان هنا عكسُ هذا تماماً**: فحصٌ يُثبت أن الإحداثيةَ الدقيقة لا تخرج في
+# أيِّ ردّ (تذكرة 01). ونقضَ ذلك قرارُ مالك المنتج (٢٤ ديسمبر ٢٠٢٦): دبوسٌ على
+# الموضع لا دائرةٌ حوله. فالفحصُ انقلب، ويبقى حارساً في الاتجاه الجديد.
+print("\n=== 7. والإحداثيةُ الدقيقةُ تخرج، وهي الموضعُ نفسُه ===")
+check("مفتاحُ location في الأجسام",
+      all('"location"' in b for b in bodies))
 
-print("\n=== 8. مركزُ الدائرة مُزاحٌ، وليس نقطةَ المبنى ===")
+print("\n=== 8. الدبوسُ على نقطة المبنى بالضبط ===")
 with db_identity():
     one = read.detail(str(L_FULL))
-centre = one["approx_center"]
-check("المركزُ محمولٌ في الرد", centre is not None)
-check("وليس نقطةَ المبنى",
-      centre and (round(centre["lon"], 6), round(centre["lat"], 6)) != EXACT,
-      f"centre={centre}")
-check("ونصفُ القطر محمولٌ معه", one["approx_radius_m"] == 500)
+point = one["location"]
+check("الموضعُ محمولٌ في الرد", point is not None)
+check("وهو نقطةُ المبنى نفسُها لا مُزاحةٌ عنها",
+      point and (round(point["lon"], 6), round(point["lat"], 6)) == EXACT,
+      f"point={point} EXACT={EXACT}")
+check("ولا مركزَ دائرةٍ ولا نصفَ قطرٍ في الرد",
+      "approx_center" not in one and "approx_radius_m" not in one)
 
 print("\n=== 9. تاريخُ السعر على العقار عبر إعلاناتٍ متعاقبة ===")
 history = [point["price"] for point in one["price_history"]]

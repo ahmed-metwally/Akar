@@ -61,7 +61,8 @@ def _attributes(raw) -> dict:
 
 
 def _property_view(prop: Property) -> dict:
-    point = prop.approx_center
+    # **دبوسٌ على الموضع الدقيق** منذ `0017` — كانت دائرةً مركزُها نقطةٌ مُزاحة.
+    point = prop.location
     return {
         "property_id": str(prop.id),
         "markaz": prop.markaz,
@@ -69,9 +70,7 @@ def _property_view(prop: Property) -> dict:
         "area_size": str(prop.area_size),
         "area_unit": prop.area_unit,
         "attributes": _attributes(prop.attributes),
-        # دائرةٌ لا دبوس، ومركزُها ليس نقطةَ المبنى.
-        "approx_center": None if point is None else {"lat": point.y, "lon": point.x},
-        "approx_radius_m": prop.approx_radius_m,
+        "location": None if point is None else {"lat": point.y, "lon": point.x},
     }
 
 

@@ -157,16 +157,10 @@ export default async function ListingPage({ params }: Props) {
         <section className="detail__block">
           <h2 className="detail__h2">الموقع</h2>
           <p className="detail__body">
-            {countLabel(listing.approx_radius_m, {
-              zero: "داخل دائرةٍ حول",
-              one: "داخل دائرةٍ نصفُ قطرها مترٌ واحد حول",
-              two: "داخل دائرةٍ نصفُ قطرها مِتران حول",
-              few: "داخل دائرةٍ نصفُ قطرها # أمتار حول",
-              many: "داخل دائرةٍ نصفُ قطرها # متراً حول",
-              other: "داخل دائرةٍ نصفُ قطرها # متر حول",
-            })}{" "}
-            {listing.markaz}. وموضعُ المبنى بالضبط لا يُعرض قبل أن يوافق المالك
-            على طلبٍ بعينه.
+            {listing.markaz}
+            {listing.location
+              ? " — والدبوسُ على الخريطة موضعُ العقار نفسُه."
+              : " — ولا موضعَ مسجَّلٌ لهذا العقار على الخريطة."}
           </p>
         </section>
 

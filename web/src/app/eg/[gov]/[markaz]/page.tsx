@@ -112,7 +112,7 @@ export default async function MarkazPage({ params }: Params) {
         </h1>
         <p className="mt-3 max-w-[62ch] text-body text-muted">
           {total > 0
-            ? `${total} إعلاناً منشوراً، كلٌّ منها من مالكه. والدوائرُ على الخريطة نطاقاتٌ تقريبيةٌ لا مواقعُ مبانٍ.`
+            ? `${total} إعلاناً منشوراً، كلٌّ منها من مالكه، وكلُّ دبوسٍ موضعُ عقاره.`
             : `لا إعلاناتِ منشورةً في ${name} بعد.`}
         </p>
       </Band>
@@ -124,7 +124,7 @@ export default async function MarkazPage({ params }: Params) {
               {name} على الخريطة
             </h2>
             <p className="text-small text-muted">
-              كلُّ دائرةٍ نطاقٌ تقريبيّ — لا موقعُ المبنى.
+              كلُّ دبوسٍ موضعُ عقارٍ معروض.
             </p>
           </div>
           <ResultsMap

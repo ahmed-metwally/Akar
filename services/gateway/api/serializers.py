@@ -16,16 +16,18 @@ class AccountSerializer(serializers.Serializer):
     )
 
 
-class ApproxCenterSerializer(serializers.Serializer):
-    """مركزُ دائرةِ العرض — **لا نقطةُ المبنى**.
+class LocationSerializer(serializers.Serializer):
+    """الموضعُ الدقيق للعقار — **نقطةُ المبنى**، يقع عليها الدبوس.
 
-    الإحداثيةُ الدقيقة غيرُ محمولةٍ في هذا العقد أصلاً: لا محجوبةً ولا غيرَ
-    معروضة. والمركزُ مُزاحٌ عن المبنى إزاحةً عشوائية تُحسب مرةً في `catalog`،
-    لأن دائرةً مركزُها المبنى تكشفه أيّاً كان نصفُ قطرها.
+    وكان هذا العقدُ لا يحمل الإحداثيةَ الدقيقة أصلاً، بل مركزَ دائرةٍ مُزاحاً
+    عنها (تذكرة 01). ونقضَ ذلك قرارُ مالك المنتج (٢٤ ديسمبر ٢٠٢٦).
+
+    **وهو علنيٌّ بلا تسجيل** كبقية هذا العقد. فمن أراد حَجْبَه يوماً فالموضعُ
+    حدُّ العرض هنا، لا الواجهة.
     """
 
-    lat = serializers.FloatField(help_text="عرضُ مركز الدائرة المُزاح.")
-    lon = serializers.FloatField(help_text="طولُ مركز الدائرة المُزاح.")
+    lat = serializers.FloatField(help_text="عرضُ موضع العقار.")
+    lon = serializers.FloatField(help_text="طولُ موضع العقار.")
 
 
 class PropertyAttributesSerializer(serializers.Serializer):
@@ -64,8 +66,7 @@ class ListingSummarySerializer(serializers.Serializer):
                                          help_text="المساحة.")
     area_unit = serializers.CharField(help_text="وحدةُ المساحة.")
     attributes = PropertyAttributesSerializer()
-    approx_center = ApproxCenterSerializer(allow_null=True)
-    approx_radius_m = serializers.IntegerField(help_text="نصفُ قطر دائرة العرض بالمتر.")
+    location = LocationSerializer(allow_null=True)
 
 
 class ListingPageSerializer(serializers.Serializer):

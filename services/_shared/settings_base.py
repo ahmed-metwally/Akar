@@ -84,6 +84,13 @@ def base_settings(
             "rest_framework",
             *(installed_apps or []),
         ],
+        # The schema is owned by db/apply.sh alone, and a service role has no
+        # CREATE on any schema. So `manage.py migrate` cannot run even if
+        # someone tries: it dies creating django_migrations. None means "this
+        # app has no migrations", so Django stops printing "14 unapplied
+        # migration(s)" and nothing is created. Both entries are needed: auth
+        # 0006 depends on contenttypes 0002. See #188.
+        "MIGRATION_MODULES": {"auth": None, "contenttypes": None},
         "MIDDLEWARE": [
             "django.middleware.security.SecurityMiddleware",
             # Before the identity layer on purpose: liveness must not touch the

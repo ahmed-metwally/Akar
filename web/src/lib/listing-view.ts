@@ -57,7 +57,7 @@ export function toCardView(listing: ListingSummary): ListingCardView {
  * كان يبدو حلاً، وهو كذبٌ: دائرةٌ هناك تقول «في هذا النطاق» وهي لا تعرف.
  */
 export function toMapView(listing: ListingSummary): MapListing | null {
-  const c = listing.approx_center;
+  const c = listing.location;
   if (!c) return null;
   return {
     id: listing.listing_id,
@@ -69,6 +69,5 @@ export function toMapView(listing: ListingSummary): MapListing | null {
     }`,
     lat: c.lat,
     lon: c.lon,
-    radiusM: listing.approx_radius_m,
   };
 }

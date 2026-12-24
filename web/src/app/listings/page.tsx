@@ -148,7 +148,7 @@ export default async function ListingsPage({
         <ViewSwitch view={view} hrefFor={viewHref} />
         {view === "map" ? (
           <p className="text-small text-muted">
-            كلُّ دائرةٍ نطاقٌ تقريبيّ — لا موقعُ المبنى.
+            كلُّ دبوسٍ موضعُ عقارٍ معروض.
           </p>
         ) : null}
       </div>

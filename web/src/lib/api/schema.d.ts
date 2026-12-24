@@ -184,25 +184,6 @@ export interface components {
             account_id: string;
         };
         /**
-         * @description مركزُ دائرةِ العرض — **لا نقطةُ المبنى**.
-         *
-         *     الإحداثيةُ الدقيقة غيرُ محمولةٍ في هذا العقد أصلاً: لا محجوبةً ولا غيرَ
-         *     معروضة. والمركزُ مُزاحٌ عن المبنى إزاحةً عشوائية تُحسب مرةً في `catalog`،
-         *     لأن دائرةً مركزُها المبنى تكشفه أيّاً كان نصفُ قطرها.
-         */
-        ApproxCenter: {
-            /**
-             * Format: double
-             * @description عرضُ مركز الدائرة المُزاح.
-             */
-            lat: number;
-            /**
-             * Format: double
-             * @description طولُ مركز الدائرة المُزاح.
-             */
-            lon: number;
-        };
-        /**
          * @description عقدةٌ ومعها عددُ ما تحمله من إعلاناتٍ منشورة.
          *
          *     **والعدُّ تراكميّ**: المحافظةُ تحمل ما في مراكزها وقراها، لأن كلَّ إعلانٍ
@@ -303,9 +284,7 @@ export interface components {
             /** @description وحدةُ المساحة. */
             area_unit: string;
             attributes: components["schemas"]["PropertyAttributes"];
-            approx_center: components["schemas"]["ApproxCenter"] | null;
-            /** @description نصفُ قطر دائرة العرض بالمتر. */
-            approx_radius_m: number;
+            location: components["schemas"]["Location"] | null;
             /** @description مساراتُ صور الإعلان بترتيب عرضها. */
             photos: string[];
             price_history: components["schemas"]["PricePoint"][];
@@ -366,9 +345,28 @@ export interface components {
             /** @description وحدةُ المساحة. */
             area_unit: string;
             attributes: components["schemas"]["PropertyAttributes"];
-            approx_center: components["schemas"]["ApproxCenter"] | null;
-            /** @description نصفُ قطر دائرة العرض بالمتر. */
-            approx_radius_m: number;
+            location: components["schemas"]["Location"] | null;
+        };
+        /**
+         * @description الموضعُ الدقيق للعقار — **نقطةُ المبنى**، يقع عليها الدبوس.
+         *
+         *     وكان هذا العقدُ لا يحمل الإحداثيةَ الدقيقة أصلاً، بل مركزَ دائرةٍ مُزاحاً
+         *     عنها (تذكرة 01). ونقضَ ذلك قرارُ مالك المنتج (٢٤ ديسمبر ٢٠٢٦).
+         *
+         *     **وهو علنيٌّ بلا تسجيل** كبقية هذا العقد. فمن أراد حَجْبَه يوماً فالموضعُ
+         *     حدُّ العرض هنا، لا الواجهة.
+         */
+        Location: {
+            /**
+             * Format: double
+             * @description عرضُ موضع العقار.
+             */
+            lat: number;
+            /**
+             * Format: double
+             * @description طولُ موضع العقار.
+             */
+            lon: number;
         };
         /** @description واقعةُ سعرٍ مُلاحَظة بتاريخها — لا سعرَ بيعٍ مُبلَّغ (MELK-0007). */
         PricePoint: {

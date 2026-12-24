@@ -364,26 +364,6 @@ components:
           description: The account this access token belongs to.
       required:
       - account_id
-    ApproxCenter:
-      type: object
-      description: |-
-        مركزُ دائرةِ العرض — **لا نقطةُ المبنى**.
-
-        الإحداثيةُ الدقيقة غيرُ محمولةٍ في هذا العقد أصلاً: لا محجوبةً ولا غيرَ
-        معروضة. والمركزُ مُزاحٌ عن المبنى إزاحةً عشوائية تُحسب مرةً في `catalog`،
-        لأن دائرةً مركزُها المبنى تكشفه أيّاً كان نصفُ قطرها.
-      properties:
-        lat:
-          type: number
-          format: double
-          description: عرضُ مركز الدائرة المُزاح.
-        lon:
-          type: number
-          format: double
-          description: طولُ مركز الدائرة المُزاح.
-      required:
-      - lat
-      - lon
     AreaCount:
       type: object
       description: |-
@@ -546,13 +526,10 @@ components:
           description: وحدةُ المساحة.
         attributes:
           $ref: '#/components/schemas/PropertyAttributes'
-        approx_center:
+        location:
           allOf:
-          - $ref: '#/components/schemas/ApproxCenter'
+          - $ref: '#/components/schemas/Location'
           nullable: true
-        approx_radius_m:
-          type: integer
-          description: نصفُ قطر دائرة العرض بالمتر.
         photos:
           type: array
           items:
@@ -563,12 +540,11 @@ components:
           items:
             $ref: '#/components/schemas/PricePoint'
       required:
-      - approx_center
-      - approx_radius_m
       - area_size
       - area_unit
       - attributes
       - listing_id
+      - location
       - markaz
       - photos
       - price
@@ -654,20 +630,16 @@ components:
           description: وحدةُ المساحة.
         attributes:
           $ref: '#/components/schemas/PropertyAttributes'
-        approx_center:
+        location:
           allOf:
-          - $ref: '#/components/schemas/ApproxCenter'
+          - $ref: '#/components/schemas/Location'
           nullable: true
-        approx_radius_m:
-          type: integer
-          description: نصفُ قطر دائرة العرض بالمتر.
       required:
-      - approx_center
-      - approx_radius_m
       - area_size
       - area_unit
       - attributes
       - listing_id
+      - location
       - markaz
       - price
       - property_id
@@ -675,6 +647,28 @@ components:
       - published_at
       - purpose
       - reference
+    Location:
+      type: object
+      description: |-
+        الموضعُ الدقيق للعقار — **نقطةُ المبنى**، يقع عليها الدبوس.
+
+        وكان هذا العقدُ لا يحمل الإحداثيةَ الدقيقة أصلاً، بل مركزَ دائرةٍ مُزاحاً
+        عنها (تذكرة 01). ونقضَ ذلك قرارُ مالك المنتج (٢٤ ديسمبر ٢٠٢٦).
+
+        **وهو علنيٌّ بلا تسجيل** كبقية هذا العقد. فمن أراد حَجْبَه يوماً فالموضعُ
+        حدُّ العرض هنا، لا الواجهة.
+      properties:
+        lat:
+          type: number
+          format: double
+          description: عرضُ موضع العقار.
+        lon:
+          type: number
+          format: double
+          description: طولُ موضع العقار.
+      required:
+      - lat
+      - lon
     PricePoint:
       type: object
       description: واقعةُ سعرٍ مُلاحَظة بتاريخها — لا سعرَ بيعٍ مُبلَّغ (MELK-0007).
