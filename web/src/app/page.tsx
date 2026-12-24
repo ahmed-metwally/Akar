@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { DoorGrid } from "@/components/DoorGrid";
-import { HomeIcon } from "@/components/icons";
+import { BoltIcon, ChevronIcon, HomeIcon, ShieldIcon } from "@/components/icons";
 import { Hero } from "@/components/Hero";
 import { SiteFooter } from "@/components/SiteFooter";
 import { EgyptMap } from "@/components/EgyptMap";
@@ -114,19 +114,64 @@ export default async function HomePage({
           «أين المعروضُ في مصر؟» — سؤالٌ جوابُه بلدٌ في لقطةٍ واحدة. والتفصيل
           في `EgyptMap`: مضلّعاتُنا الرسميةُ لا خريطةٌ مُبلَّطة. */}
       {shapes.length ? (
-        <Band tone="mist">
-          <SectionHeading
-            eyebrow="أين المعروض"
-            lead="مصرُ على"
-            accent="الخريطة"
-            note="الحدودُ هي نفسُها التي يُرشَّح عليها البحث — فما تراه هنا هو ما يُرجعه الترشيح."
-          />
+        <Band tone="mist" className="overflow-hidden">
+          {/* ترويسةُ القسم على نموذج مالك المنتج: صورةُ الأفق يساراً تنزف إلى
+              حافّة الشاشة، والعنوانُ يميناً داخلَ صندوق المحتوى. وتنطوي إلى
+              عمودٍ واحدٍ دون lg — صورةٌ بهذه النسبة (1:4.8) لا تُقرأ في نصف
+              شاشةِ هاتف. */}
+          <div className="grid items-center gap-7 lg:grid-cols-[1fr_1.55fr]">
+            <div>
+              <SectionHeading
+                eyebrow="أين المعروض"
+                lead="مصرُ على"
+                accent="الخريطة"
+                note="الحدودُ هي نفسُها التي يُرشَّح عليها البحث — فما تراه هنا هو ما يُرجعه الترشيح."
+              />
+            </div>
+            <img
+              src="/skyline.webp"
+              alt=""
+              aria-hidden="true"
+              width={985}
+              height={207}
+              className="map__skyline order-first h-auto w-full select-none rounded-[20px] lg:order-none"
+            />
+          </div>
+
           <EgyptMap
             shapes={shapes}
             counts={govCounts}
             hrefFor={(s) => `/eg/${s.slug}`}
-            listTitle="أكثرُ المحافظات مخزوناً"
+            listTitle="أكثرُ المحافظات محتوى"
           />
+
+          {/* ═══ شريطُ الفعل ═══
+              من النموذج: الزرُّ في جهة البداية، والبراهينُ الثلاثةُ بعده
+              مفصولةً بخيوط. والبراهينُ **لا تُنقر** فليست روابط. */}
+          <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 rounded-[18px] bg-paper px-5 py-4 shadow-[0_18px_44px_-30px_rgb(17_24_39/0.45)]">
+            <a
+              href="/listings"
+              className="inline-flex items-center gap-2 rounded-full bg-brand-deep px-6 py-3 font-semibold text-on-dark no-underline transition-colors duration-150 hover:bg-brand hover:no-underline"
+            >
+              ابدأ الآن
+              <ChevronIcon size={15} flipped />
+            </a>
+            <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-small font-semibold text-ink">
+              {[
+                { icon: <HomeIcon size={19} />, text: "تجربةٌ سهلة" },
+                { icon: <BoltIcon size={19} />, text: "بحثٌ سريع" },
+                { icon: <ShieldIcon size={19} />, text: "بياناتٌ موثوقة" },
+              ].map((claim, i) => (
+                <li key={claim.text} className="flex items-center gap-2.5">
+                  {i > 0 ? (
+                    <span className="me-2.5 h-5 w-px bg-hair" aria-hidden="true" />
+                  ) : null}
+                  <span className="text-brand-deep" aria-hidden="true">{claim.icon}</span>
+                  {claim.text}
+                </li>
+              ))}
+            </ul>
+          </div>
         </Band>
       ) : null}
 
