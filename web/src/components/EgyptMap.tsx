@@ -49,12 +49,20 @@ const SAND = "#d8b08c";
  *  درجتين متجاورتين — فظهرت الخريطةُ بلونٍ واحدٍ تقريباً ولم يُقرأ التدرُّج.
  *  ونسبةٌ إلى الأكبر تُغيّر معنى اللون كلَّما نُشر إعلان، فلا يُقارَن اليومُ
  *  بالأمس. والحدودُ المطلقةُ تثبت.
+ *
+ *  **والدرجاتُ مشتقّةٌ من البنفسجيِّ الواحد لا مكتوبةٌ بيد** (قرارُ مالك
+ *  المنتج، ٢٤ ديسمبر ٢٠٢٦: بنفسجيٌّ واحدٌ في كلِّ ما ظهر بنفسجياً). كانت أربعَ
+ *  قيمٍ سداسيةٍ تعيش هنا وحدَها، فلم تتبع الهويةَ حين تغيّرت. و`color-mix`
+ *  تمزج التوكنَ بالأبيض بنِسَبٍ ثابتة — فلو تغيّر الأساسُ تبعته الخريطةُ بلا
+ *  يدٍ تمسّها. والمزجُ في `oklab` لا `srgb`: الثاني يُنتج درجاتٍ وسطى طينيةً
+ *  لأن الإضاءةَ فيه غيرُ موحّدة الإدراك.
  */
+const MIX = (p: number) => `color-mix(in oklab, var(--color-brand) ${p}%, white)`;
 const SHADES = [
-  { min: 25, fill: "#7d1c94", label: "25+" },
-  { min: 10, fill: "#9d4fae", label: "10–24" },
-  { min: 4, fill: "#be86c9", label: "4–9" },
-  { min: 1, fill: "#dcc0e2", label: "1–3" },
+  { min: 25, fill: "var(--color-brand)", label: "25+" },
+  { min: 10, fill: MIX(74), label: "10–24" },
+  { min: 4, fill: MIX(50), label: "4–9" },
+  { min: 1, fill: MIX(28), label: "1–3" },
 ] as const;
 
 function shadeOf(count: number) {
@@ -207,7 +215,7 @@ export function EgyptMap({
                 strokeWidth={1.2}
                 strokeOpacity={0.9}
                 className={
-                  n > 0 ? "transition-[fill] hover:fill-[#5e0e69]" : ""
+                  n > 0 ? "transition-[fill] hover:fill-[var(--color-brand-deep)]" : ""
                 }
               >
                 {/* **نصٌّ واحدٌ لا أجزاء**: `<title>` يقبل نصّاً واحداً، وأجزاءٌ
@@ -238,7 +246,11 @@ export function EgyptMap({
             {shapes.map((s) => {
               const label = labelOf(s);
               if (!label) return null;
-              const empty = (byId.get(s.id) ?? 0) === 0;
+              const n = byId.get(s.id) ?? 0;
+              // **الحبرُ يتبع درجةَ ما تحته لا حالةَ «فيه إعلانٌ أم لا»**:
+              // الدرجتان الفاتحتان (أقلُّ من عشرة) تباينُ الأبيضِ عليهما 2.3
+              // و1.6 — ولا يُنقذه حدٌّ داكنٌ تحت الحرف.
+              const onLight = n < 10;
               return (
                 <text
                   key={`t-${s.id}`}
@@ -246,10 +258,10 @@ export function EgyptMap({
                   y={label.y}
                   fontSize={label.size}
                   fontWeight={700}
-                  fill={empty ? "#4a2a12" : "#ffffff"}
-                  stroke={empty ? "#f3e2d0" : "#3a0b44"}
+                  fill={onLight ? "var(--color-brand-deep)" : "var(--color-paper)"}
+                  stroke={onLight ? "var(--color-paper)" : "var(--color-brand-deep)"}
                   strokeWidth={2.4}
-                  strokeOpacity={0.6}
+                  strokeOpacity={onLight ? 0.75 : 0.6}
                 >
                   {s.name_ar}
                 </text>

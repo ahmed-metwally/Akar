@@ -54,11 +54,15 @@ export type MapListing = {
   lon: number;
 };
 
-/** دبوسٌ بلون الهوية. المرساةُ عند رأسه السفليِّ لا في وسطه. */
+/** دبوسٌ بلون الهوية. المرساةُ عند رأسه السفليِّ لا في وسطه.
+ *
+ *  **واللونُ من التوكن لا مكتوبٌ هنا**: كان ‎#714b67‎ صريحاً، فحين تغيّر
+ *  بنفسجيُّ الهوية بقي هذا الدبّوس على لونه القديم وحدَه في الموقع كلِّه —
+ *  وهو ما كشف التشتّت. و`var()` تعمل داخل الـ SVG المحقون لأنه في الوثيقة. */
 const PIN_SVG =
   '<svg width="26" height="34" viewBox="0 0 26 34" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
   '<path d="M13 33C13 33 25 20.2 25 12.7 25 6.2 19.6 1 13 1S1 6.2 1 12.7C1 20.2 13 33 13 33Z"' +
-  ' fill="#714b67" stroke="#111827" stroke-width="1.6"/>' +
+  ' fill="var(--color-brand)" stroke="var(--color-shell)" stroke-width="1.6"/>' +
   '<circle cx="13" cy="12.6" r="4.4" fill="#ffffff"/></svg>';
 
 export function ResultsMap({
