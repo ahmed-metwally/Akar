@@ -165,27 +165,70 @@ export function EgyptMap({
     return { x0, x1, y0, y1 };
   };
 
-  /** ═══ أسماءُ المناطق ═══
+  /** ═══ أسماءُ المحافظات — كلُّها بلا استثناء ═══
+   *
    *  الموضعُ من نقطة الوسم الرسمية لا من مركز ثقل المضلّع: مركزُ الثقل يقع
    *  **خارجَ** الشكل في كلِّ منطقةٍ مقعّرة أو مجزّأة — والبحرُ الأحمر والوادي
    *  الجديد كذلك — فيطير الاسمُ إلى جارته. والمصدرُ الرسميُّ يحمل نقطةً لكلِّ
    *  عقدة (MELK-0040)، وهي داخلَ الشكل بالتعريف.
    *
-   *  والحجمُ يتبع المساحةَ المتاحة، وما لا يسعه الشكلُ لا يُكتب: خريطةٌ مزدحمةٌ
-   *  أسوأُ من خريطةٍ صامتة، والاسمُ الساقطُ في القائمة بجانبها.
+   *  **وكانت الأسماءُ تُسقَط حين لا يسعها شكلُها**، فتغيب محافظاتُ الدلتا
+   *  العشرُ كلُّها — وهي أكثفُ ما في البلد سكّاناً. وقرّر مالكُ المنتج (٢٤
+   *  ديسمبر ٢٠٢٦) إظهارَها جميعاً.
    *
-   *  **ويكبر الخطُّ مع التكبير عكسياً** فيبقى حجمُه على الشاشة ثابتاً.
+   *  **فالحلُّ ما تفعله أطالسُ الورق**: حجمٌ واحدٌ للجميع، ومن لا يسعه موضعُه
+   *  يُزاح إلى أقرب فراغٍ ويُوصَل بخيطٍ رفيع. والترتيبُ بالمساحة تنازلياً:
+   *  الكبيرةُ تحتفظ بموضعها الصحيح، والصغيرةُ هي التي تُزاح — عكسُه يطرد
+   *  الاسمَ من وسط شكله الواسع بلا داعٍ.
+   *
+   *  والمواضعُ تُحسب مرّةً على المقياس الكامل لا عند كلِّ تكبير: الحسابُ ثابتٌ
+   *  فلا ترقص الأسماءُ أثناء الجرّ. **ويصغر الخطُّ مع التكبير عكسياً** فيبقى
+   *  حجمُه على الشاشة ثابتاً.
    */
-  const MIN_PT = 8.5;
   const kz = vb.w / W;
-  const labelOf = (s: AreaShape) => {
-    if (s.lat === null || s.lon === null) return null;
-    const { x0, x1, y0, y1 } = bboxOf(s);
-    const fit = (x1 - x0) / (s.name_ar.length * 0.52);
-    const size = Math.min(17, Math.max(MIN_PT, fit));
-    if (size < MIN_PT || y1 - y0 < size * 1.3) return null;
-    return { x: px(s.lon), y: py(s.lat), size: size * kz };
-  };
+  const PT = 13;
+  const placed: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  const labels = [...shapes]
+    .filter((s) => s.lat !== null && s.lon !== null)
+    .map((s) => {
+      const b = bboxOf(s);
+      return { s, area: (b.x1 - b.x0) * (b.y1 - b.y0) };
+    })
+    .sort((a, b) => b.area - a.area)
+    .map(({ s }) => {
+      const ax = px(s.lon!), ay = py(s.lat!);
+      const w = s.name_ar.length * PT * 0.5, h = PT * 1.15;
+      const hit = (cx: number, cy: number) => {
+        const box = { x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2 };
+        if (box.x0 < 2 || box.x1 > W - 2 || box.y0 < 2 || box.y1 > H - 2) return null;
+        for (const p of placed)
+          if (box.x0 < p.x1 && box.x1 > p.x0 && box.y0 < p.y1 && box.y1 > p.y0) return null;
+        return box;
+      };
+      let box = hit(ax, ay);
+      let cx = ax, cy = ay;
+      if (!box) {
+        // **البحثُ يبدأ من جهة الخارج لا من زاويةٍ ثابتة**: الازدحامُ كلُّه في
+        // الدلتا، والفراغُ حولها في البحر والصحراء. فالاتّجاهُ المبتعدُ عن قلب
+        // البلد يُجرَّب أولاً، ثم ما يجاوره يميناً ويساراً — فتتفتّح الأسماءُ
+        // مروحةً إلى الخارج كما في الأطالس، لا تتكوّم في أوّل فجوةٍ تُصادَف.
+        const away = Math.atan2(ay - H / 2, ax - W / 2);
+        outer: for (const r of [PT * 1.7, PT * 3, PT * 4.6, PT * 6.6, PT * 9]) {
+          for (let i = 0; i < 12; i++) {
+            const step = Math.ceil(i / 2) * (i % 2 ? 1 : -1);
+            const t = away + (step / 12) * Math.PI * 2;
+            const tx = ax + Math.cos(t) * r * 1.5, ty = ay + Math.sin(t) * r;
+            const got = hit(tx, ty);
+            if (got) { box = got; cx = tx; cy = ty; break outer; }
+          }
+        }
+      }
+      // ما لم يجد فراغاً يُكتب في موضعه: اسمٌ متراكبٌ خيرٌ من اسمٍ غائب.
+      if (!box) box = { x0: ax - w / 2, x1: ax + w / 2, y0: ay - h / 2, y1: ay + h / 2 };
+      placed.push(box);
+      const moved = Math.hypot(cx - ax, cy - ay) > PT * 1.2;
+      return { id: s.id, name: s.name_ar, x: cx, y: cy, ax, ay, moved };
+    });
 
   const ranked = [...shapes].sort((a, b) => (byId.get(b.id) ?? 0) - (byId.get(a.id) ?? 0));
   const top = ranked[0];
@@ -262,7 +305,16 @@ export function EgyptMap({
               preserveAspectRatio="none"
             />
 
-            {/* ٣ · المحافظات: الخاليةُ حدودٌ بلا حشو فتظهر الصورةُ تحتها. */}
+            {/* ٣ · **ظلُّ الحدّ**: خطٌّ داكنٌ عريضٌ تحت الأبيض الرفيع. الحدُّ
+                   الأبيضُ وحدَه يذوب في رمال الصحراء الفاتحة ويُقرأ في البحر
+                   وحدَه — والزوجُ يُقرأ على كلِّ خلفية. */}
+            <g fill="none" stroke="var(--color-brand-deep)" strokeOpacity={0.45}>
+              {shapes.map((s) => (
+                <path key={`s-${s.id}`} d={pathOf(s)} strokeWidth={3 * kz} />
+              ))}
+            </g>
+
+            {/* ٤ · المحافظات: الخاليةُ حدودٌ بلا حشو فتظهر الصورةُ تحتها. */}
             {shapes.map((s) => {
               const n = byId.get(s.id) ?? 0;
               const fill = shadeOf(n);
@@ -272,8 +324,8 @@ export function EgyptMap({
                   fill={fill ?? "transparent"}
                   fillOpacity={fill ? 0.78 : 0}
                   stroke="var(--color-paper)"
-                  strokeWidth={1.2 * kz}
-                  strokeOpacity={0.9}
+                  strokeWidth={1.3 * kz}
+                  strokeOpacity={0.95}
                   className={n > 0 ? "gov" : ""}
                 >
                   {/* **نصٌّ واحدٌ لا أجزاء**: `<title>` يقبل نصّاً واحداً، وأجزاءٌ
@@ -286,27 +338,43 @@ export function EgyptMap({
               return n > 0 ? <a key={s.id} href={hrefs[s.id] ?? "#"}>{shape}</a> : <g key={s.id}>{shape}</g>;
             })}
 
-            {/* ٤ · الأسماءُ فوق الجميع كي لا يحجبها جارٌ يُرسَم بعدها. */}
-            <g className="pointer-events-none font-ui" paintOrder="stroke" textAnchor="middle" aria-hidden="true">
-              {shapes.map((s) => {
-                const label = labelOf(s);
-                if (!label) return null;
-                return (
+            {/* ٥ · الأسماءُ فوق الجميع كي لا يحجبها جارٌ يُرسَم بعدها. */}
+            <g className="pointer-events-none font-ui" aria-hidden="true">
+              {/* خيطُ الإشارة لمن أُزيح — يُرسم أولاً فيمرّ تحت الحروف. */}
+              {labels.map((l) =>
+                l.moved ? (
+                  <line
+                    key={`l-${l.id}`}
+                    x1={l.ax} y1={l.ay} x2={l.x} y2={l.y}
+                    stroke="var(--color-paper)"
+                    strokeWidth={0.9 * kz}
+                    strokeOpacity={0.65}
+                  />
+                ) : null,
+              )}
+              {labels.map((l) => (
+                <g key={`t-${l.id}`}>
+                  {/* نقطةٌ عند الموضع الحقيقيِّ حتى لا يضيع المرجعُ بعد الإزاحة. */}
+                  {l.moved ? (
+                    <circle cx={l.ax} cy={l.ay} r={1.9 * kz} fill="var(--color-paper)" fillOpacity={0.9} />
+                  ) : null}
                   <text
-                    key={`t-${s.id}`}
-                    x={label.x}
-                    y={label.y}
-                    fontSize={label.size}
+                    x={l.x}
+                    y={l.y}
+                    fontSize={PT * kz}
                     fontWeight={700}
+                    textAnchor="middle"
+                    dominantBaseline="middle"
+                    paintOrder="stroke"
                     fill="var(--color-paper)"
                     stroke="var(--color-brand-deep)"
-                    strokeWidth={2.4 * kz}
-                    strokeOpacity={0.65}
+                    strokeWidth={2.6 * kz}
+                    strokeOpacity={0.7}
                   >
-                    {s.name_ar}
+                    {l.name}
                   </text>
-                );
-              })}
+                </g>
+              ))}
             </g>
           </svg>
 
