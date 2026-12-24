@@ -72,6 +72,11 @@ def base_settings(
         # for one that does not — see _shared.health.
         "APP_OWNS_SCHEMA": not stateless,
         # No django.contrib.admin, ever. See point 2 above.
+        #
+        # contenttypes and auth are here because DRF imports them, not because
+        # their tables are read: authentication is empty
+        # (DEFAULT_AUTHENTICATION_CLASSES: []), UNAUTHENTICATED_USER is None,
+        # and identity is set on the connection as app.user_id.
         "INSTALLED_APPS": [
             "django.contrib.contenttypes",
             "django.contrib.auth",
@@ -79,6 +84,23 @@ def base_settings(
             "rest_framework",
             *(installed_apps or []),
         ],
+        # The schema is owned by db/apply.sh alone, and a service role has no
+        # CREATE on any schema (`revoke create on schema catalog from
+        # akar_catalog`). So `manage.py migrate` cannot run even if someone
+        # tries: it dies creating django_migrations.
+        #
+        # Left as it was, Django printed "You have 14 unapplied migration(s)"
+        # on every runserver — a warning that asks for what the design
+        # forbids. That is worse than noise: whoever believes it reaches for
+        # the migration role to silence it, and 14 tables nobody reads appear
+        # in public. Then the schema has two owners instead of one, which is
+        # what MELK-0022 exists to prevent.
+        #
+        # None means "this app has no migrations": nothing is planned, nothing
+        # is created, no behaviour changes. Both entries are needed — auth
+        # 0006 depends on contenttypes 0002, so disabling one alone raises
+        # NodeNotFoundError.
+        "MIGRATION_MODULES": {"auth": None, "contenttypes": None},
         "MIDDLEWARE": [
             "django.middleware.security.SecurityMiddleware",
             # Before the identity layer on purpose: liveness must not touch the

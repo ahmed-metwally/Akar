@@ -19,6 +19,10 @@ python tests/test_tabi_normalization.py
 # مسارُ قراءة الإعلانات: يحتاج القاعدةَ ومشروعَ الوحدة على المسار.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_read.py
 
+# **ولا هجراتِ Django**: المخطَّطُ يملكه db/apply.sh وحدَه، ودورُ الخدمة بلا
+# CREATE — فتحذيرُ «14 unapplied migration» كان يطلب ما يمنعه التصميم.
+python tests/test_no_django_migrations.py
+
 # الإدخالُ الإداري: أثرٌ لا يُفلت، وبوّابةُ ملكيةٍ لا تُتجاوز.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry.py
 
