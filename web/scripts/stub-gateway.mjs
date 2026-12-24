@@ -6,8 +6,23 @@
 // صفحةٌ تعرض إعلاناً إلا بجوابٍ صحيحٍ تُقاس عليه.
 //
 // والحمولةُ **ليست نسخةً من منطق الواجهة**: حقولُها حقولُ العقد
-// (`contracts/openapi.yaml`)، فإن تغيّر العقد سقط التوليد أولاً في
-// `check:client` لا هنا.
+// (`contracts/openapi.yaml`).
+//
+// ═══ وكان ذلك دعوى لا حقيقة ═══
+//
+// بدّل إيداعُ `89b279e` الحقلَ `approx_center` بـ`location` في العقد، **ولم
+// يَلمس هذا الملفّ**. فبقيت الحمولةُ هنا تُرسل الاسمَ القديم — وهو بعينه شكلُ
+// الافتراق الذي أخفى قسمَ الخريطة ساعةً — **وبقي الفحصُ أخضر**:
+//
+//   · `check:client` يقارن العقدَ بـ`schema.d.ts` المولَّد، وكلاهما سليم. وهذا
+//     الملفُّ مكتوبٌ بيدٍ ولا يدخل تلك المقارنة.
+//   · `check:ssr` يُفتّش في المُسلَّم عن «الزقازيق» و«جنيه» — وكلاهما يخرج من
+//     `toCardView` لا من `toMapView`، والخريطةُ لم تكن في مساراته أصلاً.
+//
+// وكُتب في رأس هذا الملف «فإن تغيّر العقد سقط التوليد أولاً في check:client لا
+// هنا» — وهو غيرُ صحيح: التوليدُ لا يمرُّ على حمولةٍ مكتوبةٍ بيد. فصارت
+// `FIXTURES` تُصدَّر مع اسمِ مخططِ كلٍّ منها، و`check:client` يفحص مفاتيحَها
+// في وجه `required` من العقد. **الدعوى صارت فحصاً.**
 import { createServer } from "node:http";
 
 export const FIXTURE_LISTING_ID = "2b7c1f4e-0000-4000-8000-00000000f1a1";
@@ -22,6 +37,9 @@ const PRICE_HISTORY = [
 
 const SUMMARY = {
   listing_id: FIXTURE_LISTING_ID,
+  // **ورقمُ الإعلان في `required`**، وكان غائباً عن هذه الحمولة منذ كُتبت: فكانت
+  // صفحةُ الإعلان تُسلَّم من الخادم بـ«رقم الإعلان undefined» والفحصُ أخضر.
+  reference: "100001",
   property_id: FIXTURE_PROPERTY_ID,
   purpose: "sale",
   price: "1450000.00",
@@ -30,19 +48,27 @@ const SUMMARY = {
   property_type: "apartment",
   area_size: "160.00",
   area_unit: "sqm",
-  attributes: { rooms: 3, bathrooms: 2, floor: 4, finish: "finished" },
-  approx_center: { lat: 30.5877, lon: 31.5021 },
-  approx_radius_m: 500,
+  // **والأربعُ كلُّها في `required`** وإن كانت `nullable` (MELK-0016 §4): كان
+  // المكتوبُ هنا `finish` والعقدُ يقول `finishing`، فكانت صفحةُ الإعلان تعرض
+  // «غير متوفر» على تشطيبٍ مُرسَل — وهو كذبٌ لا خطأ.
+  attributes: { rooms: 3, bathrooms: 2, finishing: "finished", floor: 4 },
+  // الموضعُ الدقيق: `location` منذ قرارِ ٢٤ ديسمبر ٢٠٢٦، ولا `approx_radius_m`.
+  location: { lat: 30.5877, lon: 31.5021 },
 };
 
 const SECOND = {
   ...SUMMARY,
   listing_id: "2b7c1f4e-0000-4000-8000-00000000f1b1",
+  reference: "100002",
   property_id: "2b7c1f4e-0000-4000-8000-00000000f1b2",
   purpose: "rent",
   price: "7500.00",
   markaz: "بلبيس",
   property_type: "house",
+  // **و`location: null` قصداً**: المفتاحُ حاضرٌ وقيمتُه خاوية — وهي الحالةُ
+  // المشروعةُ التي يجب أن يصمت عليها `toMapView`. فالجولةُ الحيّةُ تُثبت
+  // الفرعين معاً: دبوسٌ لهذا الإعلان ولا دبوسَ لذاك، والقسمُ معروضٌ في الحالين.
+  location: null,
 };
 
 const DETAIL = { ...SUMMARY, photos: [], price_history: PRICE_HISTORY };
@@ -87,6 +113,20 @@ export function startStubGateway(port = 0) {
     });
   });
 }
+
+/**
+ * الحمولاتُ المكتوبةُ بيدٍ، كلٌّ باسم مخططِها في العقد.
+ *
+ * **ولمَ تُصدَّر؟** لأن ما لا يُفحص يفترق. `check-client-current.sh` يقرأ هذه
+ * القائمةَ ويقارن مفاتيحَ كلِّ حمولةٍ بـ`required` من `contracts/openapi.yaml`،
+ * فإضافةُ حقلٍ إلى العقد أو إعادةُ تسميتِه تُحمِّر الفحصَ هنا كما تُحمِّره في
+ * العميل المولَّد.
+ */
+export const FIXTURES = [
+  { name: "SUMMARY", schema: "ListingSummary", value: SUMMARY },
+  { name: "SECOND", schema: "ListingSummary", value: SECOND },
+  { name: "DETAIL", schema: "ListingDetail", value: DETAIL },
+];
 
 // يُشغَّل مباشرةً: يطبع المنفذ على سطرٍ واحد ثم يبقى قائماً حتى يُقتَل.
 if (process.argv[1] && process.argv[1].endsWith("stub-gateway.mjs")) {
