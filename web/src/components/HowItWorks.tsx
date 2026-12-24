@@ -127,7 +127,7 @@ export function HowItWorks() {
                   "flex h-full flex-col items-center gap-2 rounded-[18px] border bg-paper px-5 pt-7 pb-6 text-center",
                   "transition-[transform,border-color,box-shadow] duration-300 ease-out",
                   on
-                    ? "-translate-y-1.5 border-brand shadow-[0_26px_56px_-28px_rgb(113_75_103/0.75)]"
+                    ? "-translate-y-1.5 border-brand shadow-[0_26px_56px_-28px_rgb(67_13_76/0.6)]"
                     : "border-hair/70 shadow-[0_16px_40px_-30px_rgb(17_24_39/0.45)]",
                 ].join(" ")}
               >
