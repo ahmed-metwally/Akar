@@ -64,7 +64,10 @@ if [ -n "$PUBLIC_GATEWAY_KEYS" ]; then
   fail "عنوانُ الـ Gateway مُسمّىً بالبادئة العامة — ما يحملها يصل المتصفح"
 fi
 
-WORK="$(mktemp -d -t served-XXXXXX)"
+# **داخل المستودع لا في `/tmp`**: المسارُ اليونكسيُّ يُسلَّم إلى `node`
+# ويندوزيٍّ فيسقط — نفسُ عطب `check-client-current.sh`.
+WORK="node_modules/.cache/served"
+rm -rf "$WORK"; mkdir -p "$WORK"
 SERVER_PID=""
 STUB_PID=""
 

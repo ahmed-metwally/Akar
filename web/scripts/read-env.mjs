@@ -8,6 +8,8 @@
 // `@next/env`، وهو تبعيةٌ قائمةٌ أصلاً ويستعمله Next نفسه.
 // حزمةٌ CommonJS: الاستيرادُ بالافتراضي لا بالاسم.
 import nextEnv from "@next/env";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const { loadEnvConfig } = nextEnv;
 
@@ -15,7 +17,14 @@ const { loadEnvConfig } = nextEnv;
 const fromProcess = Object.keys(process.env);
 
 const silent = { info() {}, error() {}, warn() {} };
-loadEnvConfig(process.cwd(), false, silent);
+
+// **الجذرُ من موضع هذا الملف لا من مجلّد العمل.** كان `process.cwd()`، وهو
+// يصلح ما دام المنادي في `web/`. وعلى وِندوز يُنادى هذا من صَدَفةٍ يختلف فيها
+// مجلّدُ العمل عمّا يظنّه المنادي، فلا يُعثر على `.env.local` ويعود المفتاحُ
+// فارغاً — فيقول الفحصُ «غيرُ مضبوط» عن بيئةٍ مضبوطة. وموضعُ الملفِّ ثابتٌ
+// بحال: `web/scripts/read-env.mjs`.
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+loadEnvConfig(ROOT, false, silent);
 
 const [mode, argument] = process.argv.slice(2);
 
