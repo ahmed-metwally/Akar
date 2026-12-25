@@ -23,21 +23,9 @@ DOC_LABEL = {
     "property_poa": "توكيلٌ رسميٌّ خاصٌّ بالعقار",
 }
 
-METER_LABEL = {"electricity": "كهرباء", "gas": "غاز", "water": "مياه"}
-
-RELATION_LABEL = {
-    "self": "باسم المُعلِن نفسِه",
-    "father": "باسم الأب",
-    "mother": "باسم الأم",
-    "brother": "باسم الأخ",
-    "son": "باسم الابن",
-    "principal": "باسم الموكِّل",
-}
-
-# **و`unresolved` ليست عطباً** (`name_match`): سلسلةُ اسم الأم لا تُنقل مع
-# العدّاد في مصر، فعدمُ الحسم هو الحالُ الغالب لا الاستثناء. والتسميةُ تقول ذلك
-# ولا تُقرأ حكماً (MELK-0019: لا طبقاتِ ثقة).
-NAME_MATCH_LABEL = {"matched": "مطابق", "unresolved": "غيرُ محسوم"}
+# **ولا تسمياتِ عدّادٍ ولا صلاتٍ ولا مطابقة**: حُذفت مع العدّاد في `0006`
+# (قرارُ ٢٥ ديسمبر). **ولوحةُ المراجعة لم تعد تعرض شيئاً منها** — وحقلٌ يُعرض
+# للمراجِع ولا يُنتج أثراً يُقرأ حكماً ضمنياً بلا قاعدة.
 
 STATUS_LABEL = {
     "pending": "في المراجعة",
@@ -56,16 +44,6 @@ def _view(row):
         "property_id": str(row.property_id),
         "primary_doc_kind": row.primary_doc_kind,
         "primary_doc_label": DOC_LABEL.get(row.primary_doc_kind, row.primary_doc_kind),
-        "meter_exempt": row.meter_exempt,
-        "meter_exempt_reason": row.meter_exempt_reason,
-        "meter_kind": row.meter_kind,
-        "meter_kind_label": METER_LABEL.get(row.meter_kind or ""),
-        "meter_holder_name": row.meter_holder_name,
-        "meter_relation": row.meter_relation,
-        "meter_relation_label": RELATION_LABEL.get(row.meter_relation or ""),
-        "name_match_result": row.name_match_result,
-        "name_match_label": NAME_MATCH_LABEL.get(row.name_match_result or ""),
-        "name_match_basis": row.name_match_basis,
         "status": row.status,
         "status_label": STATUS_LABEL.get(row.status, row.status),
         "reviewer_rule_note": row.reviewer_rule_note,
@@ -123,7 +101,7 @@ def detail(evidence_id):
     return view
 
 
-def rule_notes(doc_kind=None, relation=None, limit=50):
+def rule_notes(doc_kind=None, limit=50):
     """القاعداتُ المكتوبة سابقاً (قصتا 82 و83).
 
     **وهي الأصلُ الذي يُبنى من حِمل المراجِع**: بغيرها يحكم حكمين مختلفين على
@@ -132,8 +110,6 @@ def rule_notes(doc_kind=None, relation=None, limit=50):
     rows = OwnershipEvidence.objects.filter(status__in=("approved", "rejected"))
     if doc_kind:
         rows = rows.filter(primary_doc_kind=doc_kind)
-    if relation:
-        rows = rows.filter(meter_relation=relation)
     rows = rows.order_by("-reviewed_at")[:limit]
     return [
         {
@@ -141,8 +117,6 @@ def rule_notes(doc_kind=None, relation=None, limit=50):
             "status": r.status,
             "primary_doc_kind": r.primary_doc_kind,
             "primary_doc_label": DOC_LABEL.get(r.primary_doc_kind, r.primary_doc_kind),
-            "meter_relation": r.meter_relation,
-            "meter_relation_label": RELATION_LABEL.get(r.meter_relation or ""),
             "rule_note": r.reviewer_rule_note,
             "reviewed_at": r.reviewed_at.isoformat() if r.reviewed_at else None,
         }

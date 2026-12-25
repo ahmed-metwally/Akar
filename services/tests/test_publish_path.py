@@ -231,10 +231,8 @@ prop2 = make_property(LISTER)
 with conn.cursor() as c:
     c.execute(
         "insert into verification.ownership_evidence (lister_id, property_id,"
-        " primary_doc_kind, meter_kind, meter_holder_name, meter_relation,"
-        " name_match_result, name_match_basis)"
-        " values (%s,%s,'registered_deed','electricity','فلان','self','matched','اختبار')"
-        " returning id",
+        " primary_doc_kind)"
+        " values (%s,%s,'registered_deed') returning id",
         (str(LISTER), str(prop2)),
     )
     evidence = c.fetchone()[0]
@@ -296,40 +294,41 @@ check("بانعدام الصلاحية لا بسياسة",
       msg and "permission denied" in msg.lower(), f"msg={msg!r}")
 vsvc.close()
 
-print("\n=== 7. المطابقةُ الآلية: تُمرِّق وتُحيل، ولا ترفض ===")
+print("\n=== 7. التطبيعُ العربي وتجزئةُ الاسم ===")
+# **ولا مطابقةَ عدّادٍ تُختبَر**: العدّادُ أُزيل من منظومة التحقق بالكامل
+# (`db/verification/migrations/0006` · قرارُ ٢٥ ديسمبر). **والتطبيعُ يبقى
+# مُختبَراً** لأن وظيفتَه المنصوصَ عليها باقية: مطابقةُ اسمِ المستند باسم
+# البطاقة، وهي أولى إشارات التعارض في MELK-0043 (الحالة ٣).
 os.environ.setdefault("DJANGO_SETTINGS_MODULE", "tests.settings_test")
 from verification.api import name_match  # noqa: E402
 
-cases = [
-    ("father", "محمد ابراهيم علي حسن", "ابراهيم علي حسن", name_match.MATCHED),
-    ("brother", "محمد ابراهيم علي حسن", "خالد ابراهيم علي حسن", name_match.MATCHED),
-    ("son", "محمد ابراهيم علي حسن", "احمد محمد ابراهيم علي", name_match.MATCHED),
-    ("self", "محمد ابراهيم علي حسن", "محمد إبراهيم على حسن", name_match.MATCHED),
-    ("mother", "محمد ابراهيم علي حسن", "فاطمه سعد محمود", name_match.UNRESOLVED),
-    ("principal", "محمد ابراهيم علي حسن", "أيُّ اسم", name_match.UNRESOLVED),
-    ("father", "محمد ابراهيم علي حسن", "لا صلةَ له", name_match.UNRESOLVED),
-]
-for relation, lister, holder, expected in cases:
-    result, basis = name_match.match(lister, holder, relation)
-    check(f"صلةُ {relation}: {expected}", result == expected,
-          f"got={result} basis={basis!r}")
-    check(f"  ومعها سببٌ مكتوب", bool(basis and basis.strip()))
+# «أ/إ/آ ← ا» و«ى ← ي» و«ة ← ه» وحذفُ الألقاب: بغيرها يُحال الواضحُ إلى
+# المراجِع بلا داعٍ، وهو أضيقُ عنقٍ في المنتج (MELK-0002).
+check("لقبٌ وهمزةٌ وألفٌ مقصورة لا تُغيّر الاسمَ بعد التطبيع",
+      name_match.fold("الحاج محمد إبراهيم على حسن")
+      == name_match.fold("محمد ابراهيم علي حسن"),
+      f'{name_match.fold("الحاج محمد إبراهيم على حسن")}')
+check("  و«فاطمة» = «فاطمه»", name_match.fold("فاطمة") == name_match.fold("فاطمه"))
+check("  والاسمُ يُجزَّأ أربعةَ أجزاء",
+      len(name_match.fold("محمد ابراهيم علي حسن")) == 4)
+check("  واللقبُ في غير المقدمة اسمٌ لا لقب",
+      name_match.fold("محمد الحاج") == ["محمد", "الحاج"])
 
-# **ولا قيمةَ `failed` في المعجم بحال** (MELK-0005): غيابُها هو القرار.
+# ═══ ولا بقايا للعدّاد في المخطط ولا في الكود ═══
+# **وهذا هو اختبارُ الإزالة**: حذفٌ بلا اختبارٍ يترك عموداً ناجياً في قاعدةٍ
+# قائمة، فيُقرأ بعد شهرٍ بياناتٍ صالحة.
 with conn.cursor() as c:
-    c.execute("select enumlabel from pg_enum e join pg_type t on t.oid = e.enumtypid"
-              " where t.typname = 'name_match_result'")
-    labels = {r[0] for r in c.fetchall()}
-check("ومعجمُ النتيجة قيمتان لا ثلاث", labels == {"matched", "unresolved"},
-      f"labels={labels}")
+    c.execute("select column_name from information_schema.columns"
+              " where table_schema='verification' and table_name='ownership_evidence'")
+    cols = {r[0] for r in c.fetchall()}
+leftover = {c for c in cols if c.startswith(("meter_", "name_match_"))}
+check("ولا عمودَ عدّادٍ باقٍ في الجدول", not leftover, f"leftover={sorted(leftover)}")
 
-print("\n=== 8. التطبيعُ العربي قبل المقارنة ===")
-# «أ/إ/آ ← ا» و«ى ← ي» و«ة ← ه» وحذفُ الألقاب: بغيرها تُحال حالاتٌ واضحةٌ
-# إلى المراجِع بلا داعٍ، وهو أضيقُ عنقٍ في المنتج (MELK-0002).
-result, _ = name_match.match("الحاج محمد إبراهيم على حسن",
-                             "محمد ابراهيم علي حسن", "self")
-check("لقبٌ وهمزةٌ وألفٌ مقصورة لا تمنع المطابقة", result == name_match.MATCHED,
-      f"got={result}")
+with conn.cursor() as c:
+    c.execute("select typname from pg_type where typname in"
+              " ('meter_kind','meter_relation','name_match_result')")
+    types = {r[0] for r in c.fetchall()}
+check("ولا معجمَ عدّادٍ باقٍ", not types, f"types={sorted(types)}")
 
 # ═════════════ ولا تنظيفَ لصفوف السجلّات ═════════════
 # **جُرِّب الحذفُ فسقط، وسقوطُه صواب.** `price_event` و`listing_event`

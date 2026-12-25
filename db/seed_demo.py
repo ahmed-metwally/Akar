@@ -236,10 +236,7 @@ def main():
         res = post(f"{VERIFY}/internal/evidence", {
             "lister_id": owner_id, "lister_name": names.get(owner_id, "مالك"),
             "property_id": str(property_id),
-            "primary_doc_kind": "registered_deed",
-            "meter_kind": "electricity",
-            "meter_holder_name": names.get(owner_id, "مالك"),
-            "meter_relation": "self"}, actor=owner_id)
+            "primary_doc_kind": "registered_deed"}, actor=owner_id)
         if isinstance(res, dict) and res.get("error") == "unreachable":
             sys.exit(f"خدمةُ verification لا تستجيب على {VERIFY} — شغّلها أولاً.")
         sent += 1

@@ -112,7 +112,6 @@ def evidence(request, evidence_id):
             raise Http404
         notes = review.rule_notes(
             doc_kind=view.get("primary_doc_kind"),
-            relation=view.get("meter_relation"),
         )
 
     return render(

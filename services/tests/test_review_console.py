@@ -251,20 +251,24 @@ def test_no_multiline_hash_comments_in_templates():
             assert "\n" not in m.group(1), f"{f.name}: {m.group(1)[:50]}"
 
 
-def test_enums_reach_the_reviewer_in_arabic():
-    """`matched` و`unresolved` قيمتا قاعدةٍ لا نصُّ شاشة. والشاشةُ عربية."""
+def test_no_meter_data_reaches_the_reviewer():
+    """العدّادُ أُزيل بالكامل (`0006`)، **فلا يُعرض منه شيءٌ على اللوحة**.
+
+    ولا يكفي حذفُ الأعمدة: حقلٌ باقٍ في قالبٍ يُقرأ «—» إلى الأبد، **ويُفهَم
+    نقصَ بياناتٍ لا قراراً بإزالتها**.
+    """
     review_py = (ROOT / "services/verification/api/review.py").read_text(
         encoding="utf-8"
     )
-    assert "NAME_MATCH_LABEL" in review_py
-    assert '"name_match_label"' in review_py
+    for token in ("METER_LABEL", "RELATION_LABEL", "NAME_MATCH_LABEL",
+                  "meter_relation", "name_match_result"):
+        assert token not in review_py, token
     for name in ("queue.html", "evidence.html"):
         tpl = (
             ROOT / "services/verification/api/templates/console" / name
         ).read_text(encoding="utf-8")
-        assert "name_match_label" in tpl
-        assert "{{ i.name_match_result" not in tpl
-        assert "{{ e.name_match_result" not in tpl
+        for token in ("meter", "name_match"):
+            assert token not in tpl, f"{name}: {token}"
 
 
 def test_no_django_admin_anywhere_in_verification():

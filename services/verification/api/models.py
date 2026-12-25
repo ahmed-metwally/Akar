@@ -27,14 +27,9 @@ class OwnershipEvidence(models.Model):
 
     primary_doc_kind = models.TextField()
 
-    meter_kind = models.TextField(null=True)
-    meter_holder_name = models.TextField(null=True)
-    meter_relation = models.TextField(null=True)
-    meter_exempt = models.BooleanField(default=False)
-    meter_exempt_reason = models.TextField(null=True)
-
-    name_match_result = models.TextField(null=True)
-    name_match_basis = models.TextField(null=True)
+    # **ولا حقولَ عدّادٍ هنا** — سبعةُ أعمدةٍ حُذفت في
+    # `db/verification/migrations/0006`: العدّادُ ليس شرطاً ولا معلومةً مساندة
+    # (قرارُ ٢٥ ديسمبر، ينسخ شرطَ العدّاد في MELK-0005).
 
     status = models.TextField(default="pending")
 

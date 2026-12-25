@@ -10,14 +10,10 @@
 <div class="card">
 {% if q.items %}
   <table>
-    <tr><th>المستند</th><th>العدّاد</th><th>مطابقةُ الاسم</th><th>الحالة</th><th>قُدِّم</th><th></th></tr>
+    <tr><th>المستند</th><th>الحالة</th><th>قُدِّم</th><th></th></tr>
     {% for i in q.items %}
     <tr>
       <td>{{ i.primary_doc_label }}</td>
-      <td>{{ i.meter_relation_label|default:"—" }}{% if i.meter_exempt %} <span class="pill">مُعفى</span>{% endif %}</td>
-      {% comment %} **النتيجةُ بلا سببٍ لا تُعرض وحدَها**: `unresolved` بغير أساسٍ مكتوب
-         تعني أن المراجِع يُعيد عملَ الآلة. {% endcomment %}
-      <td>{{ i.name_match_label|default:"—" }}{% if i.name_match_basis %} <span class="k">({{ i.name_match_basis }})</span>{% endif %}</td>
       <td><span class="pill">{{ i.status_label }}</span></td>
       <td class="k" dir="ltr">{{ i.submitted_at|slice:":10" }} {{ i.submitted_at|slice:"11:16" }}</td>
       <td><a class="btn ghost" href="{% url 'console-evidence' i.evidence_id %}">افتح</a></td>

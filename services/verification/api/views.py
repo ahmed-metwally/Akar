@@ -13,15 +13,14 @@ from rest_framework.views import APIView
 
 from _shared.db_identity import db_identity
 
-from . import decisions, name_match, review
+from . import decisions, review
 from .reviewer_auth import IsReviewerOrInternal
 from .models import OwnershipEvidence
 
 log = logging.getLogger(__name__)
 
-RELATIONS = {"self", "father", "mother", "brother", "son", "principal"}
+# **ولا معجمَ صلاتٍ ولا أنواعَ عدّادات**: حُذفت مع العدّاد في `0006`.
 DOC_KINDS = set(review.DOC_LABEL)
-METER_KINDS = set(review.METER_LABEL)
 
 
 def _actor(request):
@@ -67,41 +66,16 @@ class EvidenceSubmitView(APIView):
                 status=400,
             )
 
-        exempt = bool(data.get("meter_exempt"))
+        # **ولا بياناتِ عدّادٍ تُقبل ولا تُطلَب** (`0006`): المستندُ الأساسي
+        # وحدَه هو ما يُقدَّم هنا. **وما بقي من شروط الاعتماد**: نوعُ المستند ·
+        # وتحقُّقُ الهوية · ومطابقةُ اسم المستند باسم البطاقة · وانتفاءُ
+        # التعارض والاشتباه (MELK-0043). **وحقلٌ زائدٌ في أثقل استمارةٍ في
+        # المنتج خصمٌ من المؤشر الحاكم** (MELK-0016).
         row = OwnershipEvidence(
             lister_id=data["lister_id"],
             property_id=data["property_id"],
             primary_doc_kind=kind,
-            meter_exempt=exempt,
         )
-
-        if exempt:
-            reason = (data.get("meter_exempt_reason") or "").strip()
-            if not reason:
-                return Response(
-                    {"detail": "الإعفاءُ من العداد بسببٍ مكتوب: الفراغُ يُقرأ "
-                               "نسياناً، والسببُ يُقرأ قراراً."},
-                    status=400,
-                )
-            row.meter_exempt_reason = reason
-        else:
-            meter_kind = data.get("meter_kind")
-            holder = (data.get("meter_holder_name") or "").strip()
-            relation = data.get("meter_relation")
-            if meter_kind not in METER_KINDS or not holder or relation not in RELATIONS:
-                return Response(
-                    {"detail": "بياناتُ العداد ناقصةٌ أو غيرُ معروفة: النوعُ "
-                               "والاسمُ والصلة، أو إعفاءٌ بسبب."},
-                    status=400,
-                )
-            row.meter_kind = meter_kind
-            row.meter_holder_name = holder
-            row.meter_relation = relation
-            result, basis = name_match.match(
-                data.get("lister_name"), holder, relation
-            )
-            row.name_match_result = result
-            row.name_match_basis = basis
 
         with db_identity(data["lister_id"], "verification"):
             row.save(force_insert=True)
@@ -110,8 +84,6 @@ class EvidenceSubmitView(APIView):
             {
                 "evidence_id": str(row.id),
                 "status": row.status,
-                "name_match_result": row.name_match_result,
-                "name_match_basis": row.name_match_basis,
             },
             status=201,
         )
@@ -140,7 +112,6 @@ class ReviewRuleNotesView(APIView):
                 {
                     "items": review.rule_notes(
                         doc_kind=request.query_params.get("primary_doc_kind"),
-                        relation=request.query_params.get("meter_relation"),
                     )
                 }
             )

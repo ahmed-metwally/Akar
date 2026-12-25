@@ -12,6 +12,12 @@ set -a; . ./.env; set +a
 : "${SERVICE_DB_PASSWORD:?set SERVICE_DB_PASSWORD in .env}"
 # وسرُّه كذلك: `POSTGRES_PASSWORD` اسمٌ موروث من العنقود المحلي، ويبقى الافتراض
 export PGPASSWORD="${MIGRATION_DB_PASSWORD:-$POSTGRES_PASSWORD}"
+# **وترميزُ العميل صريحٌ لا متروكٌ للطرفية**: `psql` على وِندوز يأخذه من
+# صفحةِ ترميز الكونسول (WIN1252)، وملفاتُ الهجرة **عربيةٌ بترميز UTF-8** —
+# فيقرأ بايتاتِ UTF-8 على أنها WIN1252 ويموت بـ«no equivalent in encoding
+# UTF8» في أول تعليقٍ عربيّ. **والسلسلةُ كلُّها معلَّقةٌ بالعربية، فهذا سطرُ
+# تشغيلٍ لا تحسين.**
+export PGCLIENTENCODING="${PGCLIENTENCODING:-UTF8}"
 # دورُ الهجرات قابلٌ للضبط: على عنقودٍ محلي هو `postgres`، وعلى خدمةٍ مُدارة
 # (RDS · Cloud SQL · Azure) هو الدورُ المفوَّض الذي تُعطيك إياه الخدمة — و`postgres`
 # هناك إمّا غيرُ موجود أو دورُ المزوّد. و`0007` يسجّل مَن طبّق فعلاً، فيستثنيه الفاحص.

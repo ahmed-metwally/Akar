@@ -15,16 +15,8 @@
     <span class="pill">{{ e.status_label }}</span>
   </div>
   <div class="grid" style="margin-top:1rem">
-    <div><div class="k">العدّاد</div><div class="v">{{ e.meter_kind_label|default:"—" }}</div></div>
-    <div><div class="k">علاقةُ حاملِ العدّاد</div><div class="v">{{ e.meter_relation_label|default:"—" }}</div></div>
-    <div><div class="k">اسمُ حاملِ العدّاد</div><div class="v">{{ e.meter_holder_name|default:"—" }}</div></div>
-    <div><div class="k">مطابقةُ الاسم</div><div class="v">{{ e.name_match_label|default:"—" }}</div></div>
-    <div><div class="k">أساسُ المطابقة</div><div class="v">{{ e.name_match_basis|default:"—" }}</div></div>
     <div><div class="k">قُدِّم</div><div class="v" dir="ltr">{{ e.submitted_at|slice:":10" }} {{ e.submitted_at|slice:"11:16" }}</div></div>
   </div>
-  {% if e.meter_exempt %}
-    <p class="note" style="margin-top:1rem">مُعفى من العدّاد — {{ e.meter_exempt_reason|default:"بلا سبب مكتوب" }}</p>
-  {% endif %}
 </div>
 
 {% comment %} **إشاراتٌ تُعرض ولا تحكم** (MELK-0020 · تذكرة 11/01): قاعداتٌ كُتبت في حالاتٍ
@@ -36,7 +28,7 @@
   <ul style="margin:0;padding-inline-start:1.2rem">
     {% for n in notes %}{% if n.rule_note %}
       <li style="margin-bottom:.35rem">{{ n.rule_note }}
-        <span class="k">— {{ n.status }}{% if n.meter_relation_label %} · {{ n.meter_relation_label }}{% endif %}</span></li>
+        <span class="k">— {{ n.status }}</span></li>
     {% endif %}{% endfor %}
   </ul>
 </div>
