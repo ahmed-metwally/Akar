@@ -36,6 +36,12 @@ class Property(models.Model):
     approx_radius_m = models.IntegerField()
     attributes = models.JSONField()
     public_listing_count = models.SmallIntegerField()
+
+    # **المبنى، والموضعُ فيه** (#34). و`null` مقصودةٌ لا ناقصة: فيلّا أو أرضٌ
+    # أو عقارٌ لم يجد صاحبُه مبناه بعد.
+    building_id = models.UUIDField(null=True)
+    floor_number = models.IntegerField(null=True)
+    unit_number = models.TextField(null=True)
     created_at = models.DateTimeField()
 
     class Meta:

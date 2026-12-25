@@ -55,6 +55,10 @@ def _property_view(prop: Property) -> dict:
         # دائرةٌ لا دبوس، ومركزُها ليس نقطةَ المبنى.
         "approx_center": None if point is None else {"lat": point.y, "lon": point.x},
         "approx_radius_m": prop.approx_radius_m,
+        # الموضعُ في المبنى: ما يُميِّز وحدةً من أختها على الشاشة التي يختار
+        # فيها المُعلِن عقارَه بدل أن يُنشئ مكرَّراً (#34 · MELK-0015 §2).
+        "floor_number": prop.floor_number,
+        "unit_number": prop.unit_number,
     }
 
 
@@ -184,3 +188,21 @@ def detail(listing_id):
         for row in history
     ]
     return view
+
+
+def properties_in_building(building_id: str) -> dict:
+    """عقاراتُ مبنىً واحد — الشاشةُ التي يقع فيها فعلُ إزالة التكرار.
+
+    **وهي الأصلُ البيانيُّ الأول** (MELK-0015 §2): اختيارُ المُعلِن عقاراً
+    موجوداً بدل إنشاء جديدٍ هو إزالةُ التكرار نفسُها. فالترتيبُ بالطابق ثم
+    الوحدة — كما يقرأ إنسانٌ لوحةَ مبنى — لا بتاريخ إدخال.
+
+    **ولا يُرشَّح بالنشر هنا**: المُعلِن يبحث عن **عقاره**، وعقارُه قد لا يكون
+    معروضاً. فترشيحُ غير المنشور يُخفيه عنه فيُنشئ مكرَّراً — وهو العطبُ الذي
+    وُجدت هذه الشاشةُ لمنعه.
+    """
+    rows = (
+        Property.objects.filter(building_id=building_id)
+        .order_by("floor_number", "unit_number", "id")
+    )
+    return {"items": [_property_view(p) for p in rows]}
