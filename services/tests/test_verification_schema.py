@@ -259,11 +259,42 @@ check(
     str(q("select * from rls_enforcement_problems()")),
 )
 
-# و`app_is_admin()` لم تُستبدل هنا — استبدالُها بصلاحية المراجِع تذكرةٌ أخرى (14).
+# ═══ صلاحيةُ المراجِع حلّت محلَّ صلاحية الإدارة — والحارسُ يحرس ما صار قائماً ═══
+#
+# كان هنا تأكيدٌ أن `app_is_reviewer` **غيرُ موجودة**، ونصُّه «استبدالُها تذكرةٌ
+# أخرى (14)». ونُفِّذت تذكرةُ 14: `db/migrations/0009_named_reviewer.sql` تُنشئ
+# الدالّةَ، وعليها تقوم سياساتُ `verification` ودالّةُ القرار نفسُها.
+#
+# **فبقاءُ التأكيد كما كان يجعله يحرس حالةً انتهت**: أحمرُ لا يدلّ على عطب،
+# والحمرةُ التي لا تدلّ تصير عاديةً فتختفي فيها حمرةٌ حقيقيةٌ يوماً.
+#
+# **ولا يُقلب التأكيدُ ليمرّ — بل يُستبدل**: يسقط تأكيدُ الغياب، ويحلّ محلَّه
+# ثلاثةٌ تحرس نفسَ الحدّ بعد أن صار قائماً. فلا يُستبدل الأحمرُ بفراغ.
+
 check(
-    "app_is_admin() لم تُستبدل في هذه التذكرة",
+    "app_is_reviewer() موجودةٌ — تذكرةُ 14 نُفِّذت",
     val("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace"
-        " where p.proname = 'app_is_reviewer'") == 0,
+        " where p.proname = 'app_is_reviewer'") >= 1,
+)
+check(
+    "وسياساتُ verification تحرس بها لا بصلاحية الإدارة",
+    val("select count(*) from pg_policies"
+        " where schemaname = 'verification' and qual ilike '%app_is_reviewer%'") >= 2,
+    str(val("select count(*) from pg_policies where schemaname = 'verification'"
+            " and qual ilike '%app_is_reviewer%'")),
+)
+check(
+    "ولا سياسةَ في verification تحرس بـapp_is_admin()",
+    val("select count(*) from pg_policies where schemaname = 'verification'"
+        " and (coalesce(qual,'') || coalesce(with_check,'')) ilike '%app_is_admin%'") == 0,
+    str(q("select policyname from pg_policies where schemaname = 'verification'"
+          " and (coalesce(qual,'') || coalesce(with_check,'')) ilike '%app_is_admin%'")),
+)
+check(
+    "ودالّةُ القرار نفسُها تسأل app_is_reviewer()",
+    val("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace"
+        " where n.nspname = 'verification' and p.prokind = 'f'"
+        " and p.prosrc ilike '%app_is_reviewer%'") >= 1,
 )
 
 print("\n" + "=" * 48)
