@@ -301,8 +301,8 @@ check(
 # ═══ وبوّابةُ المستند نفسُها — وهي ما لم يكن أحدٌ يحرسه ═══
 # `authorize_document_read` هي المنفذُ الوحيد: `verification_document` بلا سياسةِ
 # RLS أصلاً، و`revoke all` عن دور التطبيق، و«functions only». فحارسُها هو الحدّ.
-# وكانت تحرس بـ`app_is_admin()` حتى `0010` خلافاً لما أعلنه `0009` — والفهرسُ
-# الفريدُ على `is_reviewer` يمنع أكثرَ من واحد، و`is_admin` بلا قيد.
+# وكانت تحرس بـ`app_is_admin()` حتى `verification/0007` خلافاً لما أعلنه `0009` —
+# والفهرسُ الفريدُ على `is_reviewer` يمنع أكثرَ من واحد، و`is_admin` بلا قيد.
 _auth_src = val("select p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace"
                 " where n.nspname = 'verification' and p.proname = 'authorize_document_read'") or ""
 check(
@@ -312,6 +312,14 @@ check(
 check(
     "ولا تحرس بـapp_is_admin() — الإدارةُ ليست المراجعة (MELK-0002)",
     "app_is_admin" not in _auth_src,
+)
+# **ولا نسخةَ دخيلةٌ في `public`**: صياغةٌ أولى غيرُ مؤهَّلةٍ أنشأتها هناك بدل أن
+# تستبدل الأصل، فبقيت الثغرةُ مفتوحةً وظُنّت مُغلَقة. وهي بمسارٍ خاطئ فتسقط عند أول
+# نداء، **لكنها تُقدَّم على الأصل لمن مسارُه `public` أولاً**.
+check(
+    "ولا نسخةَ ثانيةٌ منها في public",
+    val("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace"
+        " where n.nspname = 'public' and p.proname = 'authorize_document_read'") == 0,
 )
 check(
     "ودالّةُ القرار نفسُها تسأل app_is_reviewer()",
