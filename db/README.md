@@ -1,4 +1,14 @@
 # قاعدة البيانات
+> **وتطبيقُ ملفٍ واحدٍ باليد يلزمه `PGCLIENTENCODING=UTF8`.** `psql` على وِندوز يأخذ
+> `client_encoding` من صفحةِ ترميز الكونسول (WIN1252)، فيموت على أول تعليقٍ عربيٍّ بـ
+> «character with byte sequence 0x8f … has no equivalent». و`apply.sh` يضبطه لنفسه،
+> **والنداءُ المباشرُ لا يرثه**:
+>
+> ```bash
+> PGCLIENTENCODING=UTF8 PGPASSWORD=… psql -h localhost -p 5433 -U postgres -d … \
+>   -v ON_ERROR_STOP=1 -f db/migrations/XXXX_….sql
+> ```
+
 
 Postgres محلي بالكامل في التطوير (`docker-compose.yml`)، ومنصة الإنتاج قرار مؤجَّل. و**لا قاعدة مشتركة**:
 لكل خدمةٍ من الحدود التسعة مخططُها وسلسلةُ هجراتها (MELK-0014 · MELK-0022 · `.scratch/00-product-spec/spec.md`
