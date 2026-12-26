@@ -188,6 +188,62 @@ for module in ("read.py", "views.py"):
     text = (ROOT / "catalog_listings" / "api" / module).read_text(encoding="utf-8")
     check(f"ولا يُستورَد نموذجُ الكتابة في {module}", "write_models" not in text)
 
+print("\n=== 9. ولا يترك هذا الاختبارُ انحرافاً يُفشل غيرَه ===")
+# **هذا البندُ وُلد من عطبٍ حقيقيّ** (٢٦ ديسمبر ٢٠٢٦): البندُ ٤ أعلاه ينشر
+# الإعلانَ بـSQL خام — `update listings.listing set status='published'` — لأن
+# المقصودَ هناك هو قيدُ القاعدة لا مسارُ النشر. **لكنّ `publish.py` هو من يكتب
+# `public_listing_count`**، فالنشرُ الخامُ يترك العقارَ بعدٍّ صفر.
+#
+# وعقارٌ عدُّه صفر لا يُقرأ (`public_listing_count > 0`)، و`read.feed` **يُسقط
+# الصفَّ من `items` ويُبقيه في `total`** — بقصدٍ صريح: بطاقةٌ نصفُها فارغ أسوأ
+# من صفٍّ غائب. فكان الأثرُ أن `test_listing_read` يفشل بـ«6 ≠ 5» **في كلِّ
+# جولةٍ تالية**، بلا صلةٍ ظاهرةٍ بهذا الملف، وكان `docker compose down -v`
+# يُخفيه. أي: الطقمُ كان يعمل مرةً واحدةً لكلِّ قاعدة.
+#
+# **فلا يُصحَّح بتنظيفِ صفٍّ، بل بتشغيل الاستدراك نفسِه** — وهو مسارٌ لم يكن
+# مُختبَراً أصلاً رغم أن `MELK-0022` يسنده: الكتابتان على اتصالين بلا معاملةٍ
+# تجمعهما، فالانحرافُ احتمالُ إنتاجٍ لا أثرُ اختبار.
+with conn.cursor() as c:
+    c.execute("select property_id from listings.listing where id = %s", (str(listing_id),))
+    published_property = c.fetchone()[0]
+
+
+def projection():
+    with conn.cursor() as c:
+        c.execute(
+            "select p.public_listing_count,"
+            " (select count(*) from listings.listing l"
+            "   where l.property_id = p.id and l.status = 'published')"
+            " from catalog.property p where p.id = %s", (str(published_property),))
+        return c.fetchone()
+
+
+stored, actual = projection()
+# **والانحرافُ يُؤكَّد قبل تصحيحه**: حارسٌ على حالةٍ لا تقع هو حارسٌ خاوٍ يمرّ
+# أبداً — وهو بعينه ما كان في `#220` قبل استبداله.
+check("الإسقاطُ منحرفٌ بعد نشرٍ خام — فالحارسُ ليس خاوياً",
+      stored != actual, f"stored={stored} actual={actual}")
+
+fix = subprocess.run(
+    [sys.executable, str(ROOT / "catalog_listings" / "manage.py"),
+     "reconcile_listing_counts", "--actor-id", str(ADMIN)],
+    capture_output=True, text=True, env=env, encoding="utf-8", errors="replace",
+)
+check("وأمرُ الاستدراك ينجح", fix.returncode == 0, fix.stderr[-300:])
+stored, actual = projection()
+check("ويُطابق الإسقاطَ بالإعلانات المنشورة",
+      stored == actual, f"stored={stored} actual={actual}")
+
+# **ولا يبقى عقارٌ منحرفٌ في القاعدة كلِّها** — لا هذا وحدَه. فالطقمُ يُسلِّم
+# قاعدةً نظيفةً لمن بعده، وهو شرطُ أن يعمل أكثرَ من مرة.
+with conn.cursor() as c:
+    c.execute(
+        "select count(*) from catalog.property p where p.public_listing_count <>"
+        " (select count(*) from listings.listing l"
+        "   where l.property_id = p.id and l.status = 'published')")
+    drifted = c.fetchone()[0]
+check("ولا عقارَ منحرفٌ في القاعدة بعدها", drifted == 0, f"منحرف={drifted}")
+
 conn.close()
 print("\n" + "=" * 48)
 print(f"نجح {ok} · فشل {fail}")
