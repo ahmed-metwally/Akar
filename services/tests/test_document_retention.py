@@ -64,6 +64,12 @@ with owner.cursor() as c:
     c.execute("""insert into verification.verification (id, user_id, level, document_hash)
                  values (%s, %s, 'utility_bill', %s)""",
               (V_ID, U_OWNER, f"h-{SUF}"))
+    # **الطقمُ كان يعمل مرةً واحدةً على كل قاعدة**: `retention_policy_one_current_idx`
+    # يسمح بنسخةٍ ساريةٍ واحدة، والطقمُ يترك `v2-{SUF}` ساريةً في آخره — فثاني
+    # تشغيلٍ يسقط بـ`duplicate key` قبل أول تأكيد. ونسخُ النسخةِ السارية يجعله
+    # آمنَ التكرار، ولا أثرَ له على قاعدةٍ نظيفة.
+    c.execute("update verification.retention_policy set superseded_at = now()"
+              " where superseded_at is null")
     c.execute("insert into verification.retention_policy (version, policy_hash) values (%s, %s)",
               (f"v1-{SUF}", f"hash-v1-{SUF}"))
 
