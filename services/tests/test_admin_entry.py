@@ -56,6 +56,11 @@ env = {
     **os.environ,
     "PYTHONPATH": f"{ROOT}{os.pathsep}{ROOT / 'catalog_listings'}",
     "DJANGO_SECRET_KEY": os.environ.get("DJANGO_SECRET_KEY", "test-only"),
+    # **الأمرُ يطبع عربيةً، والأنبوبُ على وِندوز افتراضُه cp1252** — فيسقط
+    # الأمرُ نفسُه بـ`UnicodeEncodeError` عند الطباعة لا عند العمل: الصفُّ
+    # يُدرَج فعلاً، والاختبارُ يقرأ `returncode != 0` فيحسبه فشلاً. وهو نفسُ
+    # عائلةِ `PGCLIENTENCODING` في `apply.sh`: بيئةٌ لا منطق.
+    "PYTHONIOENCODING": "utf-8",
 }
 run = subprocess.run(
     [sys.executable, str(ROOT / "catalog_listings" / "manage.py"), "enter_listing",
@@ -63,7 +68,7 @@ run = subprocess.run(
      "--area-id", "EG007014", "--type", "house", "--area", "200",
      "--purpose", "sale", "--price", "2200000", "--rooms", "4",
      "--lat", "30.728", "--lon", "31.671", "--note", "اختبار"],
-    capture_output=True, text=True, env=env,
+    capture_output=True, text=True, env=env, encoding="utf-8", errors="replace",
 )
 
 print("\n=== 1. الأمرُ يُدخل، ولا يَنشر ===")
@@ -170,7 +175,12 @@ print("\n=== 8. نموذجُ القراءة لا يحمل ما لا يُعرض =
 # فبحثٌ نصّيٌّ ساذج يصطاد شرحَ الغياب ويعدّه حضوراً.
 read_models = (ROOT / "catalog_listings" / "api" / "models.py").read_text(encoding="utf-8")
 declared = set(re.findall(r"^\s{4}(\w+)\s*=\s*(?:models|gis)\.", read_models, re.M))
-for field in ("location", "entered_by", "ownership_proven", "ownership_decision"):
+# **و`location` خرج من هذه القائمة بقرارِ ٢٤ ديسمبر** (`catalog/0017_exact_location.sql`
+# · MELK-0050): دبوسٌ على الموضع الدقيق لا دائرة. وكان هنا لأن `0002` أضاف
+# `approx_center` مُزاحاً و«ما لا يُحمَل لا يُسرَّب». **فبقاؤه هنا حراسةُ حالةٍ
+# انتهت** — وهو بعينه ما كان في `test_verification_schema` قبل `#220`.
+# **والثمنُ مُقَرٌّ به في `0017` نصّاً**: الموضعُ علنيٌّ لكلِّ زائرٍ بلا تسجيل.
+for field in ("entered_by", "ownership_proven", "ownership_decision"):
     check(f"`{field}` ليس حقلاً في نموذج القراءة", field not in declared,
           f"declared={sorted(declared)}")
 check("والنموذجُ ليس فارغاً، فالفحصُ أعلاه ليس خاوياً", len(declared) > 8)
