@@ -21,7 +21,7 @@ export default function AboutPage() {
           <h2 className="card__title">ما الذي يُثبَت</h2>
           <p className="card__body">
             هوية المُعلِن مرةً واحدة، وملكيةُ كلِّ عقارٍ على حدة: مستندٌ أساسيٌّ
-            وملكيةُ عدّاد، يراجعهما إنسانٌ ويكتب القاعدة التي حكم بها.
+            يراجعه إنسانٌ ويكتب القاعدة التي حكم بها.
           </p>
         </article>
         <article className="card card--step">

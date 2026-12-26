@@ -28,8 +28,7 @@ export default function OwnersPage() {
           <h2 className="card__title">تُثبت ملكيةَ كلِّ عقار</h2>
           <p className="card__body">
             مستندٌ أساسيّ — سندٌ مسجّل، أو حكمُ صحةٍ ونفاذ، أو إعلامُ وراثة، أو
-            عقدٌ عرفيّ، أو توكيلٌ خاصٌّ بالعقار — ومعه ملكيةُ عدّادٍ واحد: كهرباء
-            أو غاز أو مياه.
+            عقدٌ عرفيّ، أو توكيلٌ خاصٌّ بالعقار. <strong>ولا يُطلب عدّاد.</strong>
           </p>
         </article>
         <article className="card card--step">
@@ -44,11 +43,11 @@ export default function OwnersPage() {
 
       <div className="grid grid--3" style={{ marginTop: 18 }}>
         <article className="card card--step">
-          <h2 className="card__title">العدّادُ باسم غيرك؟</h2>
+          <h2 className="card__title">السندُ باسم غيرك؟</h2>
           <p className="card__body">
-            عدمُ نقل العدّاد في مصر هو القاعدة لا الاستثناء. فيُقبل العدّادُ باسم
-            الأب أو الأم أو الأخ أو الابن أو الموكِّل — وما لم تُطابقه الآلةُ
-            يراه إنسان، ولا يُرفض لأنها لم تُطابقه.
+            الميراثُ والشراءُ بعقدٍ عرفيٍّ قديم يتركان الورقةَ باسمِ غيرِ صاحبها
+            اليوم — وهو في مصر القاعدة لا الاستثناء. فيُحال ما لا تُطابقه الآلةُ
+            إلى مراجِعٍ يراه، <strong>ولا يُرفض لأنها لم تُطابقه.</strong>
           </p>
         </article>
         <article className="card card--step">
