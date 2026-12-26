@@ -48,6 +48,7 @@ python tests/test_service_client.py || failed+=("test_service_client")
 # Runtime tests need the service project on the path and no database.
 PYTHONPATH="$PWD:$PWD/identity" python tests/test_service_runtime.py || failed+=("test_service_runtime")
 # The Gateway owns no schema, so its tests must never reach Postgres.
+PYTHONPATH="$PWD:$PWD/analytics" python tests/test_visit_capture.py || failed+=("test_visit_capture")
 PYTHONPATH="$PWD:$PWD/gateway" python tests/test_gateway.py || failed+=("test_gateway")
 # The interface contract: fails on any difference that was not deposited.
 PYTHONPATH="$PWD:$PWD/gateway" python tests/test_contract.py || failed+=("test_contract")
