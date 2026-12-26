@@ -8,6 +8,7 @@ from api.views import (
     ListingFeedView,
     ListingSearchView,
     MeView,
+    VisitEventView,
 )
 
 urlpatterns = [
@@ -22,4 +23,6 @@ urlpatterns = [
     path("areas/with-listings", AreasWithListingsView.as_view(),
          name="areas-with-listings"),
     path("areas/shapes", AreaShapesView.as_view(), name="area-shapes"),
+    # قياسُ الزيارة (MELK-0051). عامّةٌ لأن أكثرَ ما يُقاس زيارةُ من لم يسجّل.
+    path("visits", VisitEventView.as_view(), name="visit-event"),
 ]

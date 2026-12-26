@@ -153,3 +153,54 @@ class AreaShapesSerializer(serializers.Serializer):
 
     type = serializers.CharField()
     features = serializers.ListField(child=serializers.DictField())
+
+
+class VisitEventRequestSerializer(serializers.Serializer):
+    """حدثُ تصفُّحٍ واحد كما يُرسله العميل (MELK-0051).
+
+    **والمعرّفان اختياريّان بقصد**: أولُ زيارةٍ لا تحملهما، فيُولَّدان ويُرجَعان —
+    وبإلزامهما يصير على العميل أن يَخترع معرّفاً قبل أن يَعرف شكلَه.
+
+    **والعنوانُ ليس حقلاً هنا**: يُقرأ من الطلب في الـ Gateway، ولو قُبل من الجسم
+    لصار كلُّ زائرٍ قادراً على إعلان جغرافيةٍ ليست له.
+    """
+
+    visitor_id = serializers.UUIDField(required=False, allow_null=True)
+    visit_id = serializers.UUIDField(required=False, allow_null=True)
+    kind = serializers.ChoiceField(
+        choices=["page_view", "search", "listing_view", "save_search",
+                 "contact_click", "signup", "publish_start"],
+        default="page_view",
+    )
+    entry_path = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    referrer_host = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    utm_source = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    utm_medium = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    utm_campaign = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    locale = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    # **ولا حقلَ موضعٍ مأذونٍ به بعد.** `geo_source = 'granted'` يلزمه شيئان لا
+    # وجودَ لهما اليوم: موضعٌ في الواجهة يطلب إذنَ المتصفّح، ومسارٌ يُحوّل النقطةَ
+    # إلى عقدةٍ إدارية (`catalog` لا يَعرض بحثاً بالنقطة). فلا يُعلَن في العقد
+    # حقلٌ لا تستطيع المنظومةُ الوفاءَ به — وإعلانُه يجعل العميلَ يُرسل ما يُهمَل.
+    # أبعادُ النيّة: ما تصفَّحه لا ما هو فيه.
+    area_id = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    purpose = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    property_type = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    price_min = serializers.DecimalField(max_digits=14, decimal_places=2,
+                                         required=False, allow_null=True)
+    price_max = serializers.DecimalField(max_digits=14, decimal_places=2,
+                                         required=False, allow_null=True)
+    listing_reference = serializers.CharField(required=False, allow_blank=True,
+                                              allow_null=True)
+
+
+class VisitAckSerializer(serializers.Serializer):
+    """ما يُرجَع للعميل ليحفظه ويُرسله في التالي.
+
+    **و`session_gap_minutes` هو عمرُ كعكةِ الجلسة نفسُه** — يُرجَع بدل أن يُكتب
+    في الواجهة، فيبقى المصدرُ واحداً: قيمةٌ في مخطط الخدمة (MELK-0023).
+    """
+
+    visitor_id = serializers.UUIDField()
+    visit_id = serializers.UUIDField()
+    session_gap_minutes = serializers.IntegerField()

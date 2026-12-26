@@ -171,6 +171,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * يُسجّل حدثَ تصفُّحٍ ويُرجع معرّفَي الزائر والجلسة
+         * @description يستقبل حدثَ تصفُّحٍ واحداً — للمشترك ولغير المشترك (MELK-0051).
+         *
+         *     **عامّةٌ بلا مصادقة بقصد**: أكثرُ ما يُقاس زيارةُ من لم يسجّل، وهي قناةُ
+         *     الاكتساب كلُّها (MELK-0029). والمعرّفُ مستعارٌ لا هوية.
+         *
+         *     **ولا يُربط زائرٌ بحسابٍ من هنا**: الربطُ يقع في مسار تسجيل الدخول حين
+         *     تُصدَر الجلسة، لأن نقطةً عامّةً تربط زائراً بحسابٍ تجعل أيَّ أحدٍ ينسب
+         *     تصفُّحَه إلى حسابِ غيره — تلويثُ القياس من الخارج بلا مصادقة.
+         */
+        post: operations["recordVisitEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -241,6 +268,17 @@ export interface components {
             node: components["schemas"]["AreaNode"] | null;
             children: components["schemas"]["AreaNode"][];
         };
+        /**
+         * @description * `page_view` - page_view
+         *     * `search` - search
+         *     * `listing_view` - listing_view
+         *     * `save_search` - save_search
+         *     * `contact_click` - contact_click
+         *     * `signup` - signup
+         *     * `publish_start` - publish_start
+         * @enum {string}
+         */
+        KindEnum: "page_view" | "search" | "listing_view" | "save_search" | "contact_click" | "signup" | "publish_start";
         /**
          * @description إعلانٌ واحد: خصائصُه الإلزامية وصورُه وتاريخُ سعر **عقاره**.
          *
@@ -396,6 +434,50 @@ export interface components {
             finishing: string | null;
             /** @description الطابق. */
             floor: number | null;
+        };
+        /**
+         * @description ما يُرجَع للعميل ليحفظه ويُرسله في التالي.
+         *
+         *     **و`session_gap_minutes` هو عمرُ كعكةِ الجلسة نفسُه** — يُرجَع بدل أن يُكتب
+         *     في الواجهة، فيبقى المصدرُ واحداً: قيمةٌ في مخطط الخدمة (MELK-0023).
+         */
+        VisitAck: {
+            /** Format: uuid */
+            visitor_id: string;
+            /** Format: uuid */
+            visit_id: string;
+            session_gap_minutes: number;
+        };
+        /**
+         * @description حدثُ تصفُّحٍ واحد كما يُرسله العميل (MELK-0051).
+         *
+         *     **والمعرّفان اختياريّان بقصد**: أولُ زيارةٍ لا تحملهما، فيُولَّدان ويُرجَعان —
+         *     وبإلزامهما يصير على العميل أن يَخترع معرّفاً قبل أن يَعرف شكلَه.
+         *
+         *     **والعنوانُ ليس حقلاً هنا**: يُقرأ من الطلب في الـ Gateway، ولو قُبل من الجسم
+         *     لصار كلُّ زائرٍ قادراً على إعلان جغرافيةٍ ليست له.
+         */
+        VisitEventRequestRequest: {
+            /** Format: uuid */
+            visitor_id?: string | null;
+            /** Format: uuid */
+            visit_id?: string | null;
+            /** @default page_view */
+            kind: components["schemas"]["KindEnum"];
+            entry_path?: string | null;
+            referrer_host?: string | null;
+            utm_source?: string | null;
+            utm_medium?: string | null;
+            utm_campaign?: string | null;
+            locale?: string | null;
+            area_id?: string | null;
+            purpose?: string | null;
+            property_type?: string | null;
+            /** Format: decimal */
+            price_min?: string | null;
+            /** Format: decimal */
+            price_max?: string | null;
+            listing_reference?: string | null;
         };
     };
     responses: never;
@@ -682,6 +764,43 @@ export interface operations {
                 content?: never;
             };
             /** @description A service behind the Gateway could not be reached, so the request could not be authorised. Nobody is let through. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recordVisitEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VisitEventRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitAck"];
+                };
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
             503: {
                 headers: {
                     [name: string]: unknown;

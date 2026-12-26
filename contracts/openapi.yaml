@@ -352,6 +352,41 @@ paths:
         '503':
           description: A service behind the Gateway could not be reached, so the request
             could not be authorised. Nobody is let through.
+  /api/v1/visits:
+    post:
+      operationId: recordVisitEvent
+      description: |-
+        يستقبل حدثَ تصفُّحٍ واحداً — للمشترك ولغير المشترك (MELK-0051).
+
+        **عامّةٌ بلا مصادقة بقصد**: أكثرُ ما يُقاس زيارةُ من لم يسجّل، وهي قناةُ
+        الاكتساب كلُّها (MELK-0029). والمعرّفُ مستعارٌ لا هوية.
+
+        **ولا يُربط زائرٌ بحسابٍ من هنا**: الربطُ يقع في مسار تسجيل الدخول حين
+        تُصدَر الجلسة، لأن نقطةً عامّةً تربط زائراً بحسابٍ تجعل أيَّ أحدٍ ينسب
+        تصفُّحَه إلى حسابِ غيره — تلويثُ القياس من الخارج بلا مصادقة.
+      summary: يُسجّل حدثَ تصفُّحٍ ويُرجع معرّفَي الزائر والجلسة
+      tags:
+      - visits
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VisitEventRequestRequest'
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VisitAck'
+          description: ''
+        '400':
+          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
+            بدلاً منها شيءٌ مصنوع.
+        '503':
+          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
+            بدلاً منها شيءٌ مصنوع.
 components:
   schemas:
     Account:
@@ -478,6 +513,24 @@ components:
       required:
       - children
       - node
+    KindEnum:
+      enum:
+      - page_view
+      - search
+      - listing_view
+      - save_search
+      - contact_click
+      - signup
+      - publish_start
+      type: string
+      description: |-
+        * `page_view` - page_view
+        * `search` - search
+        * `listing_view` - listing_view
+        * `save_search` - save_search
+        * `contact_click` - contact_click
+        * `signup` - signup
+        * `publish_start` - publish_start
     ListingDetail:
       type: object
       description: |-
@@ -714,6 +767,89 @@ components:
       - finishing
       - floor
       - rooms
+    VisitAck:
+      type: object
+      description: |-
+        ما يُرجَع للعميل ليحفظه ويُرسله في التالي.
+
+        **و`session_gap_minutes` هو عمرُ كعكةِ الجلسة نفسُه** — يُرجَع بدل أن يُكتب
+        في الواجهة، فيبقى المصدرُ واحداً: قيمةٌ في مخطط الخدمة (MELK-0023).
+      properties:
+        visitor_id:
+          type: string
+          format: uuid
+        visit_id:
+          type: string
+          format: uuid
+        session_gap_minutes:
+          type: integer
+      required:
+      - session_gap_minutes
+      - visit_id
+      - visitor_id
+    VisitEventRequestRequest:
+      type: object
+      description: |-
+        حدثُ تصفُّحٍ واحد كما يُرسله العميل (MELK-0051).
+
+        **والمعرّفان اختياريّان بقصد**: أولُ زيارةٍ لا تحملهما، فيُولَّدان ويُرجَعان —
+        وبإلزامهما يصير على العميل أن يَخترع معرّفاً قبل أن يَعرف شكلَه.
+
+        **والعنوانُ ليس حقلاً هنا**: يُقرأ من الطلب في الـ Gateway، ولو قُبل من الجسم
+        لصار كلُّ زائرٍ قادراً على إعلان جغرافيةٍ ليست له.
+      properties:
+        visitor_id:
+          type: string
+          format: uuid
+          nullable: true
+        visit_id:
+          type: string
+          format: uuid
+          nullable: true
+        kind:
+          allOf:
+          - $ref: '#/components/schemas/KindEnum'
+          default: page_view
+        entry_path:
+          type: string
+          nullable: true
+        referrer_host:
+          type: string
+          nullable: true
+        utm_source:
+          type: string
+          nullable: true
+        utm_medium:
+          type: string
+          nullable: true
+        utm_campaign:
+          type: string
+          nullable: true
+        locale:
+          type: string
+          nullable: true
+        area_id:
+          type: string
+          nullable: true
+        purpose:
+          type: string
+          nullable: true
+        property_type:
+          type: string
+          nullable: true
+        price_min:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        price_max:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,12}(?:\.\d{0,2})?$
+          nullable: true
+        listing_reference:
+          type: string
+          nullable: true
   securitySchemes:
     sessionToken:
       type: http

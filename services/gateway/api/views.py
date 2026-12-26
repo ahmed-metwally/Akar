@@ -17,8 +17,12 @@ from api.serializers import (
     AccountSerializer,
     ListingDetailSerializer,
     ListingPageSerializer,
+    VisitAckSerializer,
+    VisitEventRequestSerializer,
 )
-from clients import catalog_listings
+from django.conf import settings
+
+from clients import analytics, catalog_listings
 
 
 class MeView(APIView):
@@ -346,3 +350,61 @@ class AreaShapesView(APIView):
             level=request.query_params.get("level"),
         )
         return failure or Response(payload)
+
+
+def _client_ip(request) -> str | None:
+    """عنوانُ الزائر — من ترويسةٍ مُسمّاةٍ صراحةً، وإلا `REMOTE_ADDR`.
+
+    **وترويسةٌ يُوثَق بها بلا شرطٍ هي ترويسةٌ يكتبها الزائرُ بنفسه**: سطرٌ واحدٌ
+    في `curl` يجعل جغرافيتَه ما شاء، ويُبنى تقريرُ الحملة على ما لفّقه. فلا تُقرأ
+    إلا إن سُمّيت في `TRUSTED_CLIENT_IP_HEADER` — أي في نشرةٍ يُعرف فيها أن الوكيل
+    يكتبها **ويَمسح ما جاء من الخارج**. وبغير ضبطٍ يبقى `REMOTE_ADDR`، وهو خطأٌ
+    آمن: يُفقد دقةً ولا يَقبل تزويراً.
+    """
+    header = getattr(settings, "TRUSTED_CLIENT_IP_HEADER", "")
+    if header:
+        raw = request.META.get(header, "")
+        if raw:
+            # الأيسرُ هو الزائر حين يُلحِق الوكيلُ نفسَه — وهذا شرطُ الثقة أعلاه.
+            return raw.split(",")[0].strip() or None
+    return request.META.get("REMOTE_ADDR") or None
+
+
+class VisitEventView(APIView):
+    """يستقبل حدثَ تصفُّحٍ واحداً — للمشترك ولغير المشترك (MELK-0051).
+
+    **عامّةٌ بلا مصادقة بقصد**: أكثرُ ما يُقاس زيارةُ من لم يسجّل، وهي قناةُ
+    الاكتساب كلُّها (MELK-0029). والمعرّفُ مستعارٌ لا هوية.
+
+    **ولا يُربط زائرٌ بحسابٍ من هنا**: الربطُ يقع في مسار تسجيل الدخول حين
+    تُصدَر الجلسة، لأن نقطةً عامّةً تربط زائراً بحسابٍ تجعل أيَّ أحدٍ ينسب
+    تصفُّحَه إلى حسابِ غيره — تلويثُ القياس من الخارج بلا مصادقة.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    serializer_class = VisitAckSerializer
+
+    @extend_schema(
+        operation_id="recordVisitEvent",
+        summary="يُسجّل حدثَ تصفُّحٍ ويُرجع معرّفَي الزائر والجلسة",
+        request=VisitEventRequestSerializer,
+        responses={201: VisitAckSerializer, 400: _DOWNSTREAM, 503: _DOWNSTREAM},
+    )
+    def post(self, request):
+        form = VisitEventRequestSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        body = dict(form.validated_data)
+        for key in ("visitor_id", "visit_id"):
+            if body.get(key) is not None:
+                body[key] = str(body[key])
+        for key in ("price_min", "price_max"):
+            if body.get(key) is not None:
+                body[key] = str(body[key])
+        # **والعنوانُ يُضاف هنا لا يُقبل من الجسم**: لو قُبل منه لأعلن كلُّ زائرٍ
+        # جغرافيةً ليست له. والجغرافيا المشتقّةُ منه ليست بعد: مزوّدُ الاشتقاق
+        # بندٌ مفتوحٌ في MELK-0051، وحتى يُحسم تبقى البصمةُ وحدَها — وهي تُميّز
+        # العائدَ وهو أكثرُ ما يفيد القياسَ من العنوان أصلاً.
+        body["ip"] = _client_ip(request)
+        payload, failure = _from_unit(analytics.record_visit_event, body)
+        return failure or Response(payload, status=201)
