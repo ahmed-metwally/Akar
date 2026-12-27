@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+
+import VisitTracker from "@/components/VisitTracker";
 
 // خطٌّ عربيٌّ مستضافٌ ذاتياً من حزمةٍ على npm: لا نداءَ لطرفٍ ثالث وقتَ العرض،
 // ولا اعتمادَ على الشبكة وقتَ البناء.
@@ -52,7 +55,15 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body>{children}</body>
+      <body>
+        {children}
+        {/* **قياسُ الزيارة (MELK-0051)** — لا يَعرض شيئاً، ويأتي بعد المحتوى
+            فلا يُؤخّر رسمَه. و`Suspense` شرطُ `useSearchParams` في البناء
+            الساكن: بغيره يسقط `next build` على كل صفحةٍ تُولَّد مسبقاً. */}
+        <Suspense fallback={null}>
+          <VisitTracker />
+        </Suspense>
+      </body>
     </html>
   );
 }
