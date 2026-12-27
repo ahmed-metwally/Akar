@@ -40,6 +40,10 @@ PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_outbox_and_
 # **السطحُ الإداريّ**: مهمةٌ ومستهلك، و**الفشلُ بصوتٍ لا النجاحُ الكاذب** —
 # فمهمةٌ تجري بهوية الإدارة تصطدم بـRLS فترجع UPDATE 0 بلا خطأ (#74 · #92).
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_surface.py || failed+=("test_admin_surface")
+
+# **ولا تصنيفَ ثقةٍ يصل الباحث** (MELK-0019): مسحٌ على جسم الاستجابة، على
+# العائلة لا على الصياغة — فالفكرةُ عادت ثلاثَ مرّاتٍ بثلاثِ صياغات.
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_no_trust_tiers.py || failed+=("test_no_trust_tiers")
 # الإدخالُ الإداري: أثرٌ لا يُفلت، وبوّابةُ ملكيةٍ لا تُتجاوز.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry.py || failed+=("test_admin_entry")
 # بوّابةُ النشر: حدٌّ نافذٌ في القاعدة لا نيّةٌ في طبقة خدمة. ويحتاج
