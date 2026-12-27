@@ -85,7 +85,19 @@ try:
                for pc in ("EGY.007", "EGY.007.014", "EGY.007.014.001", "EGY.001.047"))
     check("build_admin_area.area_id == load_boundaries.area_id", same)
 except ImportError as exc:  # pragma: no cover
-    check("وحدتا المرجع تُستورَدان", False, str(exc))
+    # **غيابُ `fiona` بيئةٌ لا عطب — إلا في CI.** الوحدتان تستوردانه، وهو يلزمه
+    # GDAL يُبنى من المصدر على وِندوز، فـ`pip install fiona` يسقط على كل جهاز
+    # تطويرٍ وِندوزيٍّ بلا عتادِ بناء. والـCI يُثبّت GDAL وGEOS في خطوةٍ مسمّاة،
+    # فالغيابُ هناك عطبٌ حقيقيّ ويبقى فشلاً.
+    #
+    # **وفشلٌ لا يمكن لأحدٍ إخضاره على جهازه يُعلِّم قارئَه تجاهلَ الأحمر** — وهو
+    # أغلى من الفحص نفسِه. فيُعلَن هنا ولا يُحسب، ويُحسب حيث يمكن إصلاحه.
+    in_ci = bool(os.environ.get("CI") or os.environ.get("GITHUB_ACTIONS"))
+    if in_ci:
+        check("وحدتا المرجع تُستورَدان", False, str(exc))
+    else:
+        print(f"  SKIP  وحدتا المرجع تُستورَدان — {exc}")
+        print("        (بيئةٌ محلية: fiona يلزمه GDAL. وفي CI يُحسب فشلاً.)")
 
 if not LOADED:
     print(f"\nنجح {ok} · فشل {fail}  — **بنيةٌ فقط**؛ شغِّل "
