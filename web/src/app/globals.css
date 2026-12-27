@@ -1,39 +1,309 @@
+@import "tailwindcss";
+
+/* ═══════════════════ مِلْك — نظامُ التصميم ═══════════════════
+
+   **الاتجاه: «سندٌ لا إعلان».** موثوقٌ · هادئٌ · كثيفٌ بالمعلومة.
+
+   والقرارُ الذي يميّزه: **ما تملكه مِلْك ولا يملكه غيرُها في مصر ليس
+   التصوير — بل أن كلَّ إعلانٍ من مالكٍ مُتحقَّقٍ منه، ومعه تاريخُ سعرٍ
+   مرصود.** فالبطاقةُ تُبنى على البيانات والسند، لا على صورةٍ كبيرة.
+   والصورةُ تخدم، ولا تتصدّر.
+
+   وكلُّ قيمةٍ من هنا. لا لونَ ولا تباعدَ ولا حجمَ خطٍّ خارج هذا الباب.       */
+
+@theme {
+  /* ══ اللوحة مقيسةٌ من odoo.com بالعدّ لا بالعين ══
+     (قرارُ مالك المنتج، ٢٤ ديسمبر ٢٠٢٦). مُسحت كلُّ عناصر الصفحة وأُحصيت
+     قيمُها المحسوبة: البنفسجيُّ ‎#714b67‎ في 92 موضعَ نصٍّ و8 خلفيات، ونصُّ
+     المتن ‎#374151‎ في 461 موضعاً — وهو الغالبُ لا الأسود. وكلُّ قيمةٍ هنا
+     من ذلك الإحصاء أو من متغيّرات أودو نفسِها (`--o-color-1..9`).
+
+     **وكانت الهويةُ كحليةً وذهبية.** بقيت أسماءُ التوكنز دلاليةً لا لونية
+     (`brand` لا `gold`، و`shell` لا `navy`) كي لا تكذب المرةَ القادمة. */
+
+  /* ── البنفسجيُّ: كلُّ فعلٍ في الواجهة ──
+     **بنفسجيُّ نماذج مالك المنتج** ‎#6e157a‎، مستخرَجاً من بكسلات صوره بتجميع
+     المشبَع منها لا بالعين: الشريطُ العلويُّ يتكتّل عند ‎#430d4c‎، والأزرارُ
+     عند ‎#6e157a‎، والعلامةُ عند ‎#5e0e69‎.
+
+     **وجُرِّب بنفسجيُّ أودو ‎#714b67‎ مكانَه ثم رُدَّ** (٢٤ ديسمبر ٢٠٢٦): هو
+     أهدأُ وأقلُّ إشباعاً بكثير (تشبّعٌ 20٪ مقابل 71٪)، فجاءت الواجهةُ كلُّها
+     رماديةَ الخوخ ولم تعد تطابق النماذج. وحكم مالكُ المنتج بأن السابقَ أفضل.
+
+     **وما بقي من تلك الجولة هو التوحيد**، وهو المكسبُ الحقيقيُّ منها: كانت
+     سبعُ قيمٍ بنفسجيةٍ تعيش خارج هذا الباب — أربعُ درجاتٍ في سُلَّم كثافة
+     الخريطة، ولونُ التمرير، وحدُّ الاسم، ودبّوسُ خريطة النتائج (وقد بقي
+     ‎#714b67‎ وحدَه حين تغيّرت الهوية، وهو ما كشف التشتّت). فصار كلُّ بنفسجيٍّ
+     في الواجهة مشتقّاً من هذه السطور — ولذلك كفى تبديلُها لردِّ اللون كلِّه. */
+  --color-brand:      #6e157a;   /* الأزرارُ والروابطُ والفعل */
+  --color-brand-lift: #871c95;   /* تمرير المؤشّر */
+  --color-brand-deep: #430d4c;   /* الشريطُ العلويُّ والضغط */
+  --color-brand-soft: #9565c5;   /* خطوطٌ وفواصلُ بنفسجيةٌ خفيفة */
+  --color-brand-wash: #f6edf8;
+
+  /* ── الذهبيُّ: لمسةٌ لا لون ──
+     في النموذج لا يحمل فعلاً ولا يُنقر: خيطان حول العلامة، وقرصُ «ع» في
+     مبدّل اللغة، وأيقونتا البريد والهاتف، وختمُ سطر الثقة. ولو حمل فعلاً
+     لنازع البنفسجيَّ عليه. */
+  --color-amber:      #eea122;   /* على الأرضية البنفسجية */
+  --color-amber-deep: #b2753a;   /* على الأبيض — تباينُه يكفي نصّاً صغيراً */
+  --color-amber-wash: #fdf6e8;
+
+  /* ── الفيروزيُّ الثانويّ ── */
+  --color-teal:      #017e84;
+  --color-teal-wash: #e9f4f4;
+
+  /* ── القِشرة: الأشرطةُ الداكنةُ والهيدرُ والذيل ──
+     `--o-color-5` / `--dark` في أودو. وهو رماديٌّ مُزرَقٌّ لا أسود. */
+  --color-shell:      #111827;
+  --color-shell-soft: #374151;   /* حدودٌ وفواصلُ داخل الداكن */
+  --color-shell-wash: #f3f4f6;
+
+  /* ── المحايدات: سلّمُ أودو الرماديُّ كما هو ──
+     **والنصُّ فوق الداكن توكنٌ مستقلّ.** كانا واحداً، فلمّا انقلب السطحُ في
+     الوضع الداكن انقلب النصُّ معه واختفى على أرضيةٍ لم تنقلب. */
+  --color-on-dark: #ffffff;
+  --color-title:  #111827;   /* العناوين — 179 موضعاً في أودو */
+  --color-paper:  #ffffff;
+  --color-mist:   #f8f9fa;   /* أرضيةُ الأشرطة الفاتحة (`--o-color-3`) */
+  --color-panel:  #f3f4f6;
+  --color-hair:   #e5e7eb;
+  --color-edge:   #d1d5db;
+  --color-faint:  #6b7280;
+  --color-muted:  #4b5563;
+  --color-ink:    #374151;   /* نصُّ المتن — الغالبُ عند أودو */
+
+  /* ── الحالة ── */
+  --color-proof:      #15803d;
+  --color-proof-wash: #ecfdf3;
+  --color-proof-edge: #bbf7d0;
+  --color-warn:       #b45309;
+  --color-warn-wash:  #fffbeb;
+
+  /* ── الزوايا ──
+     أودو شبه مستقيم: 769 عنصراً بصفر، ثم 4px و8px للأزرار والبطاقات
+     (`--btn-border-radius: 0.4rem`). فستّةٌ وسطٌ بين الاثنين. */
+  --radius-card: 6px;
+  --radius-seal: 999px;
+
+  /* ظلٌّ خفيفٌ رماديّ لا كحليّ: السطحُ يرتفع ولا يُلوَّن. */
+  --shadow-lift: 0 12px 34px -14px rgb(17 24 39 / 0.22);
+
+  /* ── الخطوط ──
+     **Inter أولاً وهو بلا حرفٍ عربيّ، وهذا مقصود**: اللاتينيُّ والأرقامُ
+     تقع عليه، والعربيُّ يسقط إلى Plex Arabic — وهو الخطُّ الذي صُمِّم
+     ليُجاور Inter. وأُسقط أميري: أودو بلا مُشَرَّفٍ بتاتاً، وعنوانُه سانسٌ
+     ثقيل.
+     وCaveat اليدويُّ في أودو لا مقابلَ عربياً له يصلح لعنوانٍ بهذا الحجم،
+     فأُسقط ولم يُستبدَل. */
+  --font-display: "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  --font-ui:      "Inter", "IBM Plex Sans Arabic", system-ui, sans-serif;
+
+  /* ── المقاسات: أودو ضخمٌ وثقيل ──
+     H1 عنده 88 بكسلاً بوزن 700، وH2 ‏76 — ومتنُه 20. والسلّمُ هنا يتمدّد
+     بالشاشة كي لا يكسر 88 بكسلاً شاشةَ هاتف. */
+  --text-display: clamp(2.25rem, 5.5vw, 4.5rem);  --text-display--line-height: 1.08;
+  --text-title:   clamp(1.5rem, 2.4vw, 2.125rem); --text-title--line-height: 1.2;
+  --text-body:    1.0625rem;  --text-body--line-height: 1.7;
+  --text-small:   0.875rem;   --text-small--line-height: 1.6;
+  --text-micro:   0.75rem;    --text-micro--line-height: 1.5;
+
+  /* ═══ الحركة ═══
+     النصُّ فوق البانر يدخل مرتَّباً لا دفعةً واحدة: الترتيبُ يقود العينَ من
+     الاسم إلى الدعوى إلى البرهان. والمدّةُ قصيرةٌ والمسافةُ صغيرة — حركةٌ
+     تُحسّ ولا تُنتظر. وكلُّها تُلغى تحت `prefers-reduced-motion`. */
+  --animate-rise:  rise  .7s cubic-bezier(.22,.9,.3,1) both;
+  --animate-fade:  fade  .9s ease both;
+  --animate-sweep: sweep .9s cubic-bezier(.22,.9,.3,1) both;
+  --animate-drift: drift 28s ease-in-out infinite alternate;
+  /* طفوٌ هادئٌ لمربّع الأيقونة فوق الرسم — حياةٌ بلا إلهاء. */
+  --animate-bob: bob 3.6s ease-in-out infinite alternate;
+
+  @keyframes rise  { from { opacity:0; transform: translateY(14px); } to { opacity:1; transform:none; } }
+  @keyframes fade  { from { opacity:0; } to { opacity:1; } }
+  @keyframes bob   { from { transform: translateY(0); } to { transform: translateY(-10px); } }
+  /* الانسيابةُ الذهبيةُ تحت الاسم تُرسَم من جهة البداية — تقليدُ خطِّ اليد. */
+  @keyframes sweep { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+  /* زحفٌ بطيءٌ جداً على الصورة: المشهدُ يتنفّس ولا يتحرّك. **وبلا تكبير**:
+     كان يبدأ من 1.04 وينتهي عند 1.1، فيقصُّ من الصورة عُشراً زائداً على ما
+     يقصّه الإطار. والإزاحةُ رأسيةٌ وحدَها — أفقياً لا فضلَ في العرض، فأيُّ
+     إزاحةٍ أفقيةٍ بلا تكبيرٍ تكشف حافّةً خالية. */
+  @keyframes drift { from { transform: translate3d(0,0,0); } to { transform: translate3d(0,-1.4%,0); } }
+
+}
+
+:root {
+  --topbar-h: 68px;
+  --sidebar-w: 248px;
+
+  /* ── جسرٌ مؤقّت ──
+     ما بقي من قواعد BEM يقرأ الأسماءَ القديمة. ويُحذف هذا الباب كلُّه مع
+     آخرِ قاعدةٍ منها — وبقاؤه بعدها يعني أن اسماً ميّتاً ما زال يعمل، وهو
+     بعينه ما جعل خمسةَ أسماءٍ وهميةٍ تمرّ صامتةً من قبل. */
+  --brand: var(--color-shell);          --brand-dark: var(--color-shell);
+  --accent: var(--color-brand);         --accent-dark: var(--color-brand-deep);
+  --surface: var(--color-paper);       --surface-sunken: var(--color-mist);
+  --border: var(--color-hair);         --border-strong: var(--color-edge);
+  --chip: var(--color-panel);           --bg: var(--color-mist);
+  --text: var(--color-ink);            --muted: var(--color-muted);
+  --faint: var(--color-faint);
+  --radius: var(--radius-card);        --radius-sm: 8px;
+}
+
+/* ═══════════════════ الوضعُ الداكن ═══════════════════
+
+   **كتلةٌ واحدةٌ تقلب الموقعَ كلَّه.** متغيّراتُ `@theme` خصائصُ CSS عادية،
+   فإعادةُ تعريفها تحت `[data-theme="dark"]` تُغيّر كلَّ أداةٍ تقرؤها — ولا
+   يحتاج مكوّنٌ واحدٌ صنفَ `dark:`. وهذا ثمرةُ أن كلَّ لونٍ من التوكنز: لو
+   كُتب لونٌ واحدٌ صريحاً في مكوّنٍ لبقي فاتحاً هنا وحدَه، ولَما ظهر إلا
+   بالعين.
+
+   **والكحليُّ والذهبيُّ لا ينقلبان**: هما الهوية، والأشرطةُ الداكنةُ تبقى
+   داكنةً في الوضعين. المنقلبُ سلّمُ المحايدات وحدَه — الورقُ يصير ليلاً
+   والحبرُ يصير ضوءاً.                                                      */
+
+
+/* **من طلب سكوناً فله سكون.** الحركةُ زينةٌ لا معنى، وبعضُ الناس يُصيبهم
+   الدوارُ منها. و`animation: none` يُرجع العنصرَ إلى حالته الطبيعية — وهي
+   نهايةُ الحركة نفسُها (ظاهرٌ بلا إزاحة)، فلا يختفي شيء. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+[data-theme="dark"] {
+  /* **أودو بلا وضعٍ ليليّ**، فهذا مشتقٌّ لا منقول: القِشرةُ ‎#111827‎ تصير
+     أرضيةَ الصفحة، والأسطحُ ترتفع عنها درجاتٍ رمادية. */
+  --color-title:  #f3f4f6;
+  --color-paper:  #1a2130;   /* سطحُ البطاقة */
+  --color-mist:   #111827;   /* أرضيةُ الصفحة — قِشرةُ أودو نفسُها */
+  --color-panel:  #232c3d;
+  --color-hair:   #2e3848;
+  --color-edge:   #3f4a5c;
+  --color-faint:  #9aa4b2;
+  --color-muted:  #c3cbd6;
+  --color-ink:    #eef1f5;
+
+  /* الأشرطةُ الداكنةُ تنزل درجةً كي تبقى مميَّزةً عن أرضيةٍ صارت داكنة. */
+  --color-on-dark:    #ffffff;   /* لا ينقلب: الأشرطةُ الداكنةُ داكنةٌ دائماً */
+  --color-shell:      #0b111c;
+  --color-shell-soft: #39465c;
+  --color-shell-wash: #1a2130;
+
+  /* البنفسجيُّ يُرفع: ‎#714b67‎ على أرضيةٍ داكنةٍ تباينُه دون 3:1 فلا يُقرأ.
+     والمرفوعُ يبلغ 4.5:1 ويبقى البنفسجَ نفسَه في العين. */
+  --color-brand:      #c58fd3;
+  --color-brand-lift: #d9b0e3;
+  --color-brand-deep: #a76bb6;
+  --color-brand-soft: #7d4f8c;
+  --color-brand-wash: #2b1733;
+  --color-amber:      #f0b347;
+  --color-amber-deep: #d99a4a;
+  --color-amber-wash: #2b2112;
+
+  --color-teal:      #35b8bd;
+  --color-teal-wash: #0f2a2c;
+
+  --color-proof:      #6ee7a8;
+  --color-proof-wash: #11291d;
+  --color-proof-edge: #1f4a33;
+  --color-warn:       #fcbf7a;
+  --color-warn-wash:  #2a1d0c;
+}
+
+/* صورةٌ أو فيديو على أرضيةٍ ليليةٍ يبدو أشدَّ سطوعاً مما هو. */
+[data-theme="dark"] img,
+[data-theme="dark"] video { filter: brightness(0.92); }
+
+/* ═══ أدواتٌ مركّبة ═══
+   `@utility` في Tailwind v4 تُنشئ أداةً حقيقيةً تقبل التنويعات
+   (`hover:card`, `md:card`) — بخلاف صنفٍ في `@layer components`.
+   ولا يُوضَع هنا إلا ما تكرّر فعلاً في عشرة مواضعَ فأكثر؛ وما دون ذلك
+   يُكتب أدواتٍ في موضعه، فالبحثُ عن اسمٍ في ملفٍّ آخر أغلى من سطرٍ أطول. */
+
+/* **الحدُّ الفاصل لا الظلّ.** الظلُّ على كلِّ بطاقةٍ يصنع ضبابةً رماديةً
+   تُفقِد الصفحةَ حِدَّتها، والحدُّ أوضحُ وأرخصُ ويعمل في الوضع الداكن.
+   والظلُّ محفوظٌ لما يطفو فوق الصفحة فعلاً (`shadow-lift`). */
+@utility card {
+  @apply overflow-hidden rounded-card border border-edge bg-paper;
+}
+
+@utility badge-base {
+  @apply inline-flex items-center gap-[5px] rounded-[5px] px-[9px] py-[3px]
+         text-[11.5px] font-semibold;
+}
+
+@utility badge-ok {
+  @apply badge-base border border-proof-edge bg-proof-wash text-proof;
+}
+
+@utility badge-muted {
+  @apply badge-base bg-mist text-muted;
+}
+
+/* المقاساتُ البنيويةُ تبقى متغيّراتٍ عادية: لا أداةَ تُولَّد منها، وتُقرأ في
+   `calc()` داخل تخطيط الصفحة. */
+:root {
+  --topbar-h: 72px;
+  --sidebar-w: 248px;
+}
+
+
+/* ═══ ما لم يُنقل بعدُ إلى الأدوات ═══
+   يُحذف كلُّ قسمٍ هنا ساعةَ يُنقل مكوّنُه. */
+
 /* ── رموزُ التصميم ────────────────────────────────────────────────────────
    كحليٌّ وذهبيٌّ على أبيض. لتبديل الهوية كلِّها غيّر --brand و--accent وحدهما. */
 
+/* ═══ لوحةٌ واحدةٌ لا اثنتان ═══
+
+   كانت هذه الكتلةُ تُعيد تعريفَ اللوحة القديمة بقيمٍ صريحة **بعد** الجسر
+   أعلاه، فتغلبه. فكان في الورقة الواحدة لونا هويةٍ اثنان (‎#1b2b4b‎ هنا
+   و‎#0f1a38‎ هناك)، وذهبيّان، وستةُ أنصافِ أقطار — والمكوّناتُ الباقيةُ على
+   BEM تأخذ القديمةَ وجيرانُها على Tailwind يأخذون الجديدة، جنباً إلى جنب في
+   الشاشة نفسِها. وهذا منبعُ التنافر، لا الذوق.
+
+   فما يُعرّفه الجسرُ حُذف من هنا، وما بقي يُشتقّ من التوكنز نفسِها. */
+/* ═══════════════════════════════════════════════════════════════════════
+   كلُّ ما تحت هذا السطر داخل طبقة `base`.
+
+   **ولمَ طبقة؟** القواعدُ القديمةُ كانت خارج طبقات Tailwind، والـ CSS غيرُ
+   المُطبَّق يغلب كلَّ ما في طبقة مهما كانت الأولوية. فقاعدةٌ بسيطةٌ مثل
+   `a { color: var(--brand) }` كانت تهزم `text-on-dark` على **كلِّ** رابطٍ في
+   الموقع: قائمةُ التنقّل كحليةٌ على هيدرٍ كحليّ فتختفي، وروابطُ الذيل كذلك،
+   ووضعُ صنفٍ لونيٍّ عليها لا يُغيّر شيئاً — وهو ما كان يُربك كلَّ محاولة.
+
+   وبوضعها في `base` تبقى علاقاتُها ببعضها كما هي، وتغلبها أدواتُ Tailwind
+   وحدَها. ويُحذف هذا الغلافُ مع آخرِ قاعدةٍ قديمةٍ فيه.
+   ═══════════════════════════════════════════════════════════════════════ */
+@layer base {
 :root {
-  --brand: #1b2b4b;
-  --brand-dark: #16233e;
-  --brand-tint: #2f4473;
-  --brand-wash: #f2f5fa;
-  --accent: #c6a04a;
-  --accent-dark: #a9853a;
-  --accent-wash: #fbf6ea;
+  --brand-tint: var(--color-shell-soft);
+  --brand-wash: var(--color-shell-wash);
+  --accent-wash: var(--color-brand-wash);
 
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-sunken: #fafbfc;
-  --text: #1f2430;
-  --muted: #6b7280;
-  --faint: #a3aab6;
-  --border: #ececec;
-  --border-strong: #d8dbe0;
-  --chip: #f3f4f6;
+  --ok-bg: var(--color-proof-wash);
+  --ok-border: var(--color-proof-edge);
+  --ok-text: var(--color-proof);
 
-  --ok-bg: #e8f3ec;
-  --ok-border: #bcdcc7;
-  --ok-text: #1d6b3a;
-
-  --radius: 10px;
-  --radius-sm: 6px;
-  --shadow-card: 0 2px 10px rgba(27, 43, 75, 0.06);
-  --shadow-raised: 0 10px 34px rgba(27, 43, 75, 0.13);
+  --shadow-lift: var(--shadow-lift, 0 10px 34px rgb(7 17 44 / 0.13));
 
   --topbar-h: 72px;
   --sidebar-w: 248px;
 
-  --font-ui: "IBM Plex Sans Arabic", system-ui, sans-serif;
-  --font-display: "Cairo", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  /* Noto Kufi Arabic للعربية، وهو خطُّ المنصة الرسمية المصرية — فالقارئُ
+     المصريّ يقرأ العقارَ بهذا الشكل أصلاً. وهو كوفيٌّ هندسيّ، أعرضُ من نسخيّ
+     وأبطأُ قراءةً في الفقرات الطويلة، فالمتنُ يأخذ ارتفاعَ سطرٍ أوسع.
+     ولا حرفَ لاتينياً فيه، فالأرقامُ والكلماتُ الإنجليزية تسقط على بديلٍ
+     مذكورٍ بعده — وهذا مقصودٌ لا نقص. */
+  /* لا تُعاد هنا: الجسرُ يأخذها من التوكنز أعلاه. */
 }
 
 * { box-sizing: border-box; }
@@ -41,12 +311,20 @@
 html, body { margin: 0; padding: 0; }
 
 body {
-  background: var(--bg);
-  color: var(--text);
+  background: var(--color-mist);
+  color: var(--color-ink);
   font-family: var(--font-ui);
-  font-size: 14px;
-  line-height: 1.6;
+  /* الأساسُ ١٦ بكسل: أقلُّ منه يُرهق في العربية، وكان ١٤. */
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
   -webkit-font-smoothing: antialiased;
+}
+
+/* **العناوينُ وحدَها بالكوفي.** ولا وزنَ ثالث: ٤٠٠ و٧٠٠ لا غير. */
+h1, h2, h3, .font-display {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 h1, h2, h3 { font-family: var(--font-display); font-weight: 700; margin: 0; line-height: 1.3; }
@@ -59,94 +337,92 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
 }
 
-/* ── الشريط العلوي ───────────────────────────────────────────────────────── */
-.topnav { background: var(--surface); border-bottom: 1px solid var(--border); position: sticky; top: 0; z-index: 40; }
-.topnav__inner {
-  max-width: 1280px; margin: 0 auto; min-height: var(--topbar-h);
-  padding: 0 28px; display: flex; align-items: center; gap: 22px;
-}
-.brandmark { display: flex; align-items: center; gap: 10px; }
-.brandmark:hover { text-decoration: none; }
-.brandmark__icon { color: var(--accent); display: flex; }
-.brandmark__text { display: flex; flex-direction: column; line-height: 1.15; }
-.brandmark__name { font-family: var(--font-display); font-size: 25px; font-weight: 700; color: var(--brand); }
-.brandmark__tag { font-size: 9.5px; color: var(--accent-dark); letter-spacing: .02em; }
-
-.topnav__links { display: flex; gap: 6px; margin: 0 auto; }
-.topnav__link {
-  font-size: 14.5px; font-weight: 500; color: var(--brand);
-  padding: 24px 12px; border-bottom: 3px solid transparent;
-}
-.topnav__link:hover { color: var(--accent-dark); text-decoration: none; }
-.topnav__link--current { color: var(--accent-dark); font-weight: 700; border-bottom-color: var(--accent); }
-.topnav__aside { display: flex; align-items: center; gap: 16px; }
-.topnav__fav { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; color: var(--brand); }
-.topnav__fav:hover { color: var(--accent-dark); text-decoration: none; }
-.topnav__rule { width: 1px; height: 26px; background: var(--border-strong); }
-
-/* ── الأزرار ─────────────────────────────────────────────────────────────── */
-.btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  font: inherit; font-size: 14.5px; font-weight: 700;
-  min-height: 42px; padding: 10px 22px;
-  border: 1px solid transparent; border-radius: 8px;
-  background: var(--accent); color: #fff; cursor: pointer;
-}
-.btn:hover { background: var(--accent-dark); color: #fff; text-decoration: none; }
-.btn--sm { min-height: 38px; padding: 8px 16px; font-size: 13.5px; }
-.btn--lg { min-height: 52px; padding: 14px 34px; font-size: 16px; }
-.btn--navy { background: var(--brand); }
-.btn--navy:hover { background: var(--brand-dark); }
-.btn--outline {
-  background: var(--surface); color: var(--brand);
-  border-color: var(--border-strong); font-weight: 600;
-}
-.btn--outline:hover { background: var(--brand-wash); color: var(--brand); border-color: var(--brand-tint); }
-
 /* ── الواجهة الكبرى ──────────────────────────────────────────────────────── */
-.hero { position: relative; background: var(--brand); line-height: 0; }
-.hero__banner { display: block; width: 100%; height: auto; }
+.hero { position: relative; overflow: hidden; background: var(--color-shell); line-height: 0; }
+/* **البانرُ يُعرض كاملاً بنسبته الأصلية** (قرارُ مالك المنتج، 22 ديسمبر 2026).
+   كان مقصوصاً على المدينة (`object-position: 50% 88%`) كي يختفي عنوانُه
+   المطبوع فلا يزاحم عنوانَ الواجهة. وبعد عودته مطلوباً كاملاً، نزل عنوانُ
+   الواجهة حجماً وصار مدخلاً تحته لا ملصقاً ثانياً فوقه. */
+.hero__banner {
+  display: block; width: 100%; height: auto;
+  /* **نسبةُ الصورة نفسُها** (1672×941): كانت الحاويةُ تفرض 1920/720 — أي
+     2.67 على صورةٍ نسبتُها 1.78 — فتقصّ ثلثَ ارتفاعها أعلى وأسفل بلا أن
+     يقرّر ذلك أحد. و`max-height` يمنعها من ابتلاع الشاشة على الواسعة. */
+  /* **السقف مزدوج**: 82vh يمنعها من ابتلاع الشاشة الطويلة، و`100vh - 210px`
+     يحجز ما يكفي للشريطين وبطاقةِ البحث فوقها — فلا تنزل البطاقةُ تحت
+     الحافّة على شاشةٍ قصيرة. أيُّهما أصغرُ يفوز. */
+  aspect-ratio: 1672 / 941; max-height: min(82vh, calc(100vh - 210px));
+  /* **وحدٌّ أدنى على الهاتف.** نسبةُ الصورة 1.78، فعلى شاشةٍ عرضُها 375
+     يصير البانرُ 211 بكسلاً: شريطٌ رفيعٌ يقع عليه اسمٌ وعنوانٌ وسطرٌ فرعي،
+     فينزل السطرُ الفرعيُّ خارج الحجاب على وجوه الناس ولا يُقرأ. رأيتُه في
+     عرض 375. والحدُّ الأدنى يُطيل الإطار فيقصُّ العرضَ (`cover`) ويبقى
+     النصُّ في النصف العلويِّ حيث الحجابُ كثيف. */
+  min-height: 420px;
+  object-fit: cover;
+  /* **الإطارُ أوسعُ نسبةً من الصورة، فالقصُّ رأسيٌّ لا مفرّ منه.** والسؤال
+     أين يقع: `center` يقصّ من أعلى وأسفل بالسواء، فيبتلع السماءَ الهادئةَ
+     التي يقف عليها النصّ ويُنزله على الوجوه. و30% يُبقي الأعلى ويقصّ من
+     الأسفل — حيث العشبُ وحافّةُ الصورة، ولا شيءَ يُفقَد. */
+  object-position: 50% 30%;
+  will-change: transform;
+}
 
 /* الفيديو فوق البانر لا بدلَه، فارتفاعُ القسم يبقى ارتفاعَ الصورة. */
-.hero__video {
-  position: absolute; inset: 0;
-  width: 100%; height: 100%; object-fit: cover;
-  opacity: 0;
-}
-/* الفيديو يقود التبديل بنفسه (HeroVideo)، والـ CSS ينفّذ التلاشي فقط. */
-.hero__banner,
-.hero__video { transition: opacity .85s ease; }
-.hero--video .hero__banner { opacity: 0; }
-.hero--video .hero__video { opacity: 1; }
-.hero__sound { opacity: 0; visibility: hidden; transition: opacity .5s ease, visibility .5s; }
-.hero--video .hero__sound { opacity: 1; visibility: visible; }
+/* ═══ حجابُ النصّ ═══
+   **قِستُ الصورةَ قبل أن أضعه**: أعلاها سماءٌ ساطعة (إضاءة 199–215) فالحبرُ
+   الداكنُ يُقرأ عليها، لكنّ شريطَ البراهين يقع على الناس والمباني (متوسط 137،
+   وأدنى 1) — فيضيع النصُّ هناك ولا يظهر ذلك إلا لمن فتح الصفحة.
 
-@media (prefers-reduced-motion: reduce) {
-  .hero__video, .hero__sound { display: none; }
-  .hero__banner { opacity: 1; }
+   وحجابٌ أبيضُ متدرّجٌ يحلّها بلا أن يُخفي المشهد: شفافٌ تماماً عند 62٪ فما
+   دون، فالناسُ والمبنى والهاتفُ كما هي. */
+/* ═══ قسمُ الخريطة: صورةُ الأفق تنزف إلى حافّة الشاشة ═══
+   كما في النموذج: الصورةُ تلمس الحافّةَ اليسرى والعنوانُ داخلَ صندوق المحتوى.
+   والقيمةُ محسوبةٌ لا ثابتة — المسافةُ من حافّة الشاشة إلى صندوق المحتوى
+   (1180 في الوسط) زائدَ حشوةِ الشريط. */
+@media (min-width: 1024px) {
+  /* **بالعرض لا بالهامش السالب.** كان `margin-inline-end` سالباً، ولا يفعل
+     شيئاً مع عنصرٍ عرضُه `100%`: العرضُ مثبَّتٌ فلا تنمو الحافّةُ الأخرى،
+     فبقيت الصورةُ داخل صندوق المحتوى. رأيتُها في المتصفّح. والعرضُ الصريحُ
+     يُنمي العنصرَ من حافّته النهائية (اليسرى في RTL) لأنّ عناصر الشبكة
+     تبدأ من حافّة البداية. */
+  .map__skyline {
+    width: calc(100% + max(24px, (100vw - 1180px) / 2 + 24px));
+    max-width: none;
+  }
 }
 
-.searchbar {
-  position: relative; z-index: 2;
-  max-width: 1280px; margin: -46px auto 0; padding: 0 28px;
+/* ═══ قسمُ الأبواب: البطاقاتُ تبدأ حيث ينتهي الرسم ═══
+   الرسمُ مثبّتٌ على حافّة الشاشة اليسرى، والبطاقاتُ داخل صندوقِ المحتوى
+   (1180 في الوسط) — فالمسافةُ بينهما تتّسع كلّما اتّسعت الشاشة. وبقيمةٍ ثابتة
+   يُقصُّ الهاتفُ على شاشةٍ ضيّقةٍ أو تُترك فجوةٌ خاويةٌ على واسعة.
+   فالحشوةُ تُحسب: ما يفيض من الرسم فوق صندوق المحتوى، ولا شيءَ إن لم يفِض.
+   و`padding-inline-end` لأنّ الصفحةَ RTL — نهايةُ السطر هي اليسار. */
+@media (min-width: 1280px) {
+  .doors__grid { padding-inline-end: max(0px, calc(360px - (100vw - 1180px) / 2)); }
 }
-.searchbar__card {
-  background: var(--surface); border-radius: 12px;
-  box-shadow: var(--shadow-raised);
-  display: flex; align-items: stretch; gap: 0; padding: 10px;
+
+@media (min-width: 768px) { .hero__banner { min-height: 0; } }
+
+/* المحافظةُ المعمورةُ تشتدّ عند المرور — فوق صورة القمر الصناعي يُقرأ الفرق. */
+.gov { transition: fill-opacity .18s ease; }
+.gov:hover { fill-opacity: 1; }
+
+.hero__scrim {
+  position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(
+    to bottom,
+    rgb(255 255 255 / 0.92) 0%,
+    rgb(255 255 255 / 0.82) 24%,
+    rgb(255 255 255 / 0.46) 42%,
+    rgb(255 255 255 / 0.12) 54%,
+    rgb(255 255 255 / 0) 64%
+  );
+  transition: opacity .85s ease;
 }
-.searchbar__field { flex: 1 1 0; display: flex; align-items: center; gap: 10px; padding: 6px 16px; min-width: 0; }
+
+
+
 .searchbar__field + .searchbar__field { border-inline-start: 1px solid var(--border); }
-.searchbar__icon { color: var(--brand); flex: 0 0 auto; }
-.searchbar__select {
-  font: inherit; font-size: 15px; color: var(--brand); font-weight: 600;
-  border: 0; background: transparent; width: 100%; min-height: 44px; cursor: pointer;
-}
-.searchbar__select:focus { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
-.searchbar__note {
-  max-width: 1280px; margin: 10px auto 0; padding: 0 28px;
-  font-size: 12px; color: var(--muted);
-}
 
 /* ── الأقسام ─────────────────────────────────────────────────────────────── */
 .wrap { max-width: 1280px; margin: 0 auto; padding: 46px 28px 20px; }
@@ -159,73 +435,15 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 .section__hint { font-size: 12.5px; color: var(--muted); }
 
 /* ── بطاقةُ العقار ───────────────────────────────────────────────────────── */
-.grid { display: grid; gap: 20px; }
 .grid--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.grid--listings { grid-template-columns: repeat(auto-fill, minmax(268px, 1fr)); }
 
-.card {
-  background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius); box-shadow: var(--shadow-card); overflow: hidden;
-}
-.card--step { padding: 22px; }
-.card__step-num {
-  width: 30px; height: 30px; border-radius: 50%;
-  background: var(--accent-wash); color: var(--accent-dark);
-  font-size: 13px; font-weight: 700;
-  display: flex; align-items: center; justify-content: center; margin-bottom: 12px;
-}
-.card__title { font-family: var(--font-display); font-size: 16px; font-weight: 700; color: var(--brand); margin-bottom: 6px; }
-.card__body { font-size: 13.5px; color: var(--muted); line-height: 1.8; }
 
-.listing { position: relative; }
-.listing__media {
-  aspect-ratio: 16 / 11; background: var(--chip);
-  display: flex; align-items: center; justify-content: center;
-  font-size: 11.5px; color: var(--faint);
-}
-.listing__tag {
-  position: absolute; inset-inline-end: 12px; top: 12px;
-  background: var(--brand); color: #fff;
-  font-size: 11.5px; font-weight: 700; border-radius: 999px; padding: 4px 14px;
-}
-.listing__body { padding: 16px 16px 18px; }
-.listing__title {
-  display: block; font-family: var(--font-display); font-size: 16px; font-weight: 700;
-  color: var(--brand); margin-bottom: 12px;
-}
-.listing__title:hover { color: var(--accent-dark); text-decoration: none; }
-.listing__meta {
-  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
-  padding-bottom: 12px; border-bottom: 1px solid var(--border);
-}
-.listing__metaitem { display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; color: var(--muted); }
 .listing__metaitem svg { color: var(--faint); flex: 0 0 auto; }
-.listing__price {
-  font-family: var(--font-display); font-size: 21px; font-weight: 700;
-  color: var(--accent-dark); margin-top: 12px;
-}
 .listing__price span { font-family: var(--font-ui); font-size: 13px; font-weight: 500; }
-.listing__badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
-.badge { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; font-weight: 600; border-radius: 5px; padding: 3px 9px; }
-.badge--ok { background: var(--ok-bg); border: 1px solid var(--ok-border); color: var(--ok-text); }
-.badge--muted { background: var(--chip); color: var(--muted); }
 
 /* ── شريطُ الدعوة ────────────────────────────────────────────────────────── */
-.cta { position: relative; background: var(--brand); border-radius: var(--radius); overflow: hidden; margin: 46px 0 0; }
-.cta__art { position: absolute; inset-inline-start: 0; bottom: 0; opacity: .55; color: var(--accent); }
-.cta__inner {
-  position: relative; display: flex; align-items: center; justify-content: space-between;
-  gap: 24px; padding: 34px 38px; flex-wrap: wrap;
-}
-.cta__title { font-size: 26px; color: #fff; }
 
 /* ── حالةٌ فارغة ─────────────────────────────────────────────────────────── */
-.empty {
-  background: var(--surface-sunken); border: 1px dashed var(--border-strong);
-  border-radius: var(--radius); padding: 52px 32px; text-align: center;
-}
-.empty__title { font-size: 20px; color: var(--brand); margin-bottom: 10px; }
-.empty__body { font-size: 14.5px; color: var(--muted); margin: 0 auto 22px; max-width: 54ch; }
 
 /* ── التذييل ─────────────────────────────────────────────────────────────── */
 .footer {
@@ -236,14 +454,7 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 .footer--wide { max-width: 1280px; margin: 46px auto 0; }
 
 @media (max-width: 1000px) {
-  /* شريطٌ يُمرَّر أفقياً لا شريطٌ يختفي: الإخفاءُ بلا بديلٍ يترك صفحاتِ
-     التعريف والتواصل بلا تنقُّلٍ على الموبايل — وهو العرضُ الأول. */
-  .topnav__links {
-    margin: 0; gap: 2px; overflow-x: auto; flex-wrap: nowrap;
-    scrollbar-width: none; -webkit-overflow-scrolling: touch;
-  }
-  .topnav__links::-webkit-scrollbar { display: none; }
-  .topnav__link { white-space: nowrap; }
+  .topnav__links { display: none; }
   .brandmark__tag { display: none; }
   .hero__inner { padding: 54px 18px 86px; }
   .hero__title { font-size: 29px; }
@@ -260,87 +471,12 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 /* ── صفحةُ الإعلانات: قائمةٌ جانبية ومحتوى ───────────────────────────────── */
 .shell { display: flex; align-items: flex-start; }
 
-.sidebar {
-  width: var(--sidebar-w); flex: 0 0 var(--sidebar-w); align-self: stretch;
-  background: var(--surface); border-inline-start: 1px solid var(--border);
-  padding: 18px 0 24px; position: sticky; top: var(--topbar-h);
-  max-height: calc(100dvh - var(--topbar-h)); overflow-y: auto;
-  transition: width .24s ease, flex-basis .24s ease;
-  scrollbar-width: thin;
-}
-.sidebar--rail { --sidebar-w: 68px; }
-.sidebar--rail .sidebar__text,
-.sidebar--rail .sidebar__soon,
-.sidebar--rail .sidebar__brand,
-.sidebar--rail .sidebar__label,
-.sidebar--rail .sidebar__filters,
-.sidebar--rail .sidebar__note { display: none; }
-.sidebar--rail .sidebar__group { padding: 0 10px; }
-.sidebar--rail .sidebar__item { justify-content: center; padding: 11px 0; }
-.sidebar--rail .sidebar__head { justify-content: center; padding-inline: 0; }
-
-.sidebar__head {
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 18px 14px; margin-bottom: 16px; border-bottom: 1px solid var(--border);
-}
-.sidebar__brand {
-  font-size: 12.5px; font-weight: 700; color: var(--muted); letter-spacing: .03em;
-}
-.sidebar__toggle {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 30px; height: 30px; border-radius: 9px; cursor: pointer;
-  border: 1px solid var(--border); background: var(--surface); color: var(--muted);
-  transition: background .16s ease, color .16s ease, border-color .16s ease;
-}
-.sidebar__toggle:hover { background: var(--chip); color: var(--text); border-color: var(--accent); }
-.sidebar__toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-
-.sidebar__group { padding: 0 18px; margin-bottom: 22px; }
-.sidebar__label {
-  font-size: 10.5px; font-weight: 700; letter-spacing: .05em;
-  color: var(--faint); text-transform: uppercase; margin-bottom: 9px;
-}
-.sidebar__labelrow { display: flex; align-items: baseline; justify-content: space-between; }
-.sidebar__clear {
-  background: none; border: 0; padding: 0; cursor: pointer; font: inherit;
-  font-size: 11.5px; color: var(--accent-dark); text-decoration: underline;
-}
-
-.sidebar__item {
-  position: relative; display: flex; align-items: center; gap: 10px;
-  padding: 9px 11px; border-radius: var(--radius-sm); font-size: 14px; color: var(--text);
-  transition: background .15s ease, color .15s ease;
-}
-.sidebar__item:hover { background: var(--chip); text-decoration: none; color: var(--text); }
-.sidebar__item--current { background: var(--accent-wash); color: var(--accent-dark); font-weight: 700; }
-/* شريطُ الصفحة الحالية على الحافة الداخلية — والواجهةُ من اليمين لليسار. */
-.sidebar__item--current::after {
-  content: ""; position: absolute; inset-inline-start: -11px; top: 7px; bottom: 7px;
-  width: 3px; border-radius: 3px; background: var(--accent);
-}
-.sidebar__item--pending { color: var(--faint); cursor: default; }
-.sidebar__item--pending:hover { background: none; color: var(--faint); }
-.sidebar__text { flex: 1; }
-.sidebar__soon {
-  font-size: 10px; font-style: normal; font-weight: 700; letter-spacing: .03em;
-  color: var(--faint); background: var(--surface-sunken);
-  border: 1px solid var(--border); border-radius: 999px; padding: 2px 7px;
-}
-
-.sidebar__search {
-  width: 100%; padding: 8px 12px; margin-bottom: 9px; font: inherit; font-size: 13.5px;
-  border: 1px solid var(--border); border-radius: var(--radius-sm);
-  background: var(--surface-sunken); color: var(--text);
-}
-.sidebar__search:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
-.sidebar__empty { font-size: 12.5px; color: var(--faint); padding: 4px 2px; }
-
 .seg {
   display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
-  background: var(--surface-sunken); border: 1px solid var(--border); border-radius: 999px;
+  background: var(--surface-sunken); border: 1px solid var(--border); border-radius: var(--radius-card);
 }
 .seg__opt {
-  text-align: center; padding: 7px 0; border-radius: 999px; cursor: pointer;
+  text-align: center; padding: 7px 0; border-radius: var(--radius-card); cursor: pointer;
   font-size: 13.5px; transition: background .18s ease, color .18s ease;
 }
 .seg__opt:hover { background: var(--chip); }
@@ -351,15 +487,13 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 7px; }
 .chips--tall { max-height: 184px; overflow-y: auto; padding: 2px; scrollbar-width: thin; }
-.chip {
-  display: inline-flex; align-items: center; padding: 6px 12px; cursor: pointer;
-  border: 1px solid var(--border); border-radius: 999px; background: var(--surface);
-  font-size: 13px; color: var(--text);
-  transition: background .15s ease, border-color .15s ease, color .15s ease;
-}
-.chip:hover { border-color: var(--accent); }
-.chip--on, .chip:has(:checked) { background: var(--accent-wash); border-color: var(--accent); color: var(--accent-dark); font-weight: 700; }
-.chip:has(:focus-visible) { outline: 2px solid var(--accent); outline-offset: 2px; }
+/*
+  حُذفت هنا قواعدُ `.chip` القديمة: كانت لمرشِّحات القائمة الجانبية التي
+  أُلغيت حين صار سطحُ التصفية واحداً. وبقاؤها لم يكن حِملاً ميتاً فحسب —
+  **كانت `.chip:has(:checked)` تُضيء كلَّ شريحةٍ في الشريط الجديد**، لأن كل
+  لوحةٍ تحمل زرَّ راديو مختاراً افتراضاً («أيّ عدد»، «كلُّ المراكز»). فبدا
+  للباحث أن ستةَ مرشِّحاتٍ نشطةٌ وهو لم يختر شيئاً. أمسكته لقطةٌ للصفحة.
+*/
 
 .sidebar__actions { display: flex; gap: 8px; padding: 0 18px; margin-bottom: 22px; }
 .sidebar__actions .btn { flex: 1; justify-content: center; }
@@ -367,7 +501,7 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 .sidebar__note {
   font-size: 12px; color: var(--muted); line-height: 1.75;
   background: var(--surface-sunken); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); padding: 11px 13px;
+  border-radius: var(--radius-card); padding: 11px 13px;
 }
 
 .main { flex: 1 1 auto; min-width: 0; }
@@ -384,7 +518,7 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 
 .select {
   font: inherit; font-size: 14px; color: var(--text); background: var(--surface);
-  border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong); border-radius: var(--radius-card);
   padding: 9px 11px; min-height: 42px; width: 100%;
 }
 .select:disabled { background: var(--chip); color: var(--faint); }
@@ -412,10 +546,9 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 .detail__title { font-size: 30px; font-weight: 800; margin: 10px 0 6px; line-height: 1.35; }
 .detail__price { font-size: 26px; font-weight: 800; color: var(--accent-dark); }
 .detail__price span { font-size: 14px; font-weight: 600; color: var(--muted); }
-.listing__tag--inline { position: static; display: inline-flex; }
 
 .detail__media {
-  display: grid; place-items: center; min-height: 260px; border-radius: var(--radius);
+  display: grid; place-items: center; min-height: 260px; border-radius: var(--radius-card);
   background: var(--surface-sunken); border: 1px solid var(--border);
   color: var(--faint); font-size: 14px; margin-bottom: 22px;
 }
@@ -429,7 +562,7 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 .facts {
   display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1px;
   background: var(--border); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); overflow: hidden; margin-bottom: 12px;
+  border-radius: var(--radius-card); overflow: hidden; margin-bottom: 12px;
 }
 .facts > div {
   background: var(--surface); padding: 12px 14px;
@@ -442,7 +575,7 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 .pricelog { list-style: none; margin: 0 0 12px; padding: 0; }
 .pricelog__row {
   display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
-  padding: 11px 14px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+  padding: 11px 14px; border: 1px solid var(--border); border-radius: var(--radius-card);
   background: var(--surface); margin-bottom: 7px;
 }
 .pricelog__when { font-size: 13px; color: var(--muted); }
@@ -457,4 +590,267 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 @media (max-width: 720px) {
   .detail__title { font-size: 23px; }
   .detail__price { font-size: 21px; }
+}
+
+/*
+  ═══ شريطُ التصفية: صندوقٌ حرٌّ فوق، وشرائحُ تفتح لوحاتٍ تحته ═══
+
+  **ملاحظةٌ تستحقّ البقاء**: كُتب هذا القسمُ والذيلُ قبله بأسماءِ متغيّراتٍ لا
+  وجودَ لها في `:root` — `--navy` و`--gold` و`--panel` و`--line` و`--ink`.
+  و`color: var(--text)` بدا سليماً لأن اللونَ يُورَّث، فالقيمةُ الموروثة تحلّ
+  محلَّ المتغيّر الساقط. أمّا `background` فلا يُورَّث: فصارت كلُّ خلفيةٍ
+  **شفافة**، وظهر زرٌّ أبيضُ على أبيض لا تراه عين.
+  ولم يُمسك هذا بـ`tsc` ولا باختبار ولا بمراجعة — أمسكه قياسُ
+  `getComputedStyle` في المتصفّح بعد أن بدت اللقطةُ ناقصةً شيئاً.
+  فالأسماءُ الحقيقية: --brand · --accent · --surface-sunken · --border · --text.
+*/
+.filterbar {
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  padding: 14px 16px;
+  margin-bottom: 18px;
+  display: grid;
+  gap: 12px;
+}
+.filterbar__top { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.filterbar__search { position: relative; flex: 1 1 320px; display: flex; align-items: center; }
+.filterbar__icon {
+  position: absolute;
+  inset-inline-start: 12px;
+  display: flex;
+  color: var(--faint);
+  pointer-events: none;
+}
+.filterbar__input {
+  width: 100%;
+  padding: 11px 38px 11px 14px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.filterbar__input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.filterbar__go { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 7px; }
+.seg--inline { flex: 0 0 auto; }
+
+.filterbar__chips { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.filterbar__reset {
+  margin-inline-start: auto;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.filterbar__reset:hover { color: var(--brand); }
+
+/* ═══ الشريحة ولوحتُها ═══ */
+.chip { position: relative; }
+.chip__face {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  font-size: 13.5px;
+  color: var(--text);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  box-shadow: inset 0 0 0 1px rgba(16, 28, 56, 0.04);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+  white-space: nowrap;
+  list-style: none;
+  user-select: none;
+}
+/* علامةُ `details` الافتراضية تُكسر الشكلَ، والسهمُ عندنا أيقونة. */
+.chip__face::-webkit-details-marker { display: none; }
+.chip__face::marker { content: ""; }
+.chip__face:hover { border-color: var(--brand); }
+.chip__face:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chip--on > .chip__face {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+}
+.chip[open] > .chip__face svg { transform: rotate(180deg); }
+.chip__face svg { transition: transform 0.15s ease; flex: 0 0 auto; }
+
+.chip__panel {
+  position: absolute;
+  z-index: 30;
+  /*
+    RTL: `inline-start` هو **اليمين**، فمحاذاةُ الحافّة اليمنى للوحة بحافّة
+    شريحتها هي `inset-inline-start: 0`. وكانت معكوسةً فانفتحت اللوحةُ يساراً
+    وخرجت عن عمود المحتوى فوق القائمة الجانبية — رآها فحصٌ بالعين لا باختبار.
+  */
+  inset-inline-start: 0;
+  inset-inline-end: auto;
+  inset-block-start: calc(100% + 8px);
+  min-width: 280px;
+  padding: 16px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  box-shadow: 0 18px 40px rgba(16, 28, 56, 0.16);
+}
+
+/*
+  وبلا جافاسكربت تبقى اللوحةُ تفتح وتُغلق — `details` يفعلها بالمتصفّح. لكنّ
+  طيّها المطلقَ فوق المحتوى يحتاج موضعاً، فإن ضاقت الشاشةُ صارت في مجرى
+  الصفحة بدل أن تخرج عن حافّتها.
+*/
+@media (max-width: 640px) {
+  .chip { position: static; }
+  .chip__panel { position: static; min-width: 0; margin-top: 8px; box-shadow: none; }
+}
+
+.panelstack { display: grid; gap: 14px; min-width: 300px; }
+
+/* ═══ لوحةُ النطاق ═══ */
+.range { display: grid; gap: 12px; min-width: 320px; }
+.range__title { margin: 0; font-weight: 700; font-size: 14px; color: var(--brand); }
+.range__boxes { display: flex; align-items: flex-end; gap: 10px; }
+.range__box { flex: 1 1 0; display: grid; gap: 5px; min-width: 0; }
+.range__cap { font-size: 12px; color: var(--muted); }
+.range__dash { padding-bottom: 10px; color: var(--faint); }
+.range__input {
+  width: 100%;
+  padding: 9px 11px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--text);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.range__input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.range__lists { display: flex; gap: 10px; }
+.range__list {
+  flex: 1 1 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  max-height: 168px;
+  overflow-y: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.range__step {
+  width: 100%;
+  padding: 8px 11px;
+  font: inherit;
+  font-size: 13px;
+  text-align: start;
+  color: var(--text);
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.range__step:hover { background: var(--surface-sunken); }
+.range__unit { margin: 0; font-size: 12px; color: var(--faint); }
+.range__apply { justify-self: start; }
+
+/* ═══ أزرارُ العدد ═══ */
+.counts { margin: 0; padding: 0; border: 0; }
+.counts__title { padding: 0; font-weight: 700; font-size: 13.5px; color: var(--brand); }
+.counts__cap { margin: 2px 0 8px; font-size: 12px; color: var(--muted); }
+/*
+  **ستةُ أزرارٍ في صفٍّ واحد، لا التفافٌ.** كانت `flex-wrap` تُنزل السادسَ
+  وحدَه إلى سطرٍ ثانٍ ثم تدفع «أيّ عدد» خارج اللوحة فلا يراه أحد — فيبقى
+  الباحثُ حبيسَ أولِ عددٍ يختاره. والشبكةُ تقسم العرضَ بالتساوي بدل ذلك.
+*/
+.counts__row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+.counts__opt--any { grid-column: 1 / -1; }
+.counts__opt {
+  padding: 8px 6px;
+  text-align: center;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+.counts__opt:hover { border-color: var(--brand); }
+.counts__opt--on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+.counts__opt--any { font-size: 12.5px; }
+.counts__opt--any:not(.counts__opt--on) { color: var(--muted); }
+/*
+  **والافتراضُ ليس اختياراً، فلا يُصرخ به.** «أيّ عدد» مختارٌ ما لم يَختر
+  الباحثُ عدداً، فكان يأخذ تعبئةَ `--on` الكحلية على عرض الصفّ كلِّه — فيصير
+  أعلى ما في اللوحة صوتاً وهو **غيابُ ترشيح**، ويُقرأ «أنت اخترتَ هذا». رأيتُه
+  في اللقطة: شريطٌ كحليٌّ عريض يطغى على الستة التي جاء الباحثُ ليختار منها.
+*/
+.counts__opt--any.counts__opt--on {
+  background: transparent;
+  border-color: var(--border);
+  color: var(--muted);
+  font-weight: 500;
+}
+.counts__opt--any.counts__opt--on:hover { border-color: var(--brand); color: var(--text); }
+.counts__opt:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ═══ قائمةُ اختيار ═══ */
+.picks { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 7px; }
+.picks--scroll {
+  display: grid;
+  gap: 4px;
+  max-height: 240px;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+}
+.picks__opt {
+  display: block;
+  padding: 8px 12px;
+  font-size: 13px;
+  color: var(--text);
+  background: var(--surface-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-card);
+  cursor: pointer;
+}
+.picks--scroll .picks__opt { border-color: transparent; background: transparent; }
+.picks__opt:hover { border-color: var(--brand); }
+.picks__opt--on { background: var(--brand); border-color: var(--brand); color: #fff; font-weight: 600; }
+/*
+  **والتخصيصُ لا الترتيب.** `.picks--scroll .picks__opt` صنفان، و`.picks__opt--on`
+  صنفٌ واحد — فتغلبه ولو جاءت قبله، فيفقد المختارُ خلفيتَه ويبقى نصُّه أبيض
+  على أبيض. وهو نفسُ العطب الذي أخفى «أيّ عدد»، بسببٍ آخر.
+*/
+.picks--scroll .picks__opt--on { background: var(--brand); border-color: var(--brand); }
+.picks__opt:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* رقمُ الإعلان المعلن */
+.detail__ref { margin-top: 4px; font-size: 13px; }
+
+/* ═══ ذيلُ الموقع ═══ */
+/*
+  **الحاويةُ واحدةٌ مع بقية الصفحة.** كان الذيلُ على 1180 بكسل مُوسَّطاً على
+  الشاشة، وبقيةُ الصفحة على 1280 بحشوٍ 28 — فلا يقع عمودُه الأول تحت شيء،
+  ويقع شريطُه السفلي أبعدَ من أعمدته. والانضباطُ أن يتشارك الثلاثةُ نفسَ العرض
+  ونفسَ الحشو.
+*/
+
+@media (max-width: 900px) {
+  .sitefoot__cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .sitefoot__cols { grid-template-columns: 1fr; gap: 20px; }
+}
+
+
+/* ═══ أبوابُ الرئيسية ═══ */
+
+@media (max-width: 1040px) {
+  .doors__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .doors__grid { grid-template-columns: 1fr; }
+}
+
 }

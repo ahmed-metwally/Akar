@@ -16,7 +16,7 @@ The five canonical roles, each label string equal to its name. See `docs/agents/
 ### Domain docs
 
 Single-context: `GLOSSARY.md` at the repo root and **`docs/adr/melk/` — the live decision set
-(MELK-0001–0047)**. `docs/adr/` itself holds the **superseded** November series, kept for the
+(MELK-0001–0051)**. `docs/adr/` itself holds the **superseded** November series, kept for the
 record only: every file there is marked `superseded` or carries a scoped supersession notice, and
 nothing is built on it. Cite the live set as `MELK-NNNN` and the old one as `ADR-NNNN`. See
 `docs/agents/domain.md`.
@@ -59,6 +59,18 @@ by agreement, and commit the resulting `skills-lock.json` change.
 
    **وحين يقع التصادمُ ينتقل الأحدثُ فتحاً للرقم لا الأسبق**، ولو كان الأسبقُ
    غيرَ مدموج: نقلُ رقمٍ في فرعٍ تعمل عليه جلسةٌ أخرى يعني فرقاً تراه بلا سبب.
+
+   **وينتقل الأسبقُ إذا كان المتأخِّرُ قد انتشر بأضعافٍ** — تُعَدُّ الإحالاتُ إلى
+   الرقم في الجانبين، وينتقل الأرخص. **فالحجزُ وُضع ليمنع الالتباس لا ليُكلِّف أغلى
+   الجانبين**، والأسبقيةُ فاصلٌ اختير حين كانت الكلفةُ متساوية، لا غايةٌ في نفسها.
+   **ويُعَدّ بـ`grep` لا بالتقدير**، وتدخل في العدّ الوثائقُ والتذاكرُ المدموجة
+   والمكتبةُ المزامَنة.
+
+   **وقع هذا أولَ مرةٍ في ٢٥ ديسمبر ٢٠٢٦**: `0042` و`0043` فتحهما فرعان غيرُ
+   مدموجين (`feat/34-building-entity` ١٧:٤٣ · `feat/37-event-transport` ١٨:١٦)،
+   وفتحتهما وثائقُ المشروع بعدهما بثلاث ساعاتٍ ونصف — **وبلغت إحالاتُ الوثائق ١٢٤
+   مقابل واحدةٍ على الفرعين**. **فانتقل الفرعان إلى `0047` و`0048`**، والبندُ أعلاه
+   كُتب بهذه الحالة لا بها استُثنيت: **القاعدةُ كانت ناقصةً لا مُخالَفة.**
 
 **وفرعٌ باسمٍ واحدٍ لجلستين أسوأُ من فرعين**: `feat/web-client-shell` كان محلياً
 عند جلسةٍ وبعيداً عند أخرى بمحتوىً مختلف، فصار `git pull` يدمج عملاً أجنبياً في

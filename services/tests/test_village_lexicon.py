@@ -94,8 +94,8 @@ def insert_property(markaz, village):
         with owner.cursor() as c:
             c.execute(
                 """insert into catalog.property
-                       (owner_id, type, markaz, village, area_size, area_unit, location)
-                   values (%s, 'apartment', %s, %s, 120, 'sqm',
+                       (owner_id, type, markaz, village, area_id, area_size, area_unit, location)
+                   values (%s, 'apartment', %s, %s, 'EG007014', 120, 'sqm',
                            st_setsrid(st_makepoint(31.50, 30.58), 4326)::geography)
                    returning id""",
                 (OWNER_ID, markaz, village),

@@ -43,7 +43,15 @@ def generate() -> str:
         [sys.executable, "manage.py", "spectacular", "--format", "openapi",
          "--fail-on-warn"],
         cwd=Path(__file__).resolve().parents[1] / "gateway",
-        capture_output=True, text=True, env=os.environ,
+        capture_output=True, text=True,
+        # **The schema carries Arabic descriptions and goes to a pipe.** On
+        # Windows the child's stdout defaults to cp1252, so drf-spectacular dies
+        # in `self.stdout.write(output.decode())` — the generator never runs and
+        # the test reads `__GENERATOR_FAILED__`, which looks like a contract
+        # difference and is not one. Third instance of the same family after
+        # `PGCLIENTENCODING` in apply.sh and `PYTHONIOENCODING` in admin entry.
+        env={**os.environ, "PYTHONIOENCODING": "utf-8"},
+        encoding="utf-8", errors="replace",
     )
     if result.returncode != 0:
         return f"__GENERATOR_FAILED__\n{result.stderr[-800:]}"

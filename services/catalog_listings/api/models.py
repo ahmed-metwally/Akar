@@ -10,17 +10,21 @@
 و`DB_ALIAS` يقرؤه `config/routers.py`: لكلِّ مخططٍ اتصالُه بدوره.
 """
 from django.contrib.gis.db import models as gis
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
 
 
 class Property(models.Model):
     """العقارُ كيانٌ مستقلٌّ عن الإعلان (MELK-0001)، و`catalog` يملكه.
 
-    **ولا حقلَ للإحداثية الدقيقة هنا، وغيابُه هو الضمانة.** تذكرة 01: «ما لا
-    يُحمَل لا يُسرَّب» — الإحداثيةُ غيرُ محمولةٍ في الرد أصلاً، لا محجوبةً ولا
-    غيرَ معروضة. ولو كان الحقلُ موجوداً لكان كلُّ ما يمنع تسريبَه سطرَ
-    `fields` في مُسلسِل، ينساه أولُ من يكتب مُسلسِلاً ثانياً. وبغيابه لا
-    يَصدر `location` في أيِّ `SELECT` تبنيه هذه الوحدة.
+    **والإحداثيةُ الدقيقةُ تُقرَأ وتُعرَض منذ `0017`.** كان الحقلُ غائباً عن
+    هذا النموذج عمداً، وغيابُه هو الضمانة (تذكرة 01: «ما لا يُحمَل لا
+    يُسرَّب»). ونقضَ ذلك قرارُ مالك المنتج (٢٤ ديسمبر ٢٠٢٦): دبوسٌ على الموضع
+    الدقيق لا دائرةٌ حوله.
+
+    **والضمانةُ التي سقطت كانت بنيوية**، فما يحلّ محلَّها يجب أن يكون بنيوياً
+    كذلك إن أُريد حَجْبُ الموضع يوماً: شرطٌ عند حدِّ العرض يُسقط الحقل، لا سطرُ
+    `fields` في مُسلسِلٍ ينساه ثاني من يكتب مُسلسِلاً.
     """
 
     DB_ALIAS = "default"
@@ -31,7 +35,10 @@ class Property(models.Model):
     markaz = models.TextField()
     area_size = models.DecimalField(max_digits=12, decimal_places=2)
     area_unit = models.TextField()
-    # مركزُ دائرةِ العرض، مُزاحٌ عن نقطة المبنى إزاحةً عشوائية تُحسب في القاعدة.
+    # الموضعُ الدقيق — ما يقع عليه الدبوس.
+    location = gis.PointField(geography=True, srid=4326, null=True)
+    # مهجورٌ ويساوي `location` منذ `0017`. يبقى في النموذج لأن العمودَ باقٍ،
+    # ولا يُقرأ في أيِّ عرض.
     approx_center = gis.PointField(geography=True, srid=4326, null=True)
     approx_radius_m = models.IntegerField()
     attributes = models.JSONField()
@@ -60,6 +67,23 @@ class Listing(models.Model):
     DB_ALIAS = "listings"
 
     id = models.UUIDField(primary_key=True)
+    # رقمُ الإعلان المعلن: ستُّ خاناتٍ تُقال في التليفون. وهو غيرُ المعرّف —
+    # هذا للناس وذاك للنظام.
+    reference = models.TextField()
+    # إسقاطُ صفات العقار (0006): يُرشَّح ويُرتَّب بها داخل `listings` وحدَها.
+    # **والمعروضُ على البطاقة يبقى من العقار**: هذه للاستعلام لا للعرض، فنسختان
+    # تُعرضان تختلفان يوماً ما — وما يراه الباحث يجب أن يكون المصدر.
+    markaz_p = models.TextField(db_column="markaz", null=True)
+    # عقدةُ الشجرة ومسارُها (0007): المرشِّحُ الجغرافيُّ كلُّه يقوم عليهما.
+    area_id = models.TextField(null=True)
+    area_path = ArrayField(models.TextField(), null=True)
+    property_type_p = models.TextField(db_column="property_type", null=True)
+    rooms_p = models.SmallIntegerField(db_column="rooms", null=True)
+    bathrooms_p = models.SmallIntegerField(db_column="bathrooms", null=True)
+    finishing_p = models.TextField(db_column="finishing", null=True)
+    floor_p = models.SmallIntegerField(db_column="floor", null=True)
+    area_size_p = models.DecimalField(db_column="area_size", max_digits=12,
+                                      decimal_places=2, null=True)
     property_id = models.UUIDField()
     owner_id = models.UUIDField()
     purpose = models.TextField()

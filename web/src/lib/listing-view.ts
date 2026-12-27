@@ -1,16 +1,17 @@
-import { PROPERTY_TYPES } from "@/lib/search-filters";
 import type { ListingSummary } from "@/lib/api/listings";
+import type { MapListing } from "@/components/ResultsMap";
+import { formatPrice } from "@/lib/display";
 import type { Purpose } from "@/lib/display";
 import type { ListingCardView } from "@/components/ListingCard";
 
-/**
- * تسمياتُ الأنواع **من موضعٍ واحد**: `PROPERTY_TYPES` هي ما يُعرض في المرشِّح
- * وما يُقرأ على البطاقة. ونسختان تعنيان أن إضافةَ نوعٍ إلى المعجم تظهر في
- * المرشِّح وتبقى إنجليزيةً على البطاقة — أو العكس.
- */
-const TYPE_LABEL: Record<string, string> = Object.fromEntries(
-  PROPERTY_TYPES.map((type) => [type.value, type.label]),
-);
+const TYPE_LABEL: Record<string, string> = {
+  apartment: "شقة",
+  house: "بيت",
+  villa: "فيلا",
+  building_land: "أرض بناء",
+  farm_land: "أرض زراعية",
+  shop: "محل",
+};
 
 const UNIT_LABEL: Record<string, string> = { sqm: "م²", feddan: "فدان" };
 
@@ -37,16 +38,36 @@ export function toCardView(listing: ListingSummary): ListingCardView {
   const rooms = listing.attributes?.rooms;
   return {
     id: String(listing.listing_id),
+    reference: listing.reference,
     title: listingTitle(listing),
     markaz: listing.markaz,
     purpose: (listing.purpose === "rent" ? "rent" : "sale") as Purpose,
     price: Number(listing.price),
     rooms: typeof rooms === "number" ? rooms : null,
-    // ورقمٌ لا يُقرأ يصير `null` لا `NaN`: البطاقةُ تعرف كيف تُخفي الغائب،
-    // ولا تعرف كيف تطبع `NaN` — والعقدُ يحمل المساحةَ نصّاً.
-    areaSize: Number.isFinite(Number(listing.area_size))
-      ? Number(listing.area_size)
-      : null,
+    areaSize: Number(listing.area_size),
     areaUnit: unitLabel(listing.area_unit),
+  };
+}
+
+/**
+ * الإعلانُ كما تحتاجه الخريطة.
+ *
+ * **ويُرجع `null` حين لا مركزَ تقريبيّ**: الحقلُ `nullable` في العقد، وإعلانٌ
+ * بلا نطاقٍ لا يُرسم — ولا يُخترع له موضع. ورسمُه على مركز المركز الإداريِّ
+ * كان يبدو حلاً، وهو كذبٌ: دائرةٌ هناك تقول «في هذا النطاق» وهي لا تعرف.
+ */
+export function toMapView(listing: ListingSummary): MapListing | null {
+  const c = listing.location;
+  if (!c) return null;
+  return {
+    id: listing.listing_id,
+    reference: listing.reference,
+    title: listingTitle(listing),
+    markaz: listing.markaz,
+    priceLabel: `${formatPrice(Number(listing.price))} ${
+      listing.purpose === "rent" ? "جنيه / شهر" : "جنيه"
+    }`,
+    lat: c.lat,
+    lon: c.lon,
   };
 }

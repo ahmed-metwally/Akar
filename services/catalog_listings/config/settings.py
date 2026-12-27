@@ -53,6 +53,11 @@ DATABASE_ROUTERS = ["catalog_listings.config.routers.SchemaRouter"]
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
 
+# نصفُ قطر دائرة العرض: قيمةٌ مضبوطة لا ثابتٌ في الكود (MELK-0023). وكان 500
+# مكتوباً في أمر الإدخال بينما تقول الهجرةُ إنه «قيمةٌ مضبوطة» — توثيقٌ يُكذّبه
+# سطرٌ واحد، وهو أسوأ من لا توثيق.
+PROPERTY_APPROX_RADIUS_M = int(os.environ.get("PROPERTY_APPROX_RADIUS_M", "500"))
+
 # حدُّ الصفحة قيمةٌ مضبوطة لا ثابتٌ في الكود (MELK-0023).
 LISTING_PAGE_SIZE = int(os.environ.get("LISTING_PAGE_SIZE", "20"))
 LISTING_PAGE_SIZE_MAX = int(os.environ.get("LISTING_PAGE_SIZE_MAX", "50"))
