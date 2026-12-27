@@ -160,7 +160,7 @@ def main():
     def account(name, **flags):
         uid = uuid.uuid4()
         cur.execute(
-            "insert into app_user (id, phone, display_name, is_admin, is_reviewer,"
+            "insert into identity.app_user (id, phone, display_name, is_admin, is_reviewer,"
             " created_at) values (%s,%s,%s,%s,%s, now())",
             (str(uid), "+2011" + uuid.uuid4().hex[:7], name,
              flags.get("admin", False), flags.get("reviewer", False)),
@@ -168,7 +168,7 @@ def main():
         return str(uid)
 
     # مراجِعٌ واحدٌ مسمّى (MELK-0002): يُنزع الوسمُ عمّن سبق كي لا يتعدّد.
-    cur.execute("update app_user set is_reviewer=false where is_reviewer")
+    cur.execute("update identity.app_user set is_reviewer=false where is_reviewer")
     admin = account("مُدخِلُ العرض", admin=True)
     reviewer = account("مراجِعُ العرض", reviewer=True)
 
