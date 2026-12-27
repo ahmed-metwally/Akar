@@ -28,6 +28,10 @@ python tests/test_tabi_normalization.py || failed+=("test_tabi_normalization")
 # مسارُ قراءة الإعلانات: يحتاج القاعدةَ ومشروعَ الوحدة على المسار.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_read.py || failed+=("test_listing_read")
 
+# **ولا هجراتِ Django**: المخطَّطُ يملكه db/apply.sh وحدَه، ودورُ الخدمة بلا
+# CREATE — فتحذيرُ «14 unapplied migration» كان يطلب ما يمنعه التصميم.
+python tests/test_no_django_migrations.py || failed+=("test_no_django_migrations")
+
 # **عقودُ الأحداث وOutbox**: الناقلُ هو Postgres نفسُه (MELK-0048)، فما يُختبر
 # أن الوصولَ لا يهمّ — نفسُ المعاملة، ومفتاحُ إبطالٍ من event_id، ولا تصريفَ
 # قبل الأرشفة (#38).
