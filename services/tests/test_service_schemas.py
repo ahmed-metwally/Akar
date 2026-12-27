@@ -984,5 +984,74 @@ finally:
 check("ويسكت بعد سحبهما", not q("select * from rls_enforcement_problems()"),
       q("select * from rls_enforcement_problems()"))
 
+
+print("\n— والنسخةُ الدخيلةُ في `public` تُفشِل الفاحص (#232) —")
+# **حارسٌ بلا اختبارٍ سلبيٍّ لا يُعرف أنه يحرس** — وهذا هو بندُ التذكرة الأهمّ.
+# والعطبُ الذي وقع فعلاً: `create or replace function` **بلا تأهيلٍ بالمخطط** أنشأ
+# نسخةً ثانيةً من `authorize_document_read` في `public` بدل أن يستبدل الأصلَ في
+# `verification`. فلا خطأٌ ارتفع، ولا حمرةٌ ظهرت، **ومرّ الفحصُ لأنه كان يسأل
+# النسخةَ الدخيلة** — فظُنّت الثغرةُ مُغلَقةً وهي مفتوحة. فيُعاد صنعُ العطب عمداً
+# هنا، ويُتحقَّق أن البوّابةَ تحمرّ عليه.
+
+# ١ · والحالُ القائم نظيفٌ أولاً، وهذا نصفُ الاختبار: دوالُّ المنصّة تسكن `public`
+# **بقصد** (`app_current_user()` · `app_is_admin()` · `app_is_reviewer()` ·
+# `event_is_append_only()` · `rls_enforcement_problems()`). فلو كان الفرعُ يرصد
+# السكنى لا الازدواجَ لاحمرّ عليها كلِّها، ولصار حارساً يُسكَت عنه فلا يحرس شيئاً.
+check("ولا نسخةَ دخيلةٌ على الحال القائم — ودوالُّ المنصّة في public لا تُرصد",
+      not [p for p in (r[0] for r in q("select * from rls_enforcement_problems()"))
+           if "دخيل" in p],
+      [p for p in (r[0] for r in q("select * from rls_enforcement_problems()"))
+       if "دخيل" in p])
+
+# ٢ · ثم النسخةُ الدخيلةُ بعينها: نفسُ الاسم ونفسُ التوقيع في `public`، والأصلُ
+# قائمٌ في `verification` — وهي الحالُ التي وقعت حرفاً بحرف.
+with owner.cursor() as c:
+    c.execute("create or replace function public.authorize_document_read(p_document_id uuid)"
+              " returns uuid language sql as $probe$ select p_document_id $probe$")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("نسخةٌ ثانيةٌ من authorize_document_read في public تُفشِل الفاحص",
+          any("authorize_document_read" in p and "دخيل" in p for p in probs), probs[:3])
+    check("ويُسمّي الفاحصُ المخططَ الذي فيه الأصل",
+          any("authorize_document_read" in p and "verification" in p for p in probs),
+          probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("drop function if exists public.authorize_document_read(uuid)")
+
+check("ويسكت بعد إسقاطها", not q("select * from rls_enforcement_problems()"),
+      q("select * from rls_enforcement_problems()"))
+
+# ٣ · ويسري على **كلِّ** دالّةٍ لا على دالّةِ المستند وحدها: أيُّ الدوالِّ أمنيةٌ
+# يُعرف بعد الحادثة لا قبلها، فاسمٌ لا شأنَ له بالأمن اليوم يُرصد كما تُرصد هي.
+with owner.cursor() as c:
+    c.execute("create or replace function catalog.shadow_probe() returns int"
+              " language sql as $probe$ select 1 $probe$")
+    c.execute("create or replace function public.shadow_probe() returns int"
+              " language sql as $probe$ select 2 $probe$")
+try:
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وأيُّ اسمٍ في public له نظيرٌ في مخططٍ مسمّى يُرصد، لا الدوالُّ الأمنية وحدها",
+          any("shadow_probe" in p and "catalog" in p for p in probs), probs[:3])
+
+    # **وبحِملٍ مختلفٍ كذلك**: المطابقةُ بالاسم لا بالتوقيع. نسخةٌ في `public`
+    # باسمِ دالّةِ حدٍّ وبحِملٍ مختلفٍ قليلاً هي ما يختاره مُحلِّلُ الأنواع حين يلزم
+    # تحويلٌ ضمنيّ — فالرصدُ يُوسَّع وإن كان الإعفاءُ (`shared_fn`) يُضيَّق.
+    with owner.cursor() as c:
+        c.execute("drop function public.shadow_probe()")
+        c.execute("create or replace function public.shadow_probe(p int) returns int"
+                  " language sql as $probe$ select p $probe$")
+    probs = [r[0] for r in q("select * from rls_enforcement_problems()")]
+    check("وبحِملٍ مختلفٍ كذلك: المطابقةُ بالاسم لا بالتوقيع",
+          any("shadow_probe" in p and "catalog" in p for p in probs), probs[:3])
+finally:
+    with owner.cursor() as c:
+        c.execute("drop function if exists public.shadow_probe()")
+        c.execute("drop function if exists public.shadow_probe(int)")
+        c.execute("drop function if exists catalog.shadow_probe()")
+
+check("ويسكت بعد إسقاطهما", not q("select * from rls_enforcement_problems()"),
+      q("select * from rls_enforcement_problems()"))
+
 print(f"\n{'=' * 48}\nنجح {ok} · فشل {fail}")
 raise SystemExit(1 if fail else 0)
