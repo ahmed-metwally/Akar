@@ -157,7 +157,11 @@ def seed():
             (str(L_OLD), str(P_A), str(OWNER), ["EG007003", "EG007"]),
         )
         c.execute(
-            "update listings.listing set status='expired',"
+            # **مؤرشفٌ بسبب، لا «منتهي المدة»**: `expired` لم تعد قيمةً في
+            # `listings.listing_status` (listings/0009) — المنتهي يُخفى، والمنتهي
+            # الذي له `ended_at` مؤرشفٌ، والأرشفةُ لا تكون بغير سبب.
+            "update listings.listing set status='archived',"
+            " archive_reason='withdrawn',"
             " ended_at = now() - interval '60 day' where id=%s",
             (str(L_OLD),),
         )
