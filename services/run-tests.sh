@@ -1,39 +1,71 @@
 #!/usr/bin/env bash
 # يشغّل اختبارات الطبقة الوسيطة على القاعدة المحلية.
 # يفترض أن db/apply.sh جرى بنجاح (أي أن RLS نافذ).
-set -euo pipefail
+# **لا `-e`**: ملفٌّ أحمرُ في أوله كان يوقف الطقمَ فيُخفي حالَ الباقي — ووقع ذلك
+# مرتين في ٢٦ ديسمبر، فلم تعمل ثمانيةُ ملفاتٍ منها فحصُ العقد. فيُجمَّع الفشلُ
+# ويُعلَن في آخره، **ورمزُ الخروج يبقى غيرَ صفريٍّ إن فشل واحد**.
+set -uo pipefail
+failed=()
 cd "$(dirname "$0")"
 [ -f ../.env ] || { echo "لا يوجد .env في جذر المستودع"; exit 1; }
 set -a; . ../.env; set +a
 export PYTHONPATH="$PWD:$PWD/tests"
-python tests/test_db_identity.py
-python tests/test_document_retention.py
-python tests/test_service_schemas.py
-python tests/test_identity_schema.py
-python tests/test_verification_schema.py
-python tests/test_markaz_lexicon.py
-python tests/test_tunable_values.py
-python tests/test_village_lexicon.py
-python tests/test_tabi_normalization.py
-
+# **ترميزُ المخرَج مركزياً، لا في كل اختبارٍ على حدة.** على وِندوز تُشتقّ
+# `stdout` من صفحة ترميز الكونسول (cp1252)، فأيُّ اختبارٍ أو أمرٍ فرعيٍّ يطبع
+# عربيةً يسقط بـ`UnicodeEncodeError` **عند الطباعة لا عند العمل** — ويُقرأ فشلاً
+# في المنطق. وقع ثلاث مرات: `apply.sh` (PGCLIENTENCODING) · الإدخالُ الإداري ·
+# ومولِّدُ العقد. والسطرُ هنا يرثه كلُّ ابن.
+export PYTHONIOENCODING="${PYTHONIOENCODING:-utf-8}"
+python tests/test_db_identity.py || failed+=("test_db_identity")
+python tests/test_document_retention.py || failed+=("test_document_retention")
+python tests/test_service_schemas.py || failed+=("test_service_schemas")
+python tests/test_identity_schema.py || failed+=("test_identity_schema")
+python tests/test_verification_schema.py || failed+=("test_verification_schema")
+python tests/test_markaz_lexicon.py || failed+=("test_markaz_lexicon")
+python tests/test_tunable_values.py || failed+=("test_tunable_values")
+python tests/test_village_lexicon.py || failed+=("test_village_lexicon")
+python tests/test_tabi_normalization.py || failed+=("test_tabi_normalization")
 # مسارُ قراءة الإعلانات: يحتاج القاعدةَ ومشروعَ الوحدة على المسار.
-PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_read.py
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_read.py || failed+=("test_listing_read")
 
 # **السطحُ الإداريّ**: مهمةٌ ومستهلك، و**الفشلُ بصوتٍ لا النجاحُ الكاذب** —
 # فمهمةٌ تجري بهوية الإدارة تصطدم بـRLS فترجع UPDATE 0 بلا خطأ (#74 · #92).
-PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_surface.py
-
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_surface.py || failed+=("test_admin_surface")
 # الإدخالُ الإداري: أثرٌ لا يُفلت، وبوّابةُ ملكيةٍ لا تُتجاوز.
-PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry.py
-
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry.py || failed+=("test_admin_entry")
+# بوّابةُ النشر: حدٌّ نافذٌ في القاعدة لا نيّةٌ في طبقة خدمة. ويحتاج
+# `verification` على المسار للمطابقة الآلية.
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/verification:$PWD/tests" \
+  python tests/test_publish_path.py || failed+=("test_publish_path")
+# دورةُ حياة الإعلان: الحالاتُ الثمانُ، والفترةُ السوقية سلسلةً، والنبضةُ بقفلةٍ
+# في اتجاهٍ واحد. وأثرُ الردّ على الحالة في القاعدة لا في التطبيق.
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" \
+  python tests/test_listing_lifecycle.py || failed+=("test_listing_lifecycle")
+# شجرةُ مصر الإدارية: كاملةٌ ومُتّسقةٌ، وعدُّها مُجمَّعٌ صعوداً.
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_areas.py || failed+=("test_areas")
+# حدودُ مصر: الاشتقاقُ من الدبوس، وGeoJSON للخريطة. **يعمل في وضعين ويقول
+# أيَّهما**: بلا هندسةٍ يفحص البنيةَ وحدَها، فالمضلّعاتُ ليست في الهجرات
+# (٧٫٢ مليون نقطة) بل يملؤها db/reference/load_boundaries.py.
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_boundaries.py || failed+=("test_boundaries")
 # The inter-service client needs neither a database nor a service project.
-python tests/test_service_client.py
-
+python tests/test_service_client.py || failed+=("test_service_client")
 # Runtime tests need the service project on the path and no database.
-PYTHONPATH="$PWD:$PWD/identity" python tests/test_service_runtime.py
-
+PYTHONPATH="$PWD:$PWD/identity" python tests/test_service_runtime.py || failed+=("test_service_runtime")
 # The Gateway owns no schema, so its tests must never reach Postgres.
-PYTHONPATH="$PWD:$PWD/gateway" python tests/test_gateway.py
-
+PYTHONPATH="$PWD:$PWD/analytics" python tests/test_visit_capture.py || failed+=("test_visit_capture")
+PYTHONPATH="$PWD:$PWD/gateway" python tests/test_gateway.py || failed+=("test_gateway")
 # The interface contract: fails on any difference that was not deposited.
-PYTHONPATH="$PWD:$PWD/gateway" python tests/test_contract.py
+PYTHONPATH="$PWD:$PWD/gateway" python tests/test_contract.py || failed+=("test_contract")
+
+# ═══════════════════════════════════════════════════════════════════
+echo
+echo "═══════════════════════════════════════════════"
+if [ ${#failed[@]} -eq 0 ]; then
+  echo "الطقمُ كلُّه أخضر."
+else
+  echo "ملفاتٌ فشلت (${#failed[@]}):"
+  for f in "${failed[@]}"; do echo "  ✗ $f"; done
+  echo
+  echo "وما بعدها عمل: الطقمُ لم يعد يقف عند أول حمرة."
+  exit 1
+fi

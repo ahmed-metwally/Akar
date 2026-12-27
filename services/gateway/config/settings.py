@@ -71,6 +71,28 @@ if not CATALOG_LISTINGS_BASE_URL.startswith(("http://", "https://")):
         f"got {CATALOG_LISTINGS_BASE_URL!r}"
     )
 
+# خدمةُ القياس (MELK-0051). **ومهلتُها الأقصر**: حدثُ تصفُّحٍ لا يَبني صفحةً
+# ولا يَحجز شيئاً، فجارٌ بطيءٌ هنا يجب أن يصير فشلاً سريعاً لا انتظاراً يدفعه
+# الزائر. والفشلُ نفسُه لا يُعرَض له: القياسُ يسقط ولا تسقط الصفحة.
+ANALYTICS_BASE_URL = os.environ.get("ANALYTICS_BASE_URL", "http://analytics:8000")
+ANALYTICS_TIMEOUT_SECONDS = float(os.environ.get("ANALYTICS_TIMEOUT_SECONDS", "1.0"))
+
+# نفسُ علّة `IDENTITY_BASE_URL`: عنوانٌ بلا مخطَّطٍ يمرّ البدءَ ويُجيب `/readyz`
+# بـ200، ثم يسقط داخل `Request()` قبل وجود أيِّ نقل.
+if not ANALYTICS_BASE_URL.startswith(("http://", "https://")):
+    raise ImproperlyConfigured(
+        "ANALYTICS_BASE_URL must start with http:// or https://, "
+        f"got {ANALYTICS_BASE_URL!r}"
+    )
+
+# **ترويسةُ عنوانِ الزائر لا تُفترض.** خلف وكيلٍ عكسيٍّ يكون `REMOTE_ADDR` عنوانَ
+# الوكيل، فيُقرأ العنوانُ من ترويسة. **لكنّ ترويسةً يُوثَق بها بلا شرطٍ هي ترويسةٌ
+# يكتبها الزائرُ بنفسه** — فيزوّر جغرافيته بسطرٍ واحد في `curl`، ويُبنى تقريرُ
+# الحملة على ما لفّقه. فلا تُقرأ ترويسةٌ إلا إن سُمّيت هنا صراحةً في النشرة التي
+# يُعرف فيها أن الوكيل يكتبها ويَمسح ما جاء من الخارج. وبغير ضبطٍ: `REMOTE_ADDR`
+# وحدَه — وهو خطأٌ آمنٌ لأنه يُفقد دقةً ولا يَقبل تزويراً.
+TRUSTED_CLIENT_IP_HEADER = os.environ.get("TRUSTED_CLIENT_IP_HEADER", "")
+
 # The contract generator. Only this surface generates one: with MELK-0014 the
 # contract is the Gateway's, not any single service's (§ت-6).
 INSTALLED_APPS = [*INSTALLED_APPS, "drf_spectacular"]

@@ -259,11 +259,73 @@ check(
     str(q("select * from rls_enforcement_problems()")),
 )
 
-# و`app_is_admin()` لم تُستبدل هنا — استبدالُها بصلاحية المراجِع تذكرةٌ أخرى (14).
+# ═══ صلاحيةُ المراجِع حلّت محلَّ صلاحية الإدارة — والحارسُ يحرس ما صار قائماً ═══
+#
+# كان هنا تأكيدٌ أن `app_is_reviewer` **غيرُ موجودة**، ونصُّه «استبدالُها تذكرةٌ
+# أخرى (14)». ونُفِّذت تذكرةُ 14: `db/migrations/0009_named_reviewer.sql` تُنشئ
+# الدالّةَ، وعليها تقوم سياساتُ `verification` ودالّةُ القرار نفسُها.
+#
+# **فبقاءُ التأكيد كما كان يجعله يحرس حالةً انتهت**: أحمرُ لا يدلّ على عطب،
+# والحمرةُ التي لا تدلّ تصير عاديةً فتختفي فيها حمرةٌ حقيقيةٌ يوماً.
+#
+# **ولا يُقلب التأكيدُ ليمرّ — بل يُستبدل**: يسقط تأكيدُ الغياب، ويحلّ محلَّه
+# ثلاثةٌ تحرس نفسَ الحدّ بعد أن صار قائماً. فلا يُستبدل الأحمرُ بفراغ.
+
 check(
-    "app_is_admin() لم تُستبدل في هذه التذكرة",
+    "app_is_reviewer() موجودةٌ — تذكرةُ 14 نُفِّذت",
     val("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace"
-        " where p.proname = 'app_is_reviewer'") == 0,
+        " where p.proname = 'app_is_reviewer'") >= 1,
+)
+check(
+    "وسياساتُ verification تحرس بها لا بصلاحية الإدارة",
+    val("select count(*) from pg_policies"
+        " where schemaname = 'verification' and qual ilike '%app_is_reviewer%'") >= 2,
+    str(val("select count(*) from pg_policies where schemaname = 'verification'"
+            " and qual ilike '%app_is_reviewer%'")),
+)
+# ثلاثُ سياساتٍ في هذا المخطط تحرس بـ`app_is_admin()` **بقصد**، وتُسمّى هنا
+# استثناءً مكتوباً لا تُستبعد صامتةً: `verification_read` (سجلُّ تحقق الهوية:
+# الحالةُ والمستوى والمراجِع) · `consent_read` · `consent_withdrawal_read`.
+# **ولا واحدةَ منها على مستند** — و`0009` ينصّ أن صلاحيةَ الإدارة تبقى للإيقاف
+# والحظر وحلّ البلاغ. فالمحروسُ بالمراجِع هو المستنداتُ والأدلةُ وطابورُها.
+ADMIN_BY_DESIGN = {"verification_read", "consent_read", "consent_withdrawal_read"}
+admin_policies = {r[0] for r in q(
+    "select policyname from pg_policies where schemaname = 'verification'"
+    " and (coalesce(qual,'') || coalesce(with_check,'')) ilike '%app_is_admin%'")}
+check(
+    "ولا سياسةَ على الأدلة تحرس بـapp_is_admin() خارج الثلاثِ المقصودة",
+    admin_policies <= ADMIN_BY_DESIGN,
+    str(sorted(admin_policies - ADMIN_BY_DESIGN)),
+)
+
+# ═══ وبوّابةُ المستند نفسُها — وهي ما لم يكن أحدٌ يحرسه ═══
+# `authorize_document_read` هي المنفذُ الوحيد: `verification_document` بلا سياسةِ
+# RLS أصلاً، و`revoke all` عن دور التطبيق، و«functions only». فحارسُها هو الحدّ.
+# وكانت تحرس بـ`app_is_admin()` حتى `verification/0007` خلافاً لما أعلنه `0009` —
+# والفهرسُ الفريدُ على `is_reviewer` يمنع أكثرَ من واحد، و`is_admin` بلا قيد.
+_auth_src = val("select p.prosrc from pg_proc p join pg_namespace n on n.oid = p.pronamespace"
+                " where n.nspname = 'verification' and p.proname = 'authorize_document_read'") or ""
+check(
+    "authorize_document_read تحرس بـapp_is_reviewer()",
+    "app_is_reviewer" in _auth_src,
+)
+check(
+    "ولا تحرس بـapp_is_admin() — الإدارةُ ليست المراجعة (MELK-0002)",
+    "app_is_admin" not in _auth_src,
+)
+# **ولا نسخةَ دخيلةٌ في `public`**: صياغةٌ أولى غيرُ مؤهَّلةٍ أنشأتها هناك بدل أن
+# تستبدل الأصل، فبقيت الثغرةُ مفتوحةً وظُنّت مُغلَقة. وهي بمسارٍ خاطئ فتسقط عند أول
+# نداء، **لكنها تُقدَّم على الأصل لمن مسارُه `public` أولاً**.
+check(
+    "ولا نسخةَ ثانيةٌ منها في public",
+    val("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace"
+        " where n.nspname = 'public' and p.proname = 'authorize_document_read'") == 0,
+)
+check(
+    "ودالّةُ القرار نفسُها تسأل app_is_reviewer()",
+    val("select count(*) from pg_proc p join pg_namespace n on n.oid = p.pronamespace"
+        " where n.nspname = 'verification' and p.prokind = 'f'"
+        " and p.prosrc ilike '%app_is_reviewer%'") >= 1,
 )
 
 print("\n" + "=" * 48)
