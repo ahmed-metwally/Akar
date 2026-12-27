@@ -83,8 +83,8 @@ def insert_property(tabi, village_name=village[1], markaz=village[0]):
         with owner.cursor() as c:
             c.execute(
                 """insert into catalog.property
-                       (owner_id, type, markaz, village, tabi, area_size, area_unit, location)
-                   values (%s, 'apartment', %s, %s, %s, 120, 'sqm',
+                       (owner_id, type, markaz, village, tabi, area_id, area_size, area_unit, location)
+                   values (%s, 'apartment', %s, %s, %s, 'EG007014', 120, 'sqm',
                            st_setsrid(st_makepoint(31.80, 30.73), 4326)::geography)
                    returning tabi_normalized""",
                 (OWNER_ID, markaz, village_name, tabi),
@@ -122,10 +122,14 @@ exists = q("select to_regclass('catalog.tabi') is not null")[0][0]
 check("ولا جدولَ معجمٍ للتوابع", exists is False)
 
 # ولا مفتاحَ أجنبيَّ عليه — فالقيدُ وعدٌ بمجموعةٍ مغلقةٍ لا نملكها.
+#
+# و`attname::text` لازمٌ لا تجميل: `attname` نوعُه `name`، و`array_agg` عليه
+# يُعطي `name[]`، ولا عاملَ `name[] @> text[]` في PostgreSQL — فالاستعلامُ كان
+# يرفع `UndefinedFunction` قبل أن يصل إلى أيِّ تأكيد.
 fks = q(
     """select count(*) from pg_constraint
        where conrelid = 'catalog.property'::regclass and contype = 'f'
-         and (select array_agg(attname) from pg_attribute
+         and (select array_agg(attname::text) from pg_attribute
               where attrelid = conrelid and attnum = any(conkey)) @> array['tabi']"""
 )[0][0]
 check("ولا مفتاحَ أجنبيَّ على العمود", fks == 0, str(fks))

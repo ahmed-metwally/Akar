@@ -24,7 +24,16 @@ if [ ! -f "$DEPOSITED" ]; then
   exit 1
 fi
 
-FRESH="$(mktemp -t schema-fresh-XXXXXX.d.ts)"
+# **الملفُّ المؤقَّتُ داخل المستودع لا في `/tmp`.** كان `mktemp` يُعطي مساراً
+# يونكسياً (`/tmp/...`) ويُسلَّم إلى `node` — وعلى وِندوز هو ثنائيٌّ ويندوزيٌّ
+# يقرأ المسارَ عنواناً فيسقط بـ`ERR_INVALID_FILE_URL_PATH`. فيفشل الفحصُ على
+# جهازٍ سليمٍ وعقدٍ سليم، ويبدو العطبُ في العقد وهو في مسارٍ مؤقّت.
+#
+# و`node_modules/.cache` مُستثنىً من git ومن الحزمة، ومسارُه نسبيٌّ يفهمه
+# الصَّدَفةُ و node على المنصّتين.
+CACHE="node_modules/.cache"
+mkdir -p "$CACHE"
+FRESH="$CACHE/schema-fresh.d.ts"
 trap 'rm -f "$FRESH"' EXIT
 
 if ! npx --no-install openapi-typescript "$CONTRACT" -o "$FRESH" >/dev/null; then

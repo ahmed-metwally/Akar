@@ -94,8 +94,8 @@ def insert_property(markaz, village):
         with owner.cursor() as c:
             c.execute(
                 """insert into catalog.property
-                       (owner_id, type, markaz, village, area_size, area_unit, location)
-                   values (%s, 'apartment', %s, %s, 120, 'sqm',
+                       (owner_id, type, markaz, village, area_id, area_size, area_unit, location)
+                   values (%s, 'apartment', %s, %s, 'EG007014', 120, 'sqm',
                            st_setsrid(st_makepoint(31.50, 30.58), 4326)::geography)
                    returning id""",
                 (OWNER_ID, markaz, village),
@@ -144,7 +144,7 @@ check(
 
 print("\n=== 4. والخدمةُ تقرأ ولا تكتب ===")
 
-svc = _connect("akar_catalog", os.environ.get("CATALOG_DB_PASSWORD", ""))
+svc = _connect("akar_catalog", os.environ.get("SERVICE_DB_PASSWORD", ""))
 
 
 def svc_try(sql):

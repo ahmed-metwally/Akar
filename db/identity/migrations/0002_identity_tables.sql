@@ -52,6 +52,28 @@ $$;
 
 -- و`app_current_user()` لا تلمس جدولاً — تقرأ ضبطَ الجلسة وحدَه — فلا تُمسّ هنا.
 
+-- و`app_is_reviewer()` مثلُها ويلزمها نفسُ التأهيل — **وهي أخطر**: `app_is_admin()`
+-- دالةُ SQL يربطها المخطِّطُ بالـ OID، أما هذه فتُحَلّ مراجعُها عند أول نداءٍ في
+-- الجلسة، فتسقط بـ«relation app_user does not exist» **وقتَ التشغيل لا وقتَ
+-- الهجرة** — في نداءٍ داخل `decide_evidence()`، أي في بوّابة النشر نفسها. مُجرَّب.
+--
+-- والحارسُ لأن هذه الهجرةَ أقدمُ من `0009_named_reviewer.sql` في الترتيب المكتوب:
+-- سلسلةُ المنصّة تجري قبل سلاسل الخدمات، فالدالّةُ موجودةٌ هنا — لكنّ قاعدةً
+-- أُنشئت قبل نزول `0009` لا تحملها، فلا تسقط الهجرة عليها.
+do $$
+begin
+  if exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+             where p.proname = 'app_is_reviewer' and n.nspname = 'public') then
+    execute $fn$
+      create or replace function app_is_reviewer() returns boolean
+      language sql stable security definer set search_path = pg_catalog, pg_temp as $body$
+        select coalesce((select is_reviewer from identity.app_user
+                         where id = public.app_current_user()), false)
+      $body$
+    $fn$;
+  end if;
+end $$;
+
 -- ═════════════ ٣ · صلاحياتُ دور الخدمة ═════════════
 -- الصلاحياتُ الافتراضية في 0001 لا تلحق جدولاً **منقولاً**: هي تعمل على ما
 -- يُنشأ في المخطط، والمنقولُ أُنشئ في `public`. فالمنحُ صريحٌ هنا.
