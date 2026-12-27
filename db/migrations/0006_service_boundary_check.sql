@@ -97,7 +97,11 @@ language sql stable as $$
   -- `SECURITY DEFINER` تُرجع جدولَ المستخدمين كلَّه.
   shared_fn(oid, label) as (
     values (to_regprocedure('public.app_current_user()'), 'public.app_current_user()'),
-           (to_regprocedure('public.app_is_admin()'),     'public.app_is_admin()')
+           (to_regprocedure('public.app_is_admin()'),     'public.app_is_admin()'),
+           -- والمراجِعُ المسمّى (0008): تقوم عليه سياساتُ `verification`،
+           -- وتعبيرُ السياسة يُنفَّذ بصلاحية الدور المستعلِم — فبغير إعفائه
+           -- هنا يُحمِّر الفاحصُ على ما هو شرطُ عمل السياسة نفسها.
+           (to_regprocedure('public.app_is_reviewer()'),  'public.app_is_reviewer()')
   ),
   -- علاقاتُ المشروع في المخططات المحروسة. وعلاقاتُ الامتدادات مستثناةٌ بالتبعية
   -- لا بنمط اسمٍ: PostGIS يملك `spatial_ref_sys` و`geometry_columns`.
@@ -244,8 +248,14 @@ language sql stable as $$
   union all
   -- ج) جدولٌ محروسٌ بلا RLS مُفعَّل. و`'p'` معه: الأبُ المقسَّم يُستعلَم عنه كجدول،
   -- واستعلامٌ عبره يرجع كلَّ الصفوف ولو كانت كلُّ قسمةٍ بسياسةٍ نافذة.
+  -- **والمرجعُ مُستثنى بتسميته**: `catalog.admin_area` شجرةُ مصر الإدارية، لا
+  -- صفَّ فيها يخصّ شخصاً وأسماءُ مراكز مصر ليست سرّاً. وسياسةٌ تُلبَس لها
+  -- `using (true)` تُرضي الفاحصَ ولا تحرس شيئاً — وهي أسوأ، لأن قارئَها بعدنا
+  -- يظنّ أن ثمّة حدّاً. والاستثناءُ **بالاسم لا بقاعدة**: قاعدةٌ عامةٌ («كلُّ
+  -- جدولٍ مرجعي») تُعفي ما يأتي بعدها بلا قرار.
   select 'الجدول ' || rel.nspname || '.' || rel.relname || ' بلا RLS مُفعَّل'
   from rel where rel.relkind in ('r', 'p') and not rel.relrowsecurity
+    and not (rel.nspname = 'catalog' and rel.relname = 'admin_area')
 
   union all
   -- د) جدولٌ بـ RLS غير مُنفَّذ على المالك

@@ -18,7 +18,9 @@
 """
 import uuid
 
+from django.contrib.postgres.fields import ArrayField
 from django.db import models
+from django.db.models import Func, Value
 
 
 class ListingDraft(models.Model):
@@ -32,7 +34,29 @@ class ListingDraft(models.Model):
     DB_ALIAS = "listings"
 
     id = models.UUIDField(primary_key=True, default=uuid.uuid4)
+    # **تملؤه القاعدةُ بتسلسلها**، و`db_default` هو الذي يقول ذلك لـ Django:
+    # بدونه يُدرج Django عموداً صريحاً بقيمة NULL فيكسر قيدَ `not null` — وهو
+    # ما حدث فعلاً، وأمسكه اختبارُ الإدخال الإداري. ومعه يُحذف العمودُ من جملة
+    # الإدراج ويُستردّ في `returning`، فيعرف الأمرُ الرقمَ فورَ الحفظ.
+    reference = models.TextField(
+        db_default=Func(
+            Value("listings.listing_reference_seq"),
+            function="nextval",
+            output_field=models.TextField(),
+        ),
+    )
     property_id = models.UUIDField()
+    # إسقاطُ صفات العقار (0006): يُكتب مع الإعلان ويُرشَّح به محلياً.
+    markaz = models.TextField(null=True)
+    area_id = models.TextField(null=True)
+    area_path = ArrayField(models.TextField(), null=True)
+    property_type = models.TextField(null=True)
+    rooms = models.SmallIntegerField(null=True)
+    bathrooms = models.SmallIntegerField(null=True)
+    finishing = models.TextField(null=True)
+    floor = models.SmallIntegerField(null=True)
+    area_size = models.DecimalField(max_digits=12, decimal_places=2, null=True)
+    area_unit = models.TextField(null=True)
     owner_id = models.UUIDField()
     purpose = models.TextField()
     price = models.DecimalField(max_digits=14, decimal_places=2)

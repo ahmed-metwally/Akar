@@ -47,20 +47,33 @@ svc = conn("akar_verification", os.environ["SERVICE_DB_PASSWORD"])
 U_OWNER = str(uuid.uuid4())
 U_OTHER = str(uuid.uuid4())
 U_ADMIN = str(uuid.uuid4())
+U_REVIEWER = str(uuid.uuid4())
 V_ID    = str(uuid.uuid4())
 SUF     = uuid.uuid4().hex[:8]
 
 # ── تهيئة بدور المالك: RLS يمنع الدور التطبيقي من إنشاء غير صفه ──
 with owner.cursor() as c:
+    # الأجزاءُ الأربعة لا `display_name`: صار مُشتقّاً بـ0003، فلا يُكتب بيد.
     c.execute("""insert into identity.app_user
         (id, phone, given_name, father_name, grandfather_name, family_name, is_admin) values
         (%s, %s, 'مالك', 'أحمد', 'علي', 'متولي', false),
         (%s, %s, 'آخر', 'أحمد', 'علي', 'متولي', false),
-        (%s, %s, 'إدارة', 'أحمد', 'علي', 'متولي', true)""",
-        (U_OWNER, f"+2010{SUF}1", U_OTHER, f"+2010{SUF}2", U_ADMIN, f"+2010{SUF}3"))
+        (%s, %s, 'إدارة', 'أحمد', 'علي', 'متولي', true),
+        (%s, %s, 'مراجِع', 'أحمد', 'علي', 'متولي', false)""",
+        (U_OWNER, f"+2010{SUF}1", U_OTHER, f"+2010{SUF}2", U_ADMIN, f"+2010{SUF}3",
+         U_REVIEWER, f"+2010{SUF}4"))
+    # المراجِعُ واحدٌ على الأكثر (`app_user_one_reviewer_idx`)، فيُفرَّغ الوسمُ قبل وسمِه.
+    c.execute("update identity.app_user set is_reviewer = false where is_reviewer")
+    c.execute("update identity.app_user set is_reviewer = true where id = %s", (U_REVIEWER,))
     c.execute("""insert into verification.verification (id, user_id, level, document_hash)
                  values (%s, %s, 'utility_bill', %s)""",
               (V_ID, U_OWNER, f"h-{SUF}"))
+    # **الطقمُ كان يعمل مرةً واحدةً على كل قاعدة**: `retention_policy_one_current_idx`
+    # يسمح بنسخةٍ ساريةٍ واحدة، والطقمُ يترك `v2-{SUF}` ساريةً في آخره — فثاني
+    # تشغيلٍ يسقط بـ`duplicate key` قبل أول تأكيد. ونسخُ النسخةِ السارية يجعله
+    # آمنَ التكرار، ولا أثرَ له على قاعدةٍ نظيفة.
+    c.execute("update verification.retention_policy set superseded_at = now()"
+              " where superseded_at is null")
     c.execute("insert into verification.retention_policy (version, policy_hash) values (%s, %s)",
               (f"v1-{SUF}", f"hash-v1-{SUF}"))
 
@@ -174,19 +187,31 @@ check("حساب آخر لا يُصدر إذناً على مستند غيره",
       raises(lambda: cur.execute("select verification.authorize_document_read(%s)", (DOC,)), "لا صلاحية"))
 svc.rollback()
 
+# ═══ الإدارةُ ليست المراجعة (MELK-0002 · `0009` · `0010`) ═══
+# كان هنا «الإدارة تقرأ المستند» — وهو ما كانت `authorize_document_read` تسمح به
+# بحراستها بـ`app_is_admin()`. و`0009` أعلن أن `app_is_reviewer()` «تحلّ محلّها في
+# كل ما يخصّ المستندات»، **ولم يقع الاستبدالُ في هذه الدالّة حتى `0010`**.
+# وأثرُ بقائه: `is_reviewer` عليه فهرسٌ فريدٌ يمنع أكثرَ من واحد، و`is_admin` بلا
+# قيد — فكان كلُّ إداريٍّ يأذن لنفسه ببطاقةِ أيِّ مستخدمٍ وصورةِ وجهه.
 cur = as_user(U_ADMIN)
+check("والإدارةُ وحدَها لا تُصدر إذناً على مستند غيرها",
+      raises(lambda: cur.execute("select verification.authorize_document_read(%s)", (DOC,)),
+             "لا صلاحية"))
+svc.rollback()
+
+cur = as_user(U_REVIEWER)
 cur.execute("select verification.authorize_document_read(%s)", (DOC,))
 GA = cur.fetchone()[0]
 svc.commit()
-cur = as_user(U_ADMIN)
+cur = as_user(U_REVIEWER)
 cur.execute("select id from verification.read_verification_document(%s,%s)", (DOC, GA))
-check("الإدارة تقرأ المستند", cur.fetchone() is not None)
+check("والمراجِعُ الواحدُ المسمّى يقرؤه", cur.fetchone() is not None)
 svc.commit()
 with owner.cursor() as c:
     c.execute("""select payload->>'as_admin' from event
                  where type='document.read_authorized' and actor_id = %s
-                 order by occurred_at desc limit 1""", (U_ADMIN,))
-    check("الحدث يميّز قراءة الإدارة", c.fetchone()[0] == "true")
+                 order by occurred_at desc limit 1""", (U_REVIEWER,))
+    check("والحدثُ يميّز القراءةَ بصفةٍ لا بملكية", c.fetchone()[0] == "true")
 
 print("\n— السحب —")
 

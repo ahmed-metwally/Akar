@@ -16,16 +16,18 @@ class AccountSerializer(serializers.Serializer):
     )
 
 
-class ApproxCenterSerializer(serializers.Serializer):
-    """مركزُ دائرةِ العرض — **لا نقطةُ المبنى**.
+class LocationSerializer(serializers.Serializer):
+    """الموضعُ الدقيق للعقار — **نقطةُ المبنى**، يقع عليها الدبوس.
 
-    الإحداثيةُ الدقيقة غيرُ محمولةٍ في هذا العقد أصلاً: لا محجوبةً ولا غيرَ
-    معروضة. والمركزُ مُزاحٌ عن المبنى إزاحةً عشوائية تُحسب مرةً في `catalog`،
-    لأن دائرةً مركزُها المبنى تكشفه أيّاً كان نصفُ قطرها.
+    وكان هذا العقدُ لا يحمل الإحداثيةَ الدقيقة أصلاً، بل مركزَ دائرةٍ مُزاحاً
+    عنها (تذكرة 01). ونقضَ ذلك قرارُ مالك المنتج (٢٤ ديسمبر ٢٠٢٦).
+
+    **وهو علنيٌّ بلا تسجيل** كبقية هذا العقد. فمن أراد حَجْبَه يوماً فالموضعُ
+    حدُّ العرض هنا، لا الواجهة.
     """
 
-    lat = serializers.FloatField(help_text="عرضُ مركز الدائرة المُزاح.")
-    lon = serializers.FloatField(help_text="طولُ مركز الدائرة المُزاح.")
+    lat = serializers.FloatField(help_text="عرضُ موضع العقار.")
+    lon = serializers.FloatField(help_text="طولُ موضع العقار.")
 
 
 class PropertyAttributesSerializer(serializers.Serializer):
@@ -50,6 +52,9 @@ class ListingSummarySerializer(serializers.Serializer):
     """
 
     listing_id = serializers.UUIDField(help_text="معرّفُ الإعلان.")
+    reference = serializers.CharField(
+        help_text="رقمُ الإعلان المعلن — ستُّ خانات. يُقال في التليفون ويُبحث به.",
+    )
     property_id = serializers.UUIDField(help_text="معرّفُ العقار — يثبت عبر إعلاناته.")
     purpose = serializers.CharField(help_text="بيعٌ أم إيجار.")
     price = serializers.DecimalField(max_digits=14, decimal_places=2,
@@ -61,8 +66,7 @@ class ListingSummarySerializer(serializers.Serializer):
                                          help_text="المساحة.")
     area_unit = serializers.CharField(help_text="وحدةُ المساحة.")
     attributes = PropertyAttributesSerializer()
-    approx_center = ApproxCenterSerializer(allow_null=True)
-    approx_radius_m = serializers.IntegerField(help_text="نصفُ قطر دائرة العرض بالمتر.")
+    location = LocationSerializer(allow_null=True)
 
 
 class ListingPageSerializer(serializers.Serializer):
@@ -70,6 +74,10 @@ class ListingPageSerializer(serializers.Serializer):
 
     page = serializers.IntegerField(help_text="رقمُ الصفحة، يبدأ من واحد.")
     page_size = serializers.IntegerField(help_text="عددُ العناصر في الصفحة.")
+    total = serializers.IntegerField(
+        help_text="عددُ الإعلانات المطابقة كلِّها، لا عددُ هذه الصفحة. "
+                  "وعرضُ طول الصفحة مكانَه يقول للباحث إنّ هذا كلُّ السوق.",
+    )
     has_next = serializers.BooleanField(help_text="هل بعدها صفحة.")
     items = ListingSummarySerializer(many=True)
 
@@ -94,3 +102,105 @@ class ListingDetailSerializer(ListingSummarySerializer):
         help_text="مساراتُ صور الإعلان بترتيب عرضها.",
     )
     price_history = PricePointSerializer(many=True)
+
+
+class AreaNodeSerializer(serializers.Serializer):
+    """عقدةٌ في شجرة مصر الإدارية.
+
+    **والـ slug فريدٌ داخل أبيه لا في الشجرة**: «الرياض» قريةٌ في أكثر من مركز،
+    والمسارُ الكاملُ هو ما يفصلهما. فالعميلُ يبني الرابطَ من سلسلة الأسلاف لا
+    من الـ slug وحدَه.
+    """
+
+    id = serializers.CharField(help_text="معرّفٌ ثابت، مثل EG13 · EG1305.")
+    level = serializers.IntegerField(
+        help_text="1 محافظة · 2 مركز أو قسم · 3 قرية أو شياخة · 4 تابع (لم يُملأ بعد)."
+    )
+    parent_id = serializers.CharField(allow_null=True)
+    name_ar = serializers.CharField()
+    name_en = serializers.CharField()
+    slug = serializers.CharField(help_text="للرابط. فريدٌ داخل الأب لا في الشجرة.")
+
+
+class AreaCountSerializer(AreaNodeSerializer):
+    """عقدةٌ ومعها عددُ ما تحمله من إعلاناتٍ منشورة.
+
+    **والعدُّ تراكميّ**: المحافظةُ تحمل ما في مراكزها وقراها، لأن كلَّ إعلانٍ
+    يُعَدّ في عقدته وأسلافها.
+    """
+
+    listing_count = serializers.IntegerField()
+    level_name = serializers.CharField()
+
+
+class AreaTreeSerializer(serializers.Serializer):
+    node = AreaNodeSerializer(allow_null=True)
+    children = AreaNodeSerializer(many=True)
+
+
+class AreaCountPageSerializer(serializers.Serializer):
+    items = AreaCountSerializer(many=True)
+
+
+class AreaShapesSerializer(serializers.Serializer):
+    """مجموعةُ معالمَ GeoJSON — عقدٌ بحدودها المُبسَّطة.
+
+    **الهندسةُ تمرّ كما هي بلا وصفِ حقول.** GeoJSON معيارٌ قائمٌ بذاته
+    (RFC 7946)، ووصفُ تعشيقِ إحداثياته في OpenAPI يُنتج مخططاً لا يقرؤه أحدٌ
+    ولا يحرس شيئاً — ويُكلِّف مولِّدَ العميل نوعاً لا يُستعمَل. والعميلُ يُسلِّمها
+    إلى مكتبة الخرائط كما وصلت.
+    """
+
+    type = serializers.CharField()
+    features = serializers.ListField(child=serializers.DictField())
+
+
+class VisitEventRequestSerializer(serializers.Serializer):
+    """حدثُ تصفُّحٍ واحد كما يُرسله العميل (MELK-0051).
+
+    **والمعرّفان اختياريّان بقصد**: أولُ زيارةٍ لا تحملهما، فيُولَّدان ويُرجَعان —
+    وبإلزامهما يصير على العميل أن يَخترع معرّفاً قبل أن يَعرف شكلَه.
+
+    **والعنوانُ ليس حقلاً هنا**: يُقرأ من الطلب في الـ Gateway، ولو قُبل من الجسم
+    لصار كلُّ زائرٍ قادراً على إعلان جغرافيةٍ ليست له.
+    """
+
+    visitor_id = serializers.UUIDField(required=False, allow_null=True)
+    visit_id = serializers.UUIDField(required=False, allow_null=True)
+    kind = serializers.ChoiceField(
+        choices=["page_view", "search", "listing_view", "save_search",
+                 "contact_click", "signup", "publish_start"],
+        default="page_view",
+    )
+    entry_path = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    referrer_host = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    utm_source = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    utm_medium = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    utm_campaign = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    locale = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    # **ولا حقلَ موضعٍ مأذونٍ به بعد.** `geo_source = 'granted'` يلزمه شيئان لا
+    # وجودَ لهما اليوم: موضعٌ في الواجهة يطلب إذنَ المتصفّح، ومسارٌ يُحوّل النقطةَ
+    # إلى عقدةٍ إدارية (`catalog` لا يَعرض بحثاً بالنقطة). فلا يُعلَن في العقد
+    # حقلٌ لا تستطيع المنظومةُ الوفاءَ به — وإعلانُه يجعل العميلَ يُرسل ما يُهمَل.
+    # أبعادُ النيّة: ما تصفَّحه لا ما هو فيه.
+    area_id = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    purpose = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    property_type = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    price_min = serializers.DecimalField(max_digits=14, decimal_places=2,
+                                         required=False, allow_null=True)
+    price_max = serializers.DecimalField(max_digits=14, decimal_places=2,
+                                         required=False, allow_null=True)
+    listing_reference = serializers.CharField(required=False, allow_blank=True,
+                                              allow_null=True)
+
+
+class VisitAckSerializer(serializers.Serializer):
+    """ما يُرجَع للعميل ليحفظه ويُرسله في التالي.
+
+    **و`session_gap_minutes` هو عمرُ كعكةِ الجلسة نفسُه** — يُرجَع بدل أن يُكتب
+    في الواجهة، فيبقى المصدرُ واحداً: قيمةٌ في مخطط الخدمة (MELK-0023).
+    """
+
+    visitor_id = serializers.UUIDField()
+    visit_id = serializers.UUIDField()
+    session_gap_minutes = serializers.IntegerField()

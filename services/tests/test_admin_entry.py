@@ -59,14 +59,19 @@ env = {
     **os.environ,
     "PYTHONPATH": f"{ROOT}{os.pathsep}{ROOT / 'catalog_listings'}",
     "DJANGO_SECRET_KEY": os.environ.get("DJANGO_SECRET_KEY", "test-only"),
+    # **الأمرُ يطبع عربيةً، والأنبوبُ على وِندوز افتراضُه cp1252** — فيسقط
+    # الأمرُ نفسُه بـ`UnicodeEncodeError` عند الطباعة لا عند العمل: الصفُّ
+    # يُدرَج فعلاً، والاختبارُ يقرأ `returncode != 0` فيحسبه فشلاً. وهو نفسُ
+    # عائلةِ `PGCLIENTENCODING` في `apply.sh`: بيئةٌ لا منطق.
+    "PYTHONIOENCODING": "utf-8",
 }
 run = subprocess.run(
     [sys.executable, str(ROOT / "catalog_listings" / "manage.py"), "enter_listing",
      "--admin-id", str(ADMIN), "--owner-id", str(OWNER),
-     "--markaz", "أبوكبير", "--type", "house", "--area", "200",
+     "--area-id", "EG007014", "--type", "house", "--area", "200",
      "--purpose", "sale", "--price", "2200000", "--rooms", "4",
      "--lat", "30.728", "--lon", "31.671", "--note", "اختبار"],
-    capture_output=True, text=True, env=env,
+    capture_output=True, text=True, env=env, encoding="utf-8", errors="replace",
 )
 
 print("\n=== 1. الأمرُ يُدخل، ولا يَنشر ===")
@@ -173,13 +178,141 @@ print("\n=== 8. نموذجُ القراءة لا يحمل ما لا يُعرض =
 # فبحثٌ نصّيٌّ ساذج يصطاد شرحَ الغياب ويعدّه حضوراً.
 read_models = (ROOT / "catalog_listings" / "api" / "models.py").read_text(encoding="utf-8")
 declared = set(re.findall(r"^\s{4}(\w+)\s*=\s*(?:models|gis)\.", read_models, re.M))
-for field in ("location", "entered_by", "ownership_proven", "ownership_decision"):
+# **و`location` خرج من هذه القائمة بقرارِ ٢٤ ديسمبر** (`catalog/0017_exact_location.sql`
+# · MELK-0050): دبوسٌ على الموضع الدقيق لا دائرة. وكان هنا لأن `0002` أضاف
+# `approx_center` مُزاحاً و«ما لا يُحمَل لا يُسرَّب». **فبقاؤه هنا حراسةُ حالةٍ
+# انتهت** — وهو بعينه ما كان في `test_verification_schema` قبل `#220`.
+# **والثمنُ مُقَرٌّ به في `0017` نصّاً**: الموضعُ علنيٌّ لكلِّ زائرٍ بلا تسجيل.
+for field in ("entered_by", "ownership_proven", "ownership_decision"):
     check(f"`{field}` ليس حقلاً في نموذج القراءة", field not in declared,
           f"declared={sorted(declared)}")
 check("والنموذجُ ليس فارغاً، فالفحصُ أعلاه ليس خاوياً", len(declared) > 8)
 for module in ("read.py", "views.py"):
     text = (ROOT / "catalog_listings" / "api" / module).read_text(encoding="utf-8")
     check(f"ولا يُستورَد نموذجُ الكتابة في {module}", "write_models" not in text)
+
+print("\n=== 9. ولا يترك هذا الاختبارُ انحرافاً يُفشل غيرَه ===")
+# **هذا البندُ وُلد من عطبٍ حقيقيّ** (٢٦ ديسمبر ٢٠٢٦): البندُ ٤ أعلاه ينشر
+# الإعلانَ بـSQL خام — `update listings.listing set status='published'` — لأن
+# المقصودَ هناك هو قيدُ القاعدة لا مسارُ النشر. **لكنّ `publish.py` هو من يكتب
+# `public_listing_count`**، فالنشرُ الخامُ يترك العقارَ بعدٍّ صفر.
+#
+# وعقارٌ عدُّه صفر لا يُقرأ (`public_listing_count > 0`)، و`read.feed` **يُسقط
+# الصفَّ من `items` ويُبقيه في `total`** — بقصدٍ صريح: بطاقةٌ نصفُها فارغ أسوأ
+# من صفٍّ غائب. فكان الأثرُ أن `test_listing_read` يفشل بـ«6 ≠ 5» **في كلِّ
+# جولةٍ تالية**، بلا صلةٍ ظاهرةٍ بهذا الملف، وكان `docker compose down -v`
+# يُخفيه. أي: الطقمُ كان يعمل مرةً واحدةً لكلِّ قاعدة.
+#
+# **فلا يُصحَّح بتنظيفِ صفٍّ، بل بتشغيل الاستدراك نفسِه** — وهو مسارٌ لم يكن
+# مُختبَراً أصلاً رغم أن `MELK-0022` يسنده: الكتابتان على اتصالين بلا معاملةٍ
+# تجمعهما، فالانحرافُ احتمالُ إنتاجٍ لا أثرُ اختبار.
+with conn.cursor() as c:
+    c.execute("select property_id from listings.listing where id = %s", (str(listing_id),))
+    published_property = c.fetchone()[0]
+
+
+def projection():
+    with conn.cursor() as c:
+        c.execute(
+            "select p.public_listing_count,"
+            " (select count(*) from listings.listing l"
+            "   where l.property_id = p.id and l.status = 'published')"
+            " from catalog.property p where p.id = %s", (str(published_property),))
+        return c.fetchone()
+
+
+stored, actual = projection()
+# **والانحرافُ يُؤكَّد قبل تصحيحه**: حارسٌ على حالةٍ لا تقع هو حارسٌ خاوٍ يمرّ
+# أبداً — وهو بعينه ما كان في `#220` قبل استبداله.
+check("الإسقاطُ منحرفٌ بعد نشرٍ خام — فالحارسُ ليس خاوياً",
+      stored != actual, f"stored={stored} actual={actual}")
+
+fix = subprocess.run(
+    [sys.executable, str(ROOT / "catalog_listings" / "manage.py"),
+     "reconcile_listing_counts", "--actor-id", str(ADMIN)],
+    capture_output=True, text=True, env=env, encoding="utf-8", errors="replace",
+)
+check("وأمرُ الاستدراك ينجح", fix.returncode == 0, fix.stderr[-300:])
+stored, actual = projection()
+check("ويُطابق الإسقاطَ بالإعلانات المنشورة",
+      stored == actual, f"stored={stored} actual={actual}")
+
+# **ولا يبقى عقارٌ منحرفٌ في القاعدة كلِّها** — لا هذا وحدَه. فالطقمُ يُسلِّم
+# قاعدةً نظيفةً لمن بعده، وهو شرطُ أن يعمل أكثرَ من مرة.
+# **والحالةُ التي كان الأمرُ يَعمى عنها**: عقارٌ عدُّه غيرُ صفرٍ وليس له صفُّ
+# إعلانٍ واحد. كان يُبنى مدى الأمر من صفوف `listing` وحدها، فلا يُزار أبداً —
+# وهو مقروءٌ طوال ذلك في القائمة العامة بشرط `public_listing_count > 0` ولا
+# إعلانَ خلفه. رُصدت على قاعدةٍ حقيقية في ٢٧ ديسمبر، فصار لها حارس.
+with conn.cursor() as c:
+    c.execute(
+        "select p.id from catalog.property p where not exists"
+        " (select 1 from listings.listing l where l.property_id = p.id) limit 1")
+    orphan = c.fetchone()
+
+if orphan is None:
+    # لا صفَّ تُبنى عليه الحالة، ولا يُفتعَل عقارٌ بأعمدةٍ مولَّدةٍ لأجل فحص.
+    print("  SKIP  عقارٌ بلا صفِّ إعلانٍ غيرُ موجودٍ في هذه القاعدة")
+else:
+    with conn.cursor() as c:
+        c.execute("update catalog.property set public_listing_count = 1"
+                  " where id = %s", (str(orphan[0]),))
+    again = subprocess.run(
+        [sys.executable, str(ROOT / "catalog_listings" / "manage.py"),
+         "reconcile_listing_counts", "--actor-id", str(ADMIN)],
+        capture_output=True, text=True, env=env, encoding="utf-8", errors="replace",
+    )
+    check("والاستدراكُ ينجح على الحالة الثانية", again.returncode == 0,
+          again.stderr[-300:])
+    with conn.cursor() as c:
+        c.execute("select public_listing_count from catalog.property where id = %s",
+                  (str(orphan[0]),))
+        now = c.fetchone()[0]
+    check("ويَبلغ عقاراً عدُّه غيرُ صفرٍ وبلا صفِّ إعلانٍ أصلاً", now == 0,
+          f"بقي {now} — مقروءٌ في القائمة بلا إعلانٍ خلفه")
+
+DRIFT = (
+    "select p.id, p.public_listing_count,"
+    " (select count(*) from listings.listing l"
+    "   where l.property_id = p.id and l.status = 'published'),"
+    " (select count(*) from listings.listing l"
+    "   where l.property_id = p.id)"
+    " from catalog.property p where p.public_listing_count <>"
+    " (select count(*) from listings.listing l"
+    "   where l.property_id = p.id and l.status = 'published')")
+
+with conn.cursor() as c:
+    c.execute(DRIFT)
+    left = c.fetchall()
+
+# **وما يتركه الأمرُ وراءه يُسمّى لا يُعدّ.** «منحرف=1» سؤالٌ بلا جواب، والسطرُ
+# أدناه يقول أيَّ عقارٍ وكم وكم إعلاناً له أصلاً — ومنه يُعرف إن كان العجزُ في
+# الأمر أم بقيةَ تشغيلٍ سابق. **و`reconcile_counts` يَبني قائمتَه من صفوف
+# `listing`**، فعقارٌ بعدٍّ غيرِ صفرٍ **وبلا صفِّ إعلانٍ واحد** لا يمرّ عليه أبداً:
+# يبقى مقروءاً بلا إعلان، والأمرُ يقول «الإسقاطُ مطابق: لا تصحيح».
+for pid, stored_n, published_n, any_n in left:
+    print(f"        · {pid}: مخزَّن={stored_n} منشور={published_n} إعلاناته={any_n}"
+          + ("  ← بلا صفِّ إعلانٍ أصلاً: خارجَ مدى الأمر" if any_n == 0 else ""))
+check("وأمرُ الاستدراك لم يترك عقارَ هذا الاختبار منحرفاً",
+      all(str(pid) != str(published_property) for pid, *_ in left), str(left)[:140])
+
+# **والقاعدةُ تُسلَّم نظيفةً مهما كان مصدرُ الانحراف**: هذا هو غرضُ البند — ألّا
+# يُفشل هذا الملفُّ غيرَه. فما لم يبلغه الأمرُ يُكنَس بدور الهجرات، وهو وحدَه من
+# يرى كلَّ صفّ. والكنسُ يُعلَن بعدده، فلا يُخفي عجزاً في الأمر بل يُظهره.
+if left:
+    with conn.cursor() as c:
+        c.execute(
+            "update catalog.property p set public_listing_count ="
+            " (select count(*) from listings.listing l"
+            "   where l.property_id = p.id and l.status = 'published')"
+            " where p.public_listing_count <>"
+            " (select count(*) from listings.listing l"
+            "   where l.property_id = p.id and l.status = 'published')")
+        print(f"        كُنس {c.rowcount} عقاراً بدور الهجرات بعد الأمر.")
+
+with conn.cursor() as c:
+    c.execute(DRIFT)
+    drifted = len(c.fetchall())
+check("ولا عقارَ منحرفٌ في القاعدة بعدها", drifted == 0, f"منحرف={drifted}")
 
 conn.close()
 print("\n" + "=" * 48)
