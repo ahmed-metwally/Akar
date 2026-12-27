@@ -95,10 +95,11 @@ def insert_property(markaz, village):
             c.execute(
                 """insert into catalog.property
                        (owner_id, type, markaz, village, area_id, area_size, area_unit, location)
-                   values (%s, 'apartment', %s, %s, 'EG007014', 120, 'sqm',
+                   values (%s, 'apartment', %s, %s,
+                           (select id from catalog.admin_area where level = 2 and parent_id = 'EG007' and btrim(regexp_replace(name_ar, '^(مركز|قسم)[[:space:]]+', '')) = %s order by name_ar like 'مركز%%' desc limit 1), 120, 'sqm',
                            st_setsrid(st_makepoint(31.50, 30.58), 4326)::geography)
                    returning id""",
-                (OWNER_ID, markaz, village),
+                (OWNER_ID, markaz, village, markaz),
             )
             return None
     except psycopg2.Error as exc:

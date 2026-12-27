@@ -12,6 +12,7 @@ import os
 import psycopg2
 
 FK_VIOLATION = "23503"
+CHECK_VIOLATION = "23514"
 DENIED = "42501"
 
 ok = fail = 0
@@ -73,41 +74,60 @@ with owner.cursor() as c:
     )
 
 
-def insert_property(markaz):
-    """عقارٌ بمركزٍ مُعطى. يُرجع رمزَ الخطأ أو None عند النجاح."""
+def insert_property(markaz, area_id="EG007014"):
+    """عقارٌ بمركزٍ وعقدةٍ مُعطَيين. يُرجع (رمزَ الخطأ، المركزَ المخزَّن)."""
     try:
         with owner.cursor() as c:
             c.execute(
                 """insert into catalog.property
                        (owner_id, type, markaz, area_id, area_size, area_unit, location)
-                   values (%s, 'apartment', %s, 'EG007014', 120, 'sqm',
+                   values (%s, 'apartment', %s, %s, 120, 'sqm',
                            st_setsrid(st_makepoint(31.50, 30.58), 4326)::geography)
-                   returning id""",
-                (OWNER_ID, markaz),
+                   returning markaz""",
+                (OWNER_ID, markaz, area_id),
             )
-            return None
+            return None, c.fetchone()[0]
     except psycopg2.Error as exc:
         owner.rollback()
-        return exc.pgcode
+        return exc.pgcode, None
 
 
-check("مركزٌ من المعجم يُقبل", insert_property("الزقازيق") is None)
+# **والضمانُ انتقل من المعجم إلى العقدة** (`catalog/0019` · MELK-0038): الاسمُ
+# يُشتقّ من `area_id`، وما يخالفه يُرفض. فالخطأُ ما زال مستحيلاً — لكن في مصر
+# كلِّها، لا في معجم الشرقية وحدَها.
+check("مركزٌ يوافق عقدتَه يُقبل", insert_property("أبوكبير")[0] is None)
 
 # **والإملاءُ المختلف هو الحالةُ بعينها**: «أبو كبير» بمسافةٍ مقابل «أبوكبير».
-# قبل هذه التذكرة كان يُخزَّن بلا شكوى، ثم لا يُرى على الشاشة أبداً.
+# قبل #121 كان يُخزَّن بلا شكوى، ثم لا يُرى على الشاشة أبداً.
 check(
     "و«أبو كبير» بمسافةٍ تُرفض، لا تُخزَّن لتختفي",
-    insert_property("أبو كبير") == FK_VIOLATION,
+    insert_property("أبو كبير")[0] == CHECK_VIOLATION,
     str(insert_property("أبو كبير")),
 )
 check(
-    "ومركزٌ من محافظةٍ أخرى يُرفض",
-    insert_property("طنطا") == FK_VIOLATION,
+    "ومركزٌ صحيحٌ على عقدةِ مركزٍ آخر يُرفض",
+    insert_property("الزقازيق")[0] == CHECK_VIOLATION,
 )
-check(
-    "والفراغُ يُرفض",
-    insert_property("") == FK_VIOLATION,
+
+# **وMELK-0038 فتح ما كان مغلقاً**: مركزٌ خارج الشرقية يُنشَر بعقدته. وكان
+# `property_markaz_fk` يُسقطه — «معجمٌ محصورٌ يمنع نشراً».
+tanta = q(
+    "select id from catalog.admin_area where level = 2 and name_ar = 'مركز طنطا'"
 )
+check("وعقدةُ مركز طنطا في الشجرة", len(tanta) == 1, str(tanta))
+if tanta:
+    check(
+        "ومركزٌ من محافظةٍ أخرى بعقدته يُقبل",
+        insert_property("طنطا", tanta[0][0])[0] is None,
+    )
+    check(
+        "وطنطا على عقدة أبوكبير تُرفض",
+        insert_property("طنطا")[0] == CHECK_VIOLATION,
+    )
+
+# **والفراغُ يُملأ من العقدة لا يُخزَّن فراغاً**: لا اسمَ يُكتب بيدٍ أصلاً.
+code, stored = insert_property("")
+check("والفراغُ يُملأ من العقدة", code is None and stored == "أبوكبير", f"{code} {stored!r}")
 
 print("\n=== 3. والمعجمُ لا تكتبه الخدمة ===")
 
