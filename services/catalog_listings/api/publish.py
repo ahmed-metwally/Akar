@@ -123,13 +123,38 @@ def reconcile_counts(admin_id, limit=500):
 
     **وحلقةُ الاستدراك ليست ترفاً**: الكتابتان على اتصالين، فبينهما نافذةٌ
     تسقط فيها الشبكة. وبغير هذا يبقى عقارٌ بعدٍّ خاطئ إلى الأبد ولا شيءَ يقول.
+
+    **والمدخلان اثنان لا واحد.** كانت القائمةُ تُبنى من صفوف `listing` وحدها،
+    فعقارٌ عدُّه غيرُ صفرٍ **وليس له صفُّ إعلانٍ واحد** لا يدخلها أصلاً: لا
+    يُزار، ولا يُصحَّح، **والأمرُ يطبع «الإسقاطُ مطابق: لا تصحيح»**. وهو مقروءٌ
+    طوال ذلك في القائمة العامة بشرط `public_listing_count > 0` ولا إعلانَ خلفه
+    — وهي بعينها الحالةُ التي يسمّيها هذا الملفُّ خطراً: «عدٌّ زائدٌ يُبقيه
+    مقروءاً بلا إعلان». **ورُصدت على قاعدةٍ حقيقية في ٢٧ ديسمبر ٢٠٢٦**، لا
+    افتراضاً: عقارٌ مخزَّنُه ١ ومنشورُه ٠ وإعلاناتُه ٠.
+
+    فالعقاراتُ المدَّعى عدُّها تدخل من جهة `catalog`، والإعلاناتُ من جهتها —
+    **والاتحادُ هو ما يُستدرَك**.
     """
+    with db_identity(admin_id, "catalog_listings", aliases=["default"]):
+        claimed = [
+            str(pid) for pid in Property.objects
+            .filter(public_listing_count__gt=0)
+            .values_list("id", flat=True)[:limit]
+        ]
+
     with db_identity(admin_id, "catalog_listings", aliases=["listings"]):
         counts = {}
         for pid in Listing.objects.values_list("property_id", flat=True).distinct()[:limit]:
             counts[str(pid)] = Listing.objects.filter(
                 property_id=pid, status=PUBLISHED
             ).count()
+        # **ولا يُفترض صفرٌ لغائبٍ عن القائمة أعلاه**: `limit` يقطعها، فغيابُ
+        # معرّفٍ منها قد يعني أنه خلفَ القطع لا أنه بلا إعلان. فيُسأل عنه.
+        for pid in claimed:
+            if pid not in counts:
+                counts[pid] = Listing.objects.filter(
+                    property_id=pid, status=PUBLISHED
+                ).count()
 
     fixed = []
     with db_identity(admin_id, "catalog_listings", aliases=["default"]):

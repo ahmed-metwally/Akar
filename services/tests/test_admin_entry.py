@@ -236,6 +236,37 @@ check("ويُطابق الإسقاطَ بالإعلانات المنشورة",
 
 # **ولا يبقى عقارٌ منحرفٌ في القاعدة كلِّها** — لا هذا وحدَه. فالطقمُ يُسلِّم
 # قاعدةً نظيفةً لمن بعده، وهو شرطُ أن يعمل أكثرَ من مرة.
+# **والحالةُ التي كان الأمرُ يَعمى عنها**: عقارٌ عدُّه غيرُ صفرٍ وليس له صفُّ
+# إعلانٍ واحد. كان يُبنى مدى الأمر من صفوف `listing` وحدها، فلا يُزار أبداً —
+# وهو مقروءٌ طوال ذلك في القائمة العامة بشرط `public_listing_count > 0` ولا
+# إعلانَ خلفه. رُصدت على قاعدةٍ حقيقية في ٢٧ ديسمبر، فصار لها حارس.
+with conn.cursor() as c:
+    c.execute(
+        "select p.id from catalog.property p where not exists"
+        " (select 1 from listings.listing l where l.property_id = p.id) limit 1")
+    orphan = c.fetchone()
+
+if orphan is None:
+    # لا صفَّ تُبنى عليه الحالة، ولا يُفتعَل عقارٌ بأعمدةٍ مولَّدةٍ لأجل فحص.
+    print("  SKIP  عقارٌ بلا صفِّ إعلانٍ غيرُ موجودٍ في هذه القاعدة")
+else:
+    with conn.cursor() as c:
+        c.execute("update catalog.property set public_listing_count = 1"
+                  " where id = %s", (str(orphan[0]),))
+    again = subprocess.run(
+        [sys.executable, str(ROOT / "catalog_listings" / "manage.py"),
+         "reconcile_listing_counts", "--actor-id", str(ADMIN)],
+        capture_output=True, text=True, env=env, encoding="utf-8", errors="replace",
+    )
+    check("والاستدراكُ ينجح على الحالة الثانية", again.returncode == 0,
+          again.stderr[-300:])
+    with conn.cursor() as c:
+        c.execute("select public_listing_count from catalog.property where id = %s",
+                  (str(orphan[0]),))
+        now = c.fetchone()[0]
+    check("ويَبلغ عقاراً عدُّه غيرُ صفرٍ وبلا صفِّ إعلانٍ أصلاً", now == 0,
+          f"بقي {now} — مقروءٌ في القائمة بلا إعلانٍ خلفه")
+
 DRIFT = (
     "select p.id, p.public_listing_count,"
     " (select count(*) from listings.listing l"
