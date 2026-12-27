@@ -36,6 +36,10 @@ python tests/test_no_django_migrations.py || failed+=("test_no_django_migrations
 # أن الوصولَ لا يهمّ — نفسُ المعاملة، ومفتاحُ إبطالٍ من event_id، ولا تصريفَ
 # قبل الأرشفة (#38).
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_outbox_and_contracts.py || failed+=("test_outbox_and_contracts")
+
+# **السطحُ الإداريّ**: مهمةٌ ومستهلك، و**الفشلُ بصوتٍ لا النجاحُ الكاذب** —
+# فمهمةٌ تجري بهوية الإدارة تصطدم بـRLS فترجع UPDATE 0 بلا خطأ (#74 · #92).
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_surface.py || failed+=("test_admin_surface")
 # الإدخالُ الإداري: أثرٌ لا يُفلت، وبوّابةُ ملكيةٍ لا تُتجاوز.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry.py || failed+=("test_admin_entry")
 # بوّابةُ النشر: حدٌّ نافذٌ في القاعدة لا نيّةٌ في طبقة خدمة. ويحتاج
