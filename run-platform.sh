@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# يُشغّل المنصةَ محلياً: الخدماتُ الثلاثُ خلف البوّابة، ثم البوّابة.
+#
+#   ./run-platform.sh        يُشغّل ويبقى — Ctrl+C يُنهي الجميع
+#
+# **لماذا وُجد**: `dev.sh` يُهيّئ القاعدةَ ويُشغّل الطقم، و`run-service.sh` يُشغّل
+# خدمةً واحدة — **ولا أمرَ يُقيم المنصة**. فكان حالُها الافتراضيُّ أن تُفتح بلا
+# بيانات: البوّابةُ وحدَها تعمل، فتُجيب `{"detail":"unreachable"}` على كل قراءة،
+# **والصفحاتُ تعرض فراغاً لأن `orEmpty` يُحوّل العطبَ إلى «لا نتائج»**.
+#
+# **والمنافذُ هنا هي نفسُها التي في `.env`**: عنوانٌ يختلف عن منفذٍ يُنتج نفسَ
+# الفراغ الصامت، فيُقرأان من مكانٍ واحد.
+set -uo pipefail
+cd "$(dirname "$0")"
+
+[ -f .env ] || { echo "لا يوجد .env في جذر المستودع"; exit 1; }
+set -a; . ./.env; set +a
+export PYTHONIOENCODING="${PYTHONIOENCODING:-utf-8}"
+
+# طرفٌ جديدٌ خارج البيئة الافتراضية لا Django فيه — كما في dev.sh.
+if [ -z "${VIRTUAL_ENV:-}" ]; then
+  for activate in venv/Scripts/activate venv/bin/activate; do
+    # shellcheck disable=SC1090
+    [ -f "$activate" ] && { . "$activate"; break; }
+  done
+fi
+
+port_of() {  # المنفذُ من عنوانِ الجار في .env، فلا رقمَ مكرَّرٌ ينجرف
+  printf '%s' "${1##*:}"
+}
+IDENTITY_PORT="$(port_of "${IDENTITY_BASE_URL:-http://127.0.0.1:8001}")"
+CATALOG_PORT="$(port_of "${CATALOG_LISTINGS_BASE_URL:-http://127.0.0.1:8002}")"
+ANALYTICS_PORT="$(port_of "${ANALYTICS_BASE_URL:-http://127.0.0.1:8005}")"
+GATEWAY_PORT="$(port_of "${GATEWAY_BASE_URL:-http://127.0.0.1:8000}")"
+
+for name in IDENTITY_BASE_URL CATALOG_LISTINGS_BASE_URL ANALYTICS_BASE_URL; do
+  value="${!name:-}"
+  case "$value" in
+    http://127.0.0.1:*|http://localhost:*) ;;
+    *) echo "⚠ $name = ${value:-<غير مضبوط>} — ليس عنواناً محلياً."
+       echo "  أسماءُ compose لا تُحلّ على الجهاز، والبوّابةُ تُجيب unreachable." ;;
+  esac
+done
+
+PIDS=()
+stop() { echo; echo "── إيقاف"; for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null; done; }
+trap stop EXIT INT TERM
+
+start() {  # start <service> <port>
+  echo "── $1 على $2"
+  ./services/run-service.sh "$1" "$2" >"/tmp/melk-$1.log" 2>&1 &
+  PIDS+=("$!")
+}
+
+wait_ready() {  # wait_ready <name> <port>
+  for _ in $(seq 1 40); do
+    if curl -fsS "http://127.0.0.1:$2/readyz" >/dev/null 2>&1; then
+      echo "   جاهز: $1"; return 0
+    fi
+    sleep 0.5
+  done
+  echo "   ✗ $1 لم يَجهز — السببُ في /tmp/melk-$1.log:"
+  tail -5 "/tmp/melk-$1.log" | sed 's/^/     /'
+  return 1
+}
+
+start identity "$IDENTITY_PORT"
+start catalog_listings "$CATALOG_PORT"
+start analytics "$ANALYTICS_PORT"
+wait_ready identity "$IDENTITY_PORT"
+wait_ready catalog_listings "$CATALOG_PORT"
+wait_ready analytics "$ANALYTICS_PORT"
+
+start gateway "$GATEWAY_PORT"
+wait_ready gateway "$GATEWAY_PORT"
+
+echo
+echo "═══════════════════════════════════════════════"
+echo "البوّابة: http://127.0.0.1:$GATEWAY_PORT/api/v1/"
+echo
+echo "  وللويب في طرفٍ آخر:   cd web && npm run dev"
+echo "  وGATEWAY_BASE_URL في web/.env.local يجب أن يكون:"
+echo "      http://127.0.0.1:$GATEWAY_PORT"
+echo
+echo "  السجلّات: /tmp/melk-<service>.log        و Ctrl+C يُنهي الجميع"
+echo "═══════════════════════════════════════════════"
+wait
