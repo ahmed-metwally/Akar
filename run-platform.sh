@@ -63,13 +63,16 @@ if [ -n "$busy" ]; then
   case "$answer" in [yY]*) ;; *) echo "  تُرك."; exit 1 ;; esac
 fi
 
+LOGS=".logs"
+mkdir -p "$LOGS"
+
 PIDS=()
 stop() { echo; echo "── إيقاف"; for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null; done; }
 trap stop EXIT INT TERM
 
 start() {  # start <service> <port>
   echo "── $1 على $2"
-  ./services/run-service.sh "$1" "$2" >"/tmp/melk-$1.log" 2>&1 &
+  ./services/run-service.sh "$1" "$2" >"$LOGS/$1.log" 2>&1 &
   PIDS+=("$!")
 }
 
@@ -80,8 +83,8 @@ wait_ready() {  # wait_ready <name> <port>
     fi
     sleep 0.5
   done
-  echo "   ✗ $1 لم يَجهز — السببُ في /tmp/melk-$1.log:"
-  tail -5 "/tmp/melk-$1.log" | sed 's/^/     /'
+  echo "   ✗ $1 لم يَجهز — السببُ في $LOGS/$1.log:"
+  tail -12 "$LOGS/$1.log" | sed 's/^/     /'
   return 1
 }
 
@@ -106,6 +109,6 @@ echo "  وللويب في طرفٍ آخر:   cd web && npm run dev"
 echo "  وGATEWAY_BASE_URL في web/.env.local يجب أن يكون:"
 echo "      http://127.0.0.1:$GATEWAY_PORT"
 echo
-echo "  السجلّات: /tmp/melk-<service>.log        و Ctrl+C يُنهي الجميع"
+echo "  السجلّات: .logs/<service>.log            و Ctrl+C يُنهي الجميع"
 echo "═══════════════════════════════════════════════"
 wait
