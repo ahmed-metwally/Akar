@@ -75,11 +75,14 @@ with conn.cursor() as c:
     # **إسقاطٌ منحرفٌ بقصد**: العدُّ المخزَّن يخالف الحقيقة في `listings`.
     #   P_DRIFT: مخزَّنٌ 7 والحقيقةُ 1   · P_OK: مخزَّنٌ 1 والحقيقةُ 1
     #   P_EVENT: مخزَّنٌ 0، يرفعه المستهلك
+    # و`area_id` عقدةٌ حقيقيةٌ من الشجرة لا نصٌّ حر (MELK-0031): صار إلزامياً
+    # بـMELK-0044 — الإسنادُ الجغرافي شرطُ نشر. و`EG007003` هي الزقازيق.
     for pid, count in ((P_DRIFT, 7), (P_OK, 1), (P_EVENT, 0)):
         c.execute(
-            "insert into catalog.property (id, owner_id, type, markaz, area_size,"
-            " area_unit, location, approx_radius_m, attributes, public_listing_count)"
-            " values (%s,%s,'apartment','الزقازيق',120,'sqm',"
+            "insert into catalog.property (id, owner_id, type, markaz, area_id,"
+            " area_size, area_unit, location, approx_radius_m, attributes,"
+            " public_listing_count)"
+            " values (%s,%s,'apartment','الزقازيق','EG007003',120,'sqm',"
             " st_point(31.5,30.58)::geography, 500, '{}'::jsonb, %s)",
             (str(pid), str(OWNER), count),
         )
