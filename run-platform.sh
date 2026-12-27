@@ -76,7 +76,10 @@ wait_ready gateway "$GATEWAY_PORT"
 
 echo
 echo "═══════════════════════════════════════════════"
-echo "البوّابة: http://127.0.0.1:$GATEWAY_PORT/api/v1/"
+# **ولا يُطبع `/api/v1/` وحدَه**: لا مسارَ عليه، ففتحُه يُعطي 404 بقائمةِ
+# المسارات — وهو جوابٌ صحيحٌ يُقرأ عطباً. فيُطبع ما يُفتح فعلاً.
+echo "البوّابةُ حيّة:   http://127.0.0.1:$GATEWAY_PORT/readyz"
+echo "وأولُ قراءةٍ:     http://127.0.0.1:$GATEWAY_PORT/api/v1/areas/shapes?level=1"
 echo
 echo "  وللويب في طرفٍ آخر:   cd web && npm run dev"
 echo "  وGATEWAY_BASE_URL في web/.env.local يجب أن يكون:"
