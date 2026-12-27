@@ -85,11 +85,63 @@ class _QuietServer(ThreadingHTTPServer):
 identity = _QuietServer(("127.0.0.1", 0), _Identity)
 threading.Thread(target=identity.serve_forever, daemon=True).start()
 
+
+# بديلٌ لخدمة `analytics` (MELK-0051). **وما يُحفظ هنا هو الحمولةُ كما وصلت** —
+# لأن ما يُفحَص ليس أن النداء وقع، بل **ماذا حمل**: عنوانٌ يأتي من الطلب لا من
+# الجسم، وترويسةٌ مزوَّرةٌ لا تُقرأ ما لم تُسمَّ.
+analytics_state = {"mode": "ok", "last": None}
+
+
+class _Analytics(BaseHTTPRequestHandler):
+    def do_POST(self):  # noqa: N802 - BaseHTTPRequestHandler's own spelling
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length) if length else b"{}"
+        # المسارُ المتعاقَدُ عليه وحدَه: بديلٌ يُجيب أيَّ مسارٍ يجعل عنواناً خاطئاً
+        # في وحدة العميل يمرّ كلَّ اختبار ويسقط في الإنتاج.
+        if self.path != "/internal/visit-events":
+            self._body(404, b'{"detail": "no such path"}')
+            return
+        if analytics_state["mode"] == "down":
+            self._body(500, b'{"detail": "boom"}')
+            return
+        try:
+            analytics_state["last"] = json.loads(raw.decode("utf-8"))
+        except ValueError:
+            analytics_state["last"] = None
+        self._body(201, json.dumps({
+            "visitor_id": "11111111-1111-4111-8111-111111111111",
+            "visit_id": "22222222-2222-4222-8222-222222222222",
+            "visitor_is_new": True,
+            "visit_is_new": True,
+            "session_gap_minutes": 30,
+        }).encode("utf-8"))
+
+    def _body(self, status, payload):
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        except ConnectionError:
+            return
+
+    def log_message(self, *args):
+        pass
+
+
+analytics = _QuietServer(("127.0.0.1", 0), _Analytics)
+threading.Thread(target=analytics.serve_forever, daemon=True).start()
+
 os.environ.setdefault("DJANGO_SECRET_KEY", "test-only")
 os.environ.setdefault("SESSION_TOKEN_KEY", "test-signing-key")
 os.environ.setdefault("DJANGO_ALLOWED_HOSTS", "testserver")
 os.environ["IDENTITY_BASE_URL"] = f"http://127.0.0.1:{identity.server_address[1]}"
 os.environ["IDENTITY_TIMEOUT_SECONDS"] = "0.3"
+os.environ["ANALYTICS_BASE_URL"] = f"http://127.0.0.1:{analytics.server_address[1]}"
+os.environ["ANALYTICS_TIMEOUT_SECONDS"] = "0.5"
+# **بلا ضبطٍ بقصد**: الافتراضُ ألّا تُقرأ ترويسةُ عنوانٍ، والقسمُ ١١ج يُثبته.
+os.environ.pop("TRUSTED_CLIENT_IP_HEADER", None)
 os.environ["DJANGO_SETTINGS_MODULE"] = "config.settings"
 
 import django  # noqa: E402
@@ -152,6 +204,18 @@ EXPECTED_PATHS = {
     "/api/v1/listings",
     "/api/v1/listings/search",
     "/api/v1/listings/{listing_id}",
+    # شجرةُ مصر الإدارية (MELK-0038 · MELK-0040): عامّةٌ كخلاصة الإعلانات، لأنها ما
+    # يُبنى منه التصفُّحُ وفتاتُ الخبز — وصفحةٌ خلف تسجيلِ دخولٍ لا تُفهرَس
+    # (MELK-0029). ولا تكشف شيئاً: أسماءُ قرى مصر مرجعٌ عام.
+    "/api/v1/areas",
+    "/api/v1/areas/shapes",
+    "/api/v1/areas/with-listings",
+    # قياسُ الزيارة (MELK-0051): **عامٌّ بقصدٍ معلن** لأن أكثرَ ما يُقاس زيارةُ
+    # من لم يسجّل، وهي قناةُ الاكتساب كلُّها (MELK-0029). **وكتابةٌ فقط**: لا
+    # مسارَ قراءةٍ هنا ولا في الخدمة خلفه — دورُها لا يملك `select` على ما يكتب
+    # (MELK-0025). ولا مسارَ ربطٍ بحساب: الربطُ في مسار تسجيل الدخول، لأن نقطةً
+    # عامّةً تربط زائراً بحسابٍ تجعل أيَّ أحدٍ ينسب تصفُّحَه إلى حسابِ غيره.
+    "/api/v1/visits",
 }
 declared = set(CONTRACT["paths"])
 check("the published surface is exactly the paths this test expects",
@@ -403,6 +467,59 @@ check("readiness answers 200 on a surface that owns no schema",
       response.status_code == 200, f"got {response.status_code} {response.content[:120]}")
 check("readiness does not claim a schema it does not have",
       response.json().get("schema") is None, repr(response.content[:120]))
+
+print("\n=== 11b. قياسُ الزيارة: عامٌّ بلا مصادقة، والعنوانُ من الطلب ===")
+analytics_state["mode"] = "ok"
+analytics_state["last"] = None
+visit = client.post(
+    "/api/v1/visits",
+    data=json.dumps({"kind": "search", "area_id": "EG007014",
+                     "purpose": "sale", "ip": "1.2.3.4"}),
+    content_type="application/json",
+    REMOTE_ADDR="41.65.0.9",
+    HTTP_X_FORWARDED_FOR="9.9.9.9",
+)
+check("طلبٌ بلا مصادقةٍ يُقبل (MELK-0029)", visit.status_code == 201,
+      f"status={visit.status_code} body={visit.content[:160]!r}")
+body = visit.json() if visit.status_code == 201 else {}
+check("ويُرجع معرّفَي الزائر والجلسة",
+      bool(body.get("visitor_id")) and bool(body.get("visit_id")), str(body))
+# **المصدرُ واحد**: عمرُ كعكة الجلسة قيمةٌ في مخطط الخدمة لا رقمٌ في الواجهة.
+check("وعمرَ كعكةِ الجلسة", body.get("session_gap_minutes") == 30, str(body))
+
+sent = analytics_state["last"] or {}
+# **`ip` في الجسم لا يُصدَّق**: لو صُدِّق لأعلن كلُّ زائرٍ جغرافيةً ليست له.
+check("وعنوانُ الجسم المُلفَّق لا يَعبر", sent.get("ip") != "1.2.3.4", str(sent.get("ip")))
+check("ونيّةُ البحث تَعبر كما هي",
+      sent.get("area_id") == "EG007014" and sent.get("kind") == "search", str(sent))
+
+print("\n=== 11c. وترويسةٌ غيرُ مُسمّاةٍ لا تُقرأ ===")
+# ترويسةٌ يُوثَق بها بلا شرطٍ يكتبها الزائرُ بنفسه، فيزوّر جغرافيتَه بسطرٍ في
+# `curl`. فبلا ضبطِ `TRUSTED_CLIENT_IP_HEADER` يبقى `REMOTE_ADDR` وحدَه.
+check("X-Forwarded-For المزوَّرة مُهمَلة", sent.get("ip") == "41.65.0.9", str(sent.get("ip")))
+
+with override_settings(TRUSTED_CLIENT_IP_HEADER="HTTP_X_FORWARDED_FOR"):
+    client.post("/api/v1/visits", data=json.dumps({"kind": "page_view"}),
+                content_type="application/json", REMOTE_ADDR="41.65.0.9",
+                HTTP_X_FORWARDED_FOR="196.0.0.7, 10.0.0.1")
+check("وتُقرأ حين تُسمَّى صراحةً، وأيسرُها هو الزائر",
+      (analytics_state["last"] or {}).get("ip") == "196.0.0.7",
+      str((analytics_state["last"] or {}).get("ip")))
+
+print("\n=== 11d. ونوعٌ مجهولٌ يُرفض، وجارٌ ساقطٌ يصير 503 لا 500 ===")
+bad = client.post("/api/v1/visits", data=json.dumps({"kind": "whatever"}),
+                  content_type="application/json")
+check("نوعُ حدثٍ خارجَ العقد يُرفض بـ400", bad.status_code == 400,
+      f"status={bad.status_code}")
+
+analytics_state["mode"] = "down"
+gone = client.post("/api/v1/visits", data=json.dumps({"kind": "page_view"}),
+                   content_type="application/json")
+# **والقياسُ يسقط ولا تسقط الصفحة**: 500 غيرُ معلنةٍ في العقد تُقرأ عطباً في
+# المنصة، و503 معلنةٌ تُقرأ جاراً غائباً.
+check("وجارٌ ساقطٌ يصير 503 معلنةً في العقد", gone.status_code == 503,
+      f"status={gone.status_code}")
+analytics_state["mode"] = "ok"
 
 print("\n=== 12. the served bytes match the deposited contract ===")
 # §ت-6 asks for contract tests on real serialization snapshots rather than

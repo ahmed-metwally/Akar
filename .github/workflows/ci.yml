@@ -70,6 +70,7 @@ jobs:
           SESSION_TOKEN_KEY=ci-only-not-a-secret
           IDENTITY_BASE_URL=http://127.0.0.1:59999
           IDENTITY_TIMEOUT_SECONDS=2.0
+          ANALYTICS_IP_SALT=ci-only-not-a-secret-16
           ENV
 
       - name: الهجرات، ثم التحقّق أن الحدّ نافذ

@@ -6,7 +6,9 @@
 # عنوانٌ مطلقٌ مكتوبٌ في الكود — عنوانُ الـ Gateway يُقرأ من بيئة الخادم وحدها.
 set -euo pipefail
 
-cd "$(dirname "$0")/.."
+# جذرُ الفحص: مجلدُ العميل افتراضاً، ويُمرَّر غيرُه ليُختبَر الحارسُ نفسُه على مادةٍ
+# مُصطنَعة — فحارسٌ بلا اختبارٍ يُصدَّق على ظنٍّ لا على دليل.
+cd "${1:-$(dirname "$0")/..}"
 
 status=0
 
@@ -40,6 +42,18 @@ fi
 # عنوانٍ مكتوب. جُرِّب: إضافةُ إعادةِ توجيهٍ إلى خدمةٍ خلف البوّابة في
 # `next.config.ts` كانت تمرّ خضراء. وكذلك `instrumentation.ts` و`middleware.ts`:
 # كلاهما يعمل على الخادم قبل أيِّ صفحة.
+# **ووصلةٌ خارجيةٌ تُعرَض لإنسان ليست مقصدَ نداء.** الفاصلُ هنا بالدور لا بالملف:
+# ما يحرسه الفحصُ هو أين يكلّم العميلُ خادمَه — `fetch` و`baseUrl` وما يُبنى منهما —
+# لا عنوانٌ في `<a href>` يفتحه الزائرُ في موقعٍ ليس بوّابتَنا.
+#
+# **والنزعُ مشروطٌ بمضيفٍ معلَنٍ أدناه، لا بـ`href` جملةً**: تجاهلُ كلِّ `href` يُسقط
+# عنوانَ بوّابةٍ لو كُتب في وصلةٍ يوماً. **فمضيفٌ غيرُ معلَنٍ يبقى مرصوداً**، ومَن
+# يضيف وصلةً خارجيةً يُعلنها هنا — فالقائمةُ تُقرأ وتُراجَع.
+#
+# و`s2maps.eu` إسنادُ صور `Sentinel-2 cloudless` **الواجبُ بـCC BY 4.0** (انظر صدر
+# `src/components/EgyptMap.tsx`): حذفُه مخالفةُ رخصة، فلا يُقدَّم عليه حارس.
+EXTERNAL_LINK_HOSTS='s2maps\.eu'
+
 CONFIG_FILES=()
 for candidate in next.config.ts next.config.mjs next.config.js \
                  instrumentation.ts middleware.ts src/middleware.ts; do
@@ -51,6 +65,7 @@ hardcoded="$(grep -rnE 'https?://' src "${CONFIG_FILES[@]}" \
   | grep -v '^src/lib/api/schema\.d\.ts:' \
   | grep -vE '\.test\.(ts|tsx):' \
   | sed -E 's#(xmlns(:xlink)?|xlink:href)="https?://[^"]*"##g' \
+  | sed -E "s#href=\"https?://($EXTERNAL_LINK_HOSTS)(/[^\"]*)?\"##g" \
   | grep -E 'https?://' || true)"
 
 if [ -n "$hardcoded" ]; then

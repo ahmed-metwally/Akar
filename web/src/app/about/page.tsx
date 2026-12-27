@@ -7,7 +7,7 @@ export default function AboutPage() {
     <PageShell
       current="/about"
       title="عن مِلْك"
-      lead="سوقُ عقاراتٍ في محافظة الشرقية، هدفه أن يعرض المالكُ عقاره للباحث مباشرةً بأقلّ وسيطٍ ممكن."
+      lead="سوقُ عقاراتٍ في مصر، هدفه أن يعرض المالكُ عقاره للباحث مباشرةً بأقلّ وسيطٍ ممكن."
     >
       <div className="grid grid--3" style={{ marginTop: 22 }}>
         <article className="card card--step">
@@ -21,7 +21,7 @@ export default function AboutPage() {
           <h2 className="card__title">ما الذي يُثبَت</h2>
           <p className="card__body">
             هوية المُعلِن مرةً واحدة، وملكيةُ كلِّ عقارٍ على حدة: مستندٌ أساسيٌّ
-            وملكيةُ عدّاد، يراجعهما إنسانٌ ويكتب القاعدة التي حكم بها.
+            يراجعه إنسانٌ ويكتب القاعدة التي حكم بها.
           </p>
         </article>
         <article className="card card--step">
