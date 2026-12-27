@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PriceHistory } from "@/components/PriceHistory";
 import { AppShell } from "@/components/AppShell";
-import { getListing } from "@/lib/api/listings";
+import { lookupListing } from "@/lib/api/listings";
 import {
   attributeOrMissing,
   formatArea,
@@ -12,7 +12,11 @@ import {
   readPurpose,
 } from "@/lib/display";
 import { listingTitle, typeLabel, unitLabel } from "@/lib/listing-view";
-import { SHARQIA_MARKAZ } from "@/lib/markaz";
+import { btnClass } from "@/components/Btn";
+import { Band } from "@/components/Band";
+import { SiteFooter } from "@/components/SiteFooter";
+import { TopBar } from "@/components/TopBar";
+import { UtilityBar } from "@/components/UtilityBar";
 
 type Props = { params: Promise<{ listingId: string }> };
 
@@ -24,16 +28,17 @@ type Props = { params: Promise<{ listingId: string }> };
  * الفتح: النوعُ والمركزُ والسعرُ والمساحة — ولا رقمَ تليفون (MELK-0008).
  */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const fetched = await getListing((await params).listingId);
-  if (fetched.state !== "ok") {
-    // وانقطاعُ البوّابة **لا يُفهرَس**: الصفحةُ تُسلَّم 200 كي لا يقرأها الزاحفُ
-    // غياباً، و`noindex` يمنع أن يُفهرَس نصُّ الانقطاع مكانَ الإعلان.
+  const found = await lookupListing((await params).listingId);
+  // **صفحةُ الانقطاع لا تُفهرَس.** هي تُجيب 200 عمداً كي لا يُسقِط الزاحفُ
+  // الرابطَ من فهرسه، فلو فُهرِست بهذا الجواب حلّ نصُّ الانقطاع محلَّ الإعلان
+  // في نتائج البحث — وهو أسوأُ من إسقاطه.
+  if (found.state !== "found") {
     return {
       title: "إعلانٌ غيرُ متاح — مِلْك",
       robots: { index: false, follow: true },
     };
   }
-  const listing = fetched.data;
+  const listing = found.listing;
 
   const title = `${listingTitle(listing)} — ${formatPrice(Number(listing.price))} جنيه`;
   const description =
@@ -48,48 +53,49 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     title,
     description,
     alternates: { canonical: `/listings/${listing.listing_id}` },
-    // صورةُ المعاينة: بلا `images` تظهر بطاقةُ عنوانٍ ووصفٍ بلا صورة، واللينكُ
-    // **قناةُ الاكتساب** (MELK-0029). وصورُ الإعلان نفسِها مؤجَّلةٌ إلى تذكرة
-    // النشر، فالمعاينةُ على صورةٍ ثابتةٍ للمنصة حتى تأتي.
-    openGraph: {
-      title,
-      description,
-      type: "article",
-      images: [{ url: "/og.png", width: 1200, height: 630, alt: "مِلْك" }],
-    },
+    // **صورةُ المعاينة معلَنةٌ لا مفترَضة**: `public/og.png` كانت موجودةً
+    // والفحصُ يطلب `og:image`، ولا شيءَ يُعلنها — فكان الفحصُ أحمرَ وصفحةُ
+    // الإعلان تُشارَك في واتساب بمربّعٍ فارغ.
+    openGraph: { title, description, type: "article", images: ["/og.png"] },
   };
 }
 
 export default async function ListingPage({ params }: Props) {
-  const fetched = await getListing((await params).listingId);
+  const found = await lookupListing((await params).listingId);
 
-  // وغيرُ المنشور لا يُفرَّق عن غير الموجود: الفرقُ نفسُه معلومة.
-  if (fetched.state === "absent") notFound();
-
-  // **وانقطاعُ البوّابة ليس غياباً.** كان الاثنان `null` فيُجيبان 404: رابطُ
-  // إعلانٍ حيٍّ يُقرأ «ذهب» أثناء انقطاعٍ عابر، والزاحفُ يُسقط الأصلَ الذي
-  // لأجله اختير الويب أولاً (MELK-0029 §2). والـ200 هنا مع `noindex` ثمنٌ
-  // مُقَرٌّ به: 503 أصحُّ دلالةً، ولا تملك صفحةُ App Router ضبطَ حالتها.
-  if (fetched.state !== "ok") {
+  // **انقطاعُ البوّابة ليس غياباً.** رابطُ إعلانٍ حيٍّ يُجيب 404 في انقطاعٍ
+  // عابر يُسقطه الزاحفُ من فهرسه ولا يعود إلا بزحفٍ آخرَ قد يتأخّر أسابيع —
+  // وهو الأصلُ الذي لأجله اختير الويبُ أولاً (MELK-0029 §٢). فالمطلوبُ 200
+  // وحالةُ انقطاعٍ مفهومة.
+  if (found.state === "down") {
     return (
-      <AppShell
-        current="/listings"
-        purpose={readPurpose(undefined)}
-        markazOptions={SHARQIA_MARKAZ}
-        crumb="إعلان"
-      >
-        <section className="empty">
-          <h1 className="empty__title">تعذّر عرضُ هذا الإعلان الآن</h1>
-          <p className="empty__body">
-            الخللُ عندنا لا في الرابط. الإعلانُ لم يُحذف، وصفحتُه تعود حين تعود
-            الخدمة — أعِد المحاولة بعد قليل.
-          </p>
-        </section>
-      </AppShell>
+      <>
+        <UtilityBar />
+        <TopBar current="/listings" />
+        <Band tone="light">
+          <div className="mx-auto max-w-[60ch] text-center">
+            <h1 className="font-display text-display text-title">
+              تعذّر عرضُ هذا الإعلان
+            </h1>
+            <p className="mt-4 text-body text-muted">
+              الخدمةُ لا تستجيب الآن. الإعلانُ لم يُحذف، والرابطُ صحيح — أعِد
+              المحاولةَ بعد قليل.
+            </p>
+            <div className="mt-8">
+              <a className={btnClass("outline")} href="/listings">
+                تصفَّح باقي الإعلانات
+              </a>
+            </div>
+          </div>
+        </Band>
+        <SiteFooter />
+      </>
     );
   }
 
-  const listing = fetched.data;
+  // وغيرُ المنشور لا يُفرَّق عن غير الموجود: الفرقُ نفسُه معلومة.
+  if (found.state === "missing") notFound();
+  const listing = found.listing;
 
   const purpose = readPurpose(listing.purpose);
   const rooms = listing.attributes?.rooms ?? null;
@@ -98,8 +104,6 @@ export default async function ListingPage({ params }: Props) {
   return (
     <AppShell
       current="/listings"
-      purpose={purpose}
-      markazOptions={SHARQIA_MARKAZ}
       crumb={listingTitle(listing)}
     >
       <article className="detail">
@@ -108,6 +112,8 @@ export default async function ListingPage({ params }: Props) {
             {purposeLabel(purpose)}
           </span>
           <h1 className="detail__title">{listingTitle(listing)}</h1>
+          {/* ما يُقال في التليفون ويُلصَق في صندوق البحث. */}
+          <p className="detail__ref">رقم الإعلان {listing.reference}</p>
           <p className="detail__price">
             {formatPrice(Number(listing.price))}{" "}
             <span>{purpose === "rent" ? "جنيه / شهر" : "جنيه"}</span>
@@ -151,16 +157,10 @@ export default async function ListingPage({ params }: Props) {
         <section className="detail__block">
           <h2 className="detail__h2">الموقع</h2>
           <p className="detail__body">
-            {countLabel(listing.approx_radius_m, {
-              zero: "داخل دائرةٍ حول",
-              one: "داخل دائرةٍ نصفُ قطرها مترٌ واحد حول",
-              two: "داخل دائرةٍ نصفُ قطرها مِتران حول",
-              few: "داخل دائرةٍ نصفُ قطرها # أمتار حول",
-              many: "داخل دائرةٍ نصفُ قطرها # متراً حول",
-              other: "داخل دائرةٍ نصفُ قطرها # متر حول",
-            })}{" "}
-            {listing.markaz}. وموضعُ المبنى بالضبط لا يُعرض قبل أن يوافق المالك
-            على طلبٍ بعينه.
+            {listing.markaz}
+            {listing.location
+              ? " — والدبوسُ على الخريطة موضعُ العقار نفسُه."
+              : " — ولا موضعَ مسجَّلٌ لهذا العقار على الخريطة."}
           </p>
         </section>
 
@@ -169,7 +169,7 @@ export default async function ListingPage({ params }: Props) {
           <p className="detail__body">
             المراسلةُ داخل المنصة، ولا يُعرض رقمُ تليفونٍ على أي صفحة.
           </p>
-          <a className="btn" href="/account">
+          <a className={btnClass()} href="/account">
             راسِل المالك
           </a>
         </section>

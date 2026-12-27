@@ -12,6 +12,12 @@ set -a; . ./.env; set +a
 : "${SERVICE_DB_PASSWORD:?set SERVICE_DB_PASSWORD in .env}"
 # وسرُّه كذلك: `POSTGRES_PASSWORD` اسمٌ موروث من العنقود المحلي، ويبقى الافتراض
 export PGPASSWORD="${MIGRATION_DB_PASSWORD:-$POSTGRES_PASSWORD}"
+# **وترميزُ العميل صريحٌ لا متروكٌ للطرفية**: `psql` على وِندوز يأخذه من
+# صفحةِ ترميز الكونسول (WIN1252)، وملفاتُ الهجرة **عربيةٌ بترميز UTF-8** —
+# فيقرأ بايتاتِ UTF-8 على أنها WIN1252 ويموت بـ«no equivalent in encoding
+# UTF8» في أول تعليقٍ عربيّ. **والسلسلةُ كلُّها معلَّقةٌ بالعربية، فهذا سطرُ
+# تشغيلٍ لا تحسين.**
+export PGCLIENTENCODING="${PGCLIENTENCODING:-UTF8}"
 # دورُ الهجرات قابلٌ للضبط: على عنقودٍ محلي هو `postgres`، وعلى خدمةٍ مُدارة
 # (RDS · Cloud SQL · Azure) هو الدورُ المفوَّض الذي تُعطيك إياه الخدمة — و`postgres`
 # هناك إمّا غيرُ موجود أو دورُ المزوّد. و`0007` يسجّل مَن طبّق فعلاً، فيستثنيه الفاحص.
@@ -35,6 +41,10 @@ PLATFORM_SERIES=(
   db/migrations/0004_app_role.sql
   db/migrations/0005_document_retention.sql
   db/migrations/0006_service_boundary_check.sql
+  # **قبل سلاسل الخدمات بقصد**، ورقمُه أكبر من `0007` الذي يجري بعدها: سياساتُ
+  # `verification` تقوم على `app_is_reviewer()`، فلا بدّ أن توجد قبل جداولها.
+  # والترتيبُ هو هذه المصفوفات لا أسماءُ الملفات.
+  db/migrations/0009_named_reviewer.sql
 )
 
 # وما يجري **بعد** سلاسل الخدمات: هجرةٌ عابرةٌ تمسّ أدوارها، وهي تُنشأ في سلاسلها.
@@ -48,9 +58,14 @@ POST_SERVICE_SERIES=(
   # وبعده بقصد: §3 فيه يجعل كلَّ دالّةٍ تُولد مغلقةً لـPUBLIC، ودالّةُ قراءة القيم
   # تُنشأ بعده لترث ذلك بدل أن تُولد مفتوحة (#90).
   db/migrations/0008_tunable_values.sql
-  # وبعدها: Outbox وسجلُّ الإبطال في المخططات التسعة (#38 · MELK-0043). ورقمُها
-  # 0011 لأن 0009 محجوزٌ لـ#162 و0010 لـ#34، وكلاهما في فرعٍ لم يُدمج بعد.
-  db/migrations/0011_outbox_and_consumed.sql
+  # وبعده بقصد كذلك: يبذر قيمةً في `analytics.setting` الذي يُنشئه 0008
+  # (MELK-0051).
+  db/migrations/0011_visit_session_gap.sql
+
+  # وبعدها: Outbox وسجلُّ الإبطال في المخططات التسعة (#38 · MELK-0048). ورقمُها
+  # 0012 لأن 0011 نزل main بـMELK-0051 ولا يُنقَل مدموج، و0010 متروكٌ لـ#34
+  # و0013 محجوزٌ لـ#162 — وكلاهما في فرعٍ لم يُدمج بعد.
+  db/migrations/0012_outbox_and_consumed.sql
 )
 
 # الحدود التسع (MELK-0014). وحداتُ النشر قد تكون أقل، والمخططات تسعةٌ بلا نقصان

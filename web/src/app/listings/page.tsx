@@ -1,15 +1,28 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
+import { FilterBar } from "@/components/FilterBar";
 import { ListingGrid } from "@/components/ListingGrid";
+import { ResultsMap } from "@/components/ResultsMap";
+import { ViewSwitch } from "@/components/ViewSwitch";
 import { ResultsToolbar } from "@/components/ResultsToolbar";
 import { searchListings } from "@/lib/api/listings";
 import { readPurpose } from "@/lib/display";
-import { toCardView } from "@/lib/listing-view";
-import { SHARQIA_MARKAZ } from "@/lib/markaz";
+import { toCardView, toMapView } from "@/lib/listing-view";
+import { fetchAreaChildren, fetchGovernorates } from "@/lib/api/areas";
+import { btnClass } from "@/components/Btn";
 
 type Params = Record<string, string | string[] | undefined>;
 
-/** أولُ قيمةٍ فقط: `?markaz=أ&markaz=ب` لا يُوسِّع البحثَ من خلف المرشِّح. */
+/** ما يُقرأ على شريط النتائج مقابلَ ما يُرسَل في الرابط. */
+const ORDER_LABEL: Record<string, string> = {
+  newest: "الأحدث نشراً",
+  price_asc: "الأقلّ سعراً",
+  price_desc: "الأعلى سعراً",
+  area_desc: "الأكبر مساحةً",
+  area_asc: "الأصغر مساحةً",
+};
+
+/** أولُ قيمةٍ فقط: `?area_id=أ&area_id=ب` لا يُوسِّع البحثَ من خلف المرشِّح. */
 function one(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
 }
@@ -35,24 +48,57 @@ export default async function ListingsPage({
 }) {
   const params = await searchParams;
   const purpose = readPurpose(params.purpose);
-  const result = await searchListings({
+  // **أسماءُ الرابط هي أسماءُ العقد هنا بقصد** (`min_price` لا `minPrice`):
+  // الرابطُ يُنسَخ ويُلصَق ويُشارَك، وتسميتان لشيءٍ واحد تجعلان قراءتَه حزراً.
+  // **المحافظةُ والمركزُ معرّفان لا اسمان** (MELK-0038): الشجرةُ 365 مركزاً في
+  // 27 محافظة، وأسماءٌ تتكرّر بينها. والمُرسَلُ `area_id`، والترشيحُ عليه يشمل
+  // العقدةَ وما تحتها — فاختيارُ محافظةٍ وحدَها يُرجع كلَّ مراكزها.
+  const governorate = one(params.gov);
+  const chosenArea = one(params.area_id);
+  const state = {
+    q: one(params.q),
     purpose,
-    markaz: one(params.markaz),
+    governorate,
+    areaId: chosenArea || governorate,
     type: one(params.type),
-    budget: one(params.budget),
-    page: one(params.page),
-  });
+    minPrice: one(params.min_price),
+    maxPrice: one(params.max_price),
+    minRooms: one(params.min_rooms),
+    minBathrooms: one(params.min_bathrooms),
+    finishing: one(params.finishing),
+    minArea: one(params.min_area),
+    maxArea: one(params.max_area),
+    sort: one(params.sort),
+  };
+  const sort = state.sort;
+  const [page, governorates, markazes] = await Promise.all([
+    searchListings({
+      ...state,
+      // `budget` نطاقٌ مُسمّى يُرسله شريطُ الواجهة وحدَه، ويغلبه الحدّان.
+      budget: one(params.budget),
+      page: one(params.page),
+    }),
+    fetchGovernorates(),
+    governorate ? fetchAreaChildren(governorate, "2") : Promise.resolve([]),
+  ]);
 
-  const page = result.state === "ok" ? result.data : null;
   const items = page?.items ?? [];
   const current = page?.page ?? 1;
-  // العددُ إجمالياً أو لا شيء: صفحةٌ أولى بلا تالية هي النتيجةُ كلُّها.
-  const total = page && page.page === 1 && !page.has_next ? items.length : null;
   const keep = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     const single = one(value);
     if (single && key !== "page") keep.set(key, single);
   }
+  // **الوضعُ في العنوان** كي تُفهرَس الخريطةُ وتُشارَك ويعمل زرُّ الرجوع.
+  const view = one(params.view) === "map" ? "map" : "list";
+  const viewHref = (next: "list" | "map") => {
+    const q = new URLSearchParams(keep);
+    q.delete("view");
+    if (next === "map") q.set("view", "map");
+    const query = q.toString();
+    return query ? `/listings?${query}` : "/listings";
+  };
+
   const pageHref = (number: number) => {
     const next = new URLSearchParams(keep);
     if (number > 1) next.set("page", String(number));
@@ -63,16 +109,23 @@ export default async function ListingsPage({
   return (
     <AppShell
       current="/listings"
-      purpose={purpose}
-      markazOptions={SHARQIA_MARKAZ}
-      filters={{
-        markaz: one(params.markaz),
-        kind: one(params.type),
-        budget: one(params.budget),
-      }}
       crumb="الإعلانات"
-      toolbar={<ResultsToolbar count={total} orderLabel="الأحدث نشراً" />}
+      toolbar={
+        <ResultsToolbar
+          // العددُ الكلّي لا طولُ الصفحة: «20 إعلاناً» على صفحةٍ من خمسين
+          // يُقرأ أن هذا كلُّ السوق، فينصرف الباحث وهو يظنّ أن لا شيءَ هنا.
+          count={page?.total ?? null}
+          orderLabel={ORDER_LABEL[sort ?? "newest"] ?? ORDER_LABEL.newest!}
+        />
+      }
     >
+      {/*
+        **سطحُ التصفية الوحيد.** وكان معه نموذجٌ في القائمة الجانبية يسأل
+        الأسئلةَ نفسَها، فحُذف من هناك: سطحان على شاشةٍ واحدة لا يعرف الزائرُ
+        أيَّهما يعمل.
+      */}
+      <FilterBar state={state} governorates={governorates} markazes={markazes} />
+
       {/*
         السطرُ الثابت من MELK-0017: يُعرض مرةً على الصفحة، **لا وسماً على كل
         بطاقة**. ووسمٌ على بطاقةٍ دون أخرى يُعيد بناء سلّم الثقة الذي هُدم.
@@ -83,17 +136,43 @@ export default async function ListingsPage({
         </p>
       ) : null}
 
-      <ListingGrid
-        listings={items.map(toCardView)}
-        unavailable={result.state === "unavailable"}
-        rejected={result.state === "rejected"}
-        stalePage={current > 1}
-      />
+      {/* ═══ قائمةٌ أو خريطة ═══
+
+          والخريطةُ ترسم **دبابيسَ على المواضع**: العقدُ يحمل `location` الدقيق
+          منذ قرارِ ٢٤ ديسمبر ٢٠٢٦ — والتفصيل في `ResultsMap`.
+
+          والقائمةُ تبقى تحت الخريطة لا تُستبدَل بها: الخريطةُ تُجيب «أين»،
+          والبطاقةُ تُجيب «بكم وما هو». ومن أخفى إحداهما أجبر الباحثَ على
+          التبديل بينهما لكلِّ إعلان. */}
+      <div className="mb-4 flex items-center justify-between gap-4">
+        <ViewSwitch view={view} hrefFor={viewHref} />
+        {view === "map" ? (
+          <p className="text-small text-muted">
+            كلُّ دبوسٍ موضعُ عقارٍ معروض.
+          </p>
+        ) : null}
+      </div>
+
+      {view === "map" ? (
+        <div className="mb-7">
+          <ResultsMap
+            listings={items
+              .map(toMapView)
+              .filter((m): m is NonNullable<typeof m> => m !== null)}
+            tileUrl={process.env.TILE_URL}
+            tileAttribution={process.env.TILE_ATTRIBUTION}
+            satelliteUrl={process.env.TILE_URL_SATELLITE}
+            satelliteAttribution={process.env.TILE_ATTRIBUTION_SATELLITE}
+          />
+        </div>
+      ) : null}
+
+      <ListingGrid listings={items.map(toCardView)} unavailable={page === null} />
 
       {page && (current > 1 || page.has_next) ? (
         <nav className="pager" aria-label="صفحاتُ النتائج">
           {current > 1 ? (
-            <a className="btn btn--outline btn--sm" href={pageHref(current - 1)}>
+            <a className={btnClass("outline", "sm")} href={pageHref(current - 1)}>
               الصفحةُ السابقة
             </a>
           ) : (
@@ -101,7 +180,7 @@ export default async function ListingsPage({
           )}
           <span className="pager__at">صفحة {current}</span>
           {page.has_next ? (
-            <a className="btn btn--outline btn--sm" href={pageHref(current + 1)}>
+            <a className={btnClass("outline", "sm")} href={pageHref(current + 1)}>
               الصفحةُ التالية
             </a>
           ) : (
