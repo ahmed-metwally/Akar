@@ -88,11 +88,15 @@ with conn.cursor() as c:
         )
     for lid, pid in ((L_DRIFT, P_DRIFT), (L_OK, P_OK)):
         c.execute(
+            # **والمنشورُ يحمل إسنادَه**: قيدا `listing_published_has_area` و
+            # `listing_published_has_projection` يوجبان `area_id` و`area_path`
+            # و`markaz` و`property_type` على كل منشور (MELK-0044).
             "insert into listings.listing (id, property_id, owner_id, purpose, price,"
-            " status, published_at, seller_type, ownership_proven) values"
+            " status, published_at, seller_type, ownership_proven, area_id, area_path,"
+            " markaz, property_type) values"
             " (%s,%s,%s,'sale',1000000,'published', now() - interval '2 day',"
-            " 'owner', true)",
-            (str(lid), str(pid), str(OWNER)),
+            " 'owner', true, 'EG007003', %s, 'الزقازيق', 'apartment')",
+            (str(lid), str(pid), str(OWNER), ["EG007003", "EG007"]),
         )
 
 
