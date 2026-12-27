@@ -178,19 +178,21 @@ def seed(area_id, path, price):
             "insert into catalog.property (owner_id, type, markaz, area_id, area_size,"
             " area_unit, location, approx_radius_m, attributes, public_listing_count,"
             " entered_by, entered_at, created_at)"
-            " values (%s,'apartment','أبوكبير',%s,120,'sqm',"
+            # **والمركزُ فارغٌ يُشتقّ من العقدة** (`catalog/0019`): اسمٌ ثابتٌ هنا
+            # كان يُرفض على كل عقدةٍ ليست في «أبوكبير» — ومنها «خارج الزمام».
+            " values (%s,'apartment',null,%s,120,'sqm',"
             "  public.st_point(31.67,30.72)::public.geography,500,'{}'::jsonb,1,"
-            "  %s, now(), now()) returning id",
+            "  %s, now(), now()) returning id, markaz",
             (str(OWNER), area_id, str(ADMIN)),
         )
-        prop = c.fetchone()[0]
+        prop, markaz = c.fetchone()
         c.execute(
             "insert into listings.listing (property_id, owner_id, purpose, price,"
             " status, seller_type, ownership_proven, markaz, property_type, area_id,"
             " area_path, area_size, area_unit, published_at, entered_by, entered_at,"
-            " created_at) values (%s,%s,'sale',%s,'published','owner',true,'أبوكبير',"
+            " created_at) values (%s,%s,'sale',%s,'published','owner',true,%s,"
             " 'apartment',%s,%s,120,'sqm',now(),%s, now(), now()) returning id",
-            (str(prop), str(OWNER), price, area_id, path, str(ADMIN)),
+            (str(prop), str(OWNER), price, markaz, area_id, path, str(ADMIN)),
         )
         return c.fetchone()[0]
 
