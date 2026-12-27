@@ -133,7 +133,9 @@ def seed():
              '{"rooms":3,"finishing":"تشطيب كامل تم التحقق منه"}'),
             (P_B, "أبوكبير", "EG007014", 120, "{}"),
         ]
+        AREA_OF, MARKAZ_OF = {}, {}
         for pid, markaz, area_id, area, attrs in rows:
+            AREA_OF[pid], MARKAZ_OF[pid] = area_id, markaz
             c.execute(
                 "insert into catalog.property (id, owner_id, type, markaz, area_id,"
                 " area_size, area_unit, location, approx_radius_m, attributes,"
@@ -144,10 +146,15 @@ def seed():
             )
         # إعلانٌ سابقٌ منتهٍ على نفس العقار: تاريخُ السعر يُقرأ منه في `detail`.
         c.execute(
+            # **والمنشورُ يحمل إسنادَه**: قيدا `listing_published_has_area` و
+            # `listing_published_has_projection` يوجبان `area_id` و`area_path`
+            # و`markaz` و`property_type` على كل منشور (MELK-0044).
             "insert into listings.listing (id, property_id, owner_id, purpose, price,"
-            " status, published_at, seller_type, ownership_proven) values"
-            " (%s,%s,%s,'sale',1700000,'published', now() - interval '90 day','owner',true)",
-            (str(L_OLD), str(P_A), str(OWNER)),
+            " status, published_at, seller_type, ownership_proven, area_id, area_path,"
+            " markaz, property_type) values"
+            " (%s,%s,%s,'sale',1700000,'published', now() - interval '90 day','owner',"
+            " true,'EG007003',%s,'الزقازيق','apartment')",
+            (str(L_OLD), str(P_A), str(OWNER), ["EG007003", "EG007"]),
         )
         c.execute(
             "update listings.listing set status='expired',"
@@ -157,10 +164,12 @@ def seed():
         for lid, pid, price, days in ((L_A, P_A, 1500000, 3), (L_B, P_B, 950000, 1)):
             c.execute(
                 "insert into listings.listing (id, property_id, owner_id, purpose, price,"
-                " status, published_at, seller_type, ownership_proven) values"
+                " status, published_at, seller_type, ownership_proven, area_id,"
+                " area_path, markaz, property_type) values"
                 " (%s,%s,%s,'sale',%s,'published', now() - make_interval(days => %s),"
-                " 'owner', true)",
-                (str(lid), str(pid), str(OWNER), price, days),
+                " 'owner', true, %s, %s, %s, 'apartment')",
+                (str(lid), str(pid), str(OWNER), price, days,
+                 AREA_OF[pid], [AREA_OF[pid], "EG007"], MARKAZ_OF[pid]),
             )
     conn.close()
 
