@@ -28,9 +28,19 @@ python tests/test_tabi_normalization.py || failed+=("test_tabi_normalization")
 # مسارُ قراءة الإعلانات: يحتاج القاعدةَ ومشروعَ الوحدة على المسار.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_read.py || failed+=("test_listing_read")
 
+# **ولا هجراتِ Django**: المخطَّطُ يملكه db/apply.sh وحدَه، ودورُ الخدمة بلا
+# CREATE — فتحذيرُ «14 unapplied migration» كان يطلب ما يمنعه التصميم.
+python tests/test_no_django_migrations.py || failed+=("test_no_django_migrations")
+
+# **عقودُ الأحداث وOutbox**: الناقلُ هو Postgres نفسُه (MELK-0048)، فما يُختبر
+# أن الوصولَ لا يهمّ — نفسُ المعاملة، ومفتاحُ إبطالٍ من event_id، ولا تصريفَ
+# قبل الأرشفة (#38).
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_outbox_and_contracts.py || failed+=("test_outbox_and_contracts")
+
 # **ولا تصنيفَ ثقةٍ يصل الباحث** (MELK-0019): مسحٌ على جسم الاستجابة، على
 # العائلة لا على الصياغة — فالفكرةُ عادت ثلاثَ مرّاتٍ بثلاثِ صياغات.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_no_trust_tiers.py || failed+=("test_no_trust_tiers")
+
 # الإدخالُ الإداري: أثرٌ لا يُفلت، وبوّابةُ ملكيةٍ لا تُتجاوز.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry.py || failed+=("test_admin_entry")
 # بوّابةُ النشر: حدٌّ نافذٌ في القاعدة لا نيّةٌ في طبقة خدمة. ويحتاج

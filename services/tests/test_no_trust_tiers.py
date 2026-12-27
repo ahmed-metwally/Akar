@@ -125,17 +125,22 @@ def seed():
         )
         # **وفي خصائص أحدهما نصٌّ من العائلة بيد المالك**: هذا هو الفرقُ الذي
         # يجب أن يميّزه المسح — كلامُ المُعلِن لا تصنيفُ المنصة.
+        # **عُقَدٌ حقيقيةٌ من الشجرة لا نصٌّ حر** (MELK-0031): `area_id` صار إلزامياً
+        # على العقار بـMELK-0044 — الإسنادُ الجغرافي شرطُ نشر. والعقدتان من مراكز
+        # الشرقية: EG007003 الزقازيق · EG007014 أبوكبير.
         rows = [
-            (P_A, "الزقازيق", 160, '{"rooms":3,"finishing":"تشطيب كامل تم التحقق منه"}'),
-            (P_B, "أبوكبير", 120, "{}"),
+            (P_A, "الزقازيق", "EG007003", 160,
+             '{"rooms":3,"finishing":"تشطيب كامل تم التحقق منه"}'),
+            (P_B, "أبوكبير", "EG007014", 120, "{}"),
         ]
-        for pid, markaz, area, attrs in rows:
+        for pid, markaz, area_id, area, attrs in rows:
             c.execute(
-                "insert into catalog.property (id, owner_id, type, markaz, area_size,"
-                " area_unit, location, approx_radius_m, attributes, public_listing_count)"
-                " values (%s,%s,'apartment',%s,%s,'sqm', st_point(31.5,30.58)::geography,"
-                " 500, %s::jsonb, 1)",
-                (str(pid), str(OWNER), markaz, area, attrs),
+                "insert into catalog.property (id, owner_id, type, markaz, area_id,"
+                " area_size, area_unit, location, approx_radius_m, attributes,"
+                " public_listing_count)"
+                " values (%s,%s,'apartment',%s,%s,%s,'sqm',"
+                " st_point(31.5,30.58)::geography, 500, %s::jsonb, 1)",
+                (str(pid), str(OWNER), markaz, area_id, area, attrs),
             )
         # إعلانٌ سابقٌ منتهٍ على نفس العقار: تاريخُ السعر يُقرأ منه في `detail`.
         c.execute(
