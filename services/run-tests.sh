@@ -44,6 +44,10 @@ PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_surfa
 # **ولا تصنيفَ ثقةٍ يصل الباحث** (MELK-0019): مسحٌ على جسم الاستجابة، على
 # العائلة لا على الصياغة — فالفكرةُ عادت ثلاثَ مرّاتٍ بثلاثِ صياغات.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_no_trust_tiers.py || failed+=("test_no_trust_tiers")
+
+# **كيانُ المبنى**: بغيره لا توجد الشاشةُ التي يقع فيها فعلُ إزالة التكرار —
+# وهو الأصلُ البيانيُّ الأول (#34 · MELK-0015 §2).
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_building_entity.py || failed+=("test_building_entity")
 # الإدخالُ الإداري: أثرٌ لا يُفلت، وبوّابةُ ملكيةٍ لا تُتجاوز.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry.py || failed+=("test_admin_entry")
 # بوّابةُ النشر: حدٌّ نافذٌ في القاعدة لا نيّةٌ في طبقة خدمة. ويحتاج
