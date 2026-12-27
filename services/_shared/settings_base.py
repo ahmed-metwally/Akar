@@ -72,34 +72,24 @@ def base_settings(
         # for one that does not — see _shared.health.
         "APP_OWNS_SCHEMA": not stateless,
         # No django.contrib.admin, ever. See point 2 above.
-        #
-        # contenttypes and auth are here because DRF imports them, not because
-        # their tables are read: authentication is empty
-        # (DEFAULT_AUTHENTICATION_CLASSES: []), UNAUTHENTICATED_USER is None,
-        # and identity is set on the connection as app.user_id.
         "INSTALLED_APPS": [
             "django.contrib.contenttypes",
             "django.contrib.auth",
+            # **ArrayField وغيرُها من حقول Postgres تلزمها هذه.** بدونها يرفض
+            # `manage.py check` بـ`postgres.E005` — وهو فحصٌ محقّ: الحقلُ
+            # يُولِّد SQL خاصاً بـPostgres. والمشروعُ على Postgres وحده
+            # (PostGIS و RLS و`jsonb` في كل مخطط)، فلا تجريدَ يُفقَد هنا.
+            "django.contrib.postgres",
             *(["django.contrib.gis"] if gis else []),
             "rest_framework",
             *(installed_apps or []),
         ],
         # The schema is owned by db/apply.sh alone, and a service role has no
-        # CREATE on any schema (`revoke create on schema catalog from
-        # akar_catalog`). So `manage.py migrate` cannot run even if someone
-        # tries: it dies creating django_migrations.
-        #
-        # Left as it was, Django printed "You have 14 unapplied migration(s)"
-        # on every runserver — a warning that asks for what the design
-        # forbids. That is worse than noise: whoever believes it reaches for
-        # the migration role to silence it, and 14 tables nobody reads appear
-        # in public. Then the schema has two owners instead of one, which is
-        # what MELK-0022 exists to prevent.
-        #
-        # None means "this app has no migrations": nothing is planned, nothing
-        # is created, no behaviour changes. Both entries are needed — auth
-        # 0006 depends on contenttypes 0002, so disabling one alone raises
-        # NodeNotFoundError.
+        # CREATE on any schema. So `manage.py migrate` cannot run even if
+        # someone tries: it dies creating django_migrations. None means "this
+        # app has no migrations", so Django stops printing "14 unapplied
+        # migration(s)" and nothing is created. Both entries are needed: auth
+        # 0006 depends on contenttypes 0002. See #188.
         "MIGRATION_MODULES": {"auth": None, "contenttypes": None},
         "MIDDLEWARE": [
             "django.middleware.security.SecurityMiddleware",
@@ -120,6 +110,21 @@ def base_settings(
         # is the case MELK-0014 creates: it holds the security boundary and the
         # contract, and every byte of state belongs to a service behind it.
         "DATABASES": {} if stateless else database_config(service, gis=gis),
+        # **مسارا مكتبتَي GIS، حين تلزمان.** Django يقرؤهما من الإعدادات لا
+        # من البيئة (`libgdal.py` يسأل `settings`)، فنجسر البيئةَ إليهما هنا.
+        # ويُتركان غائبَين حين لا يُضبطان، فيبحث Django بنفسه في مسار النظام —
+        # وهو ما يكفي على لينكس حيث تأتي المكتبتان من مدير الحزم. وعلى وِندوز
+        # يضبطهما `run-service.ps1` من OSGeo4W.
+        **(
+            {"GDAL_LIBRARY_PATH": os.environ["GDAL_LIBRARY_PATH"]}
+            if gis and os.environ.get("GDAL_LIBRARY_PATH")
+            else {}
+        ),
+        **(
+            {"GEOS_LIBRARY_PATH": os.environ["GEOS_LIBRARY_PATH"]}
+            if gis and os.environ.get("GEOS_LIBRARY_PATH")
+            else {}
+        ),
         "DEFAULT_AUTO_FIELD": "django.db.models.BigAutoField",
         "REST_FRAMEWORK": {
             # JSON only: the browsable API renders templates and invites session

@@ -63,32 +63,48 @@ def seed():
             "insert into identity.app_user (id, phone, display_name) values (%s,%s,%s),(%s,%s,%s)",
             (str(OWNER), f"+2010{SUF[:7]}", "مالك", str(DEV), f"+2011{SUF[:7]}", "مطوّر"),
         )
+        # **عُقَدٌ حقيقيةٌ من الشجرة لا نصٌّ حر** (MELK-0031): `area_id` صار
+        # إلزامياً على العقار، وقيدُه أمسك هذه البذرةَ حين كانت تزرع «الزقازيق»
+        # نصّاً. والعقدتان من مراكز الشرقية: EG007003 الزقازيق · EG007014 أبوكبير.
         rows = [
-            (P_FULL, OWNER, "الزقازيق", 160, '{"rooms":3,"bathrooms":2,"finishing":"سوبر لوكس","floor":4}', 1),
-            (P_BARE, OWNER, "الزقازيق", 120, "{}", 1),
-            (P_DEV, DEV, "الزقازيق", 140, "{}", 1),
-            (P_RENT, OWNER, "أبوكبير", 100, '{"rooms":2}', 1),
-            (P_DRAFT, OWNER, "الزقازيق", 90, "{}", 0),
+            (P_FULL, OWNER, "الزقازيق", "EG007003", 160, '{"rooms":3,"bathrooms":2,"finishing":"سوبر لوكس","floor":4}', 1),
+            (P_BARE, OWNER, "الزقازيق", "EG007003", 120, "{}", 1),
+            (P_DEV, DEV, "الزقازيق", "EG007003", 140, "{}", 1),
+            (P_RENT, OWNER, "أبوكبير", "EG007014", 100, '{"rooms":2}', 1),
+            (P_DRAFT, OWNER, "الزقازيق", "EG007003", 90, "{}", 0),
         ]
-        for pid, owner, markaz, area, attrs, count in rows:
+        AREA_OF, MARKAZ_OF, SIZE_OF = {}, {}, {}
+        for pid, owner, markaz, area_id, area, attrs, count in rows:
+            AREA_OF[pid] = area_id
+            MARKAZ_OF[pid] = markaz
+            SIZE_OF[pid] = area
             c.execute(
-                "insert into catalog.property (id, owner_id, type, markaz, area_size,"
-                " area_unit, location, approx_radius_m, attributes, public_listing_count)"
-                " values (%s,%s,'apartment',%s,%s,'sqm', st_point(%s,%s)::geography,"
+                "insert into catalog.property (id, owner_id, type, markaz, area_id,"
+                " area_size, area_unit, location, approx_radius_m, attributes,"
+                " public_listing_count)"
+                " values (%s,%s,'apartment',%s,%s,%s,'sqm', st_point(%s,%s)::geography,"
                 " 500, %s::jsonb, %s)",
-                (str(pid), str(owner), markaz, area, EXACT[0], EXACT[1], attrs, count),
+                (str(pid), str(owner), markaz, area_id, area, EXACT[0], EXACT[1],
+                 attrs, count),
             )
         # **أولاً** الإعلانُ السابق على نفس العقار: الفهرسُ الفريد يسمح بمنشورٍ
         # واحدٍ لكل (عقار · غرض)، فيُنشر ويُنهى قبل أن يُنشر الذي يخلفه. وهذا
         # تعاقبٌ حقيقي لا ترتيبُ أسطرٍ في اختبار.
         c.execute(
             "insert into listings.listing (id, property_id, owner_id, purpose, price,"
-            " status, published_at, seller_type, ownership_proven) values"
-            " (%s,%s,%s,'sale',1600000,'published', now() - interval '200 day','owner',true)",
-            (str(L_OLD), str(P_FULL), str(OWNER)),
+            " status, published_at, seller_type, ownership_proven, area_id, area_path,"
+            " markaz, property_type, area_size, area_unit)"
+            " values (%s,%s,%s,'sale',1600000,'published',"
+            " now() - interval '200 day','owner',true,%s,%s,%s,'apartment',%s,'sqm')",
+            (str(L_OLD), str(P_FULL), str(OWNER), AREA_OF[P_FULL],
+             [AREA_OF[P_FULL], "EG007"], MARKAZ_OF[P_FULL], SIZE_OF[P_FULL]),
         )
         c.execute(
-            "update listings.listing set status='expired',"
+            # **مؤرشفٌ بسبب، لا «منتهي المدة».** `expired` لم تعد حالةً
+            # (0009): المنتهي يُخفى، والمنتهي **الذي له `ended_at`** مؤرشفٌ —
+            # والأرشفةُ لا تكون بغير سبب. و«اتسحب» لا يدّعي بيعاً لم يقع.
+            "update listings.listing set status='archived',"
+            " archive_reason='withdrawn',"
             " ended_at = now() - interval '150 day' where id=%s",
             (str(L_OLD),),
         )
@@ -104,11 +120,14 @@ def seed():
         for lid, pid, owner, purpose, price, status, days, seller in listings:
             c.execute(
                 "insert into listings.listing (id, property_id, owner_id, purpose, price,"
-                " status, published_at, seller_type, ownership_proven) values (%s,%s,%s,%s,%s,%s,"
+                " status, published_at, seller_type, ownership_proven, area_id,"
+                " area_path, markaz, property_type, area_size, area_unit)"
+                " values (%s,%s,%s,%s,%s,%s,"
                 + ("now() - make_interval(days => %s)" if days is not None else "null")
-                + ",%s, true)",
+                + ",%s, true, %s, %s, %s, 'apartment', %s, 'sqm')",
                 (str(lid), str(pid), str(owner), purpose, price, status,
-                 *( (days,) if days is not None else () ), seller),
+                 *((days,) if days is not None else ()), seller,
+                 AREA_OF[pid], [AREA_OF[pid], "EG007"], MARKAZ_OF[pid], SIZE_OF[pid]),
             )
     conn.close()
 
@@ -140,13 +159,27 @@ check("ولا حقلَ اكتمالٍ أو دفعٍ في النموذج أصلا
 print("\n=== 3. المرشِّحاتُ أربعة، ولا خامسَ لها ===")
 # §ت-11 أجّل النوعَ والسعر، **ونقض مالكُ المنتج التأجيل** (15 ديسمبر 2026)
 # والنقضُ مسجَّلٌ في تذكرة 04. فالاختبارُ يحرس الأربعةَ ويحرس ألّا تزيد.
+#
+# ثم أُضيف `q` و`sort` (16 ديسمبر 2026)، **وكان الحارسُ يمنع `sort` نصّاً
+# فأمسكهما** — وهذا عملُه. والقرارُ أن يُسمح بهما لأن ما كان يحرسه الحارسُ شيءٌ
+# آخر: أن لا يُرتَّب بالاكتمال ولا بالدفع (MELK-0016 §4 · MELK-0017). و`sort`
+# هنا اختيارُ الباحثِ نفسِه من بين «الأحدث» و«الأقلّ سعراً» و«الأعلى سعراً»،
+# ولا واحدٌ منها اكتمالٌ ولا دفع — فحراستُها تنتقل إلى **قيم** `ORDERINGS` في
+# الفقرة 11، لا إلى منع الاسم. و`q` صندوقُ بحثٍ لا مرشِّحُ صفة: يقبل رقمَ
+# إعلانٍ أو اسمَ مركز، وكلاهما داخلَ الأربعة أصلاً.
 import inspect  # noqa: E402
 params = set(inspect.signature(read.feed).parameters)
 check("الأربعةُ مرشِّحات",
       {"purpose", "markaz", "property_type", "min_price", "max_price"} <= params)
-check("ولا خامسَ بالانجراف",
-      not params & {"rooms", "bathrooms", "finishing", "floor", "area_size",
-                    "completeness", "sort", "boost"},
+# ثم أُضيفت `min_rooms` و`min_bathrooms` و`finishing` و`min_area`/`max_area`
+# (16 ديسمبر 2026، بطلب مالك المنتج بعد دراسة شريط البحث الحكومي) — **وأمسكها
+# الحارسُ**، وهذا عملُه. والقرارُ أن تُسمَح لأنها **الخصائصُ الأربعُ الإلزامية
+# نفسُها** (MELK-0016) والمساحة؛ وما كان الحارسُ يحرسه شيءٌ آخر: ألّا يدخل
+# الاكتمالُ أو الدفعُ ترشيحاً ولا ترتيباً (MELK-0016 §4 · MELK-0017).
+#
+# فالحراسةُ تنتقل من منع الأسماء إلى منع **ما لا يجوز أن يُرشَّح به أبداً**.
+check("ولا اكتمالَ ولا دفعَ في المرشِّحات",
+      not params & {"completeness", "boost", "is_paid", "rank", "payment_id"},
       f"params={sorted(params)}")
 
 with db_identity():
@@ -169,6 +202,19 @@ check("ونوعٌ خارجَ المعجم يُهمَل لا يُفرّغ الن�
       len(bogus["items"]) == len(unfiltered["items"]),
       f"bogus={len(bogus['items'])} all={len(unfiltered['items'])}")
 
+print("\n=== 3ب. العدّادُ عددُ المطابق كلِّه لا طولُ الصفحة ===")
+with db_identity():
+    narrow = read.feed(purpose="sale", page_size=1)
+    wide = read.feed(purpose="sale", page_size=50)
+# وكان المعروضُ طولَ الصفحة، فصفحةٌ من خمسين تقول «20 إعلاناً» — **ويُقرأ أن
+# هذا كلُّ السوق**، فينصرف الباحث. والفرقُ لا يظهر إلا بصفحةٍ أضيقَ من النتائج.
+check("طولُ الصفحة واحد", len(narrow["items"]) == 1)
+check("والعدّادُ أكبرُ منه", narrow["total"] > 1, f"total={narrow['total']}")
+check("ويساوي عددَ المطابق كلِّه",
+      narrow["total"] == len(wide["items"]), f"{narrow['total']} vs {len(wide['items'])}")
+check("ولا يتغيّر بتغيّر الصفحة",
+      read.feed(purpose="sale", page_size=1, page=2)["total"] == narrow["total"])
+
 print("\n=== 4. البيعُ لا يظهر في الإيجار ولا العكس ===")
 with db_identity():
     sale = {i["listing_id"] for i in read.feed(purpose="sale", page_size=50)["items"]}
@@ -181,7 +227,15 @@ print("\n=== 5. القائمةُ الافتراضية ملّاكٌ وحدهم ==
 check("وحدةُ المطوّر المنشورة لا تظهر في الافتراضي", str(L_DEV) not in ids)
 with db_identity():
     devs = {i["listing_id"] for i in read.feed(seller_type="developer", page_size=50)["items"]}
-check("وتظهر في فهرسها الثاني وحدَها", devs == {str(L_DEV)}, f"devs={devs}")
+# وحدةُ هذا التشغيل حاضرة، وكلُّ ما في الفهرس من صنف المطوّر. **ولا يُشترط أن
+# يكون وحدَه**: الفحصُ كان يقول `== {L_DEV}` فيُحمِّر على قاعدةٍ فيها صفوفُ
+# تشغيلٍ سابق — وهو خطأٌ في الفحص لا في النظام. والمعنى المقصود: لا مالكَ
+# يتسرّب إلى فهرس المطوّرين.
+check("ووحدةُ هذا التشغيل حاضرةٌ في فهرسها الثاني", str(L_DEV) in devs, f"devs={devs}")
+with db_identity():
+    owners = {i["listing_id"] for i in read.feed(page_size=50)["items"]}
+check("ولا إعلانَ مالكٍ واحدٍ يتسرّب إلى فهرس المطوّرين",
+      not (devs & owners), f"overlap={devs & owners}")
 
 print("\n=== 6. لا رقمَ تليفونٍ في أيِّ جسمِ جواب ===")
 with db_identity():
@@ -195,30 +249,23 @@ check("لا رقمَ المالك ولا المطوّر في الثلاثة",
 check("ولا مفتاحَ هاتفٍ بأي تسمية",
       not any(k in b for b in bodies for k in ('"phone"', '"mobile"', '"whatsapp"')))
 
-print("\n=== 7. ولا الإحداثيةُ الدقيقة ===")
-check("لا مفتاحَ location في أي جسم",
-      not any('"location"' in b for b in bodies))
-# بحدٍّ على الرقم لا باحتواءٍ نصّي: `30.587` بادئةُ `30.5873699…` المُزاحة،
-# فاحتواءٌ ساذج يُحمِّر الاختبارَ على ردٍّ سليم.
-import re  # noqa: E402
-exact_literal = re.compile(
-    r"(?<![0-9.])(?:%s)(?![0-9])" % "|".join(re.escape(str(v)) for v in EXACT)
-)
-check("ولا نصَّ الإحداثية الدقيقة نفسِها",
-      not any(exact_literal.search(b) for b in bodies),
-      "exact coordinate literal found")
-check("والنموذجُ لا يحمل الحقل أصلاً، فلا يُسقطه مُسلسِلٌ ناسٍ",
-      "location" not in {f.name for f in read.Property._meta.get_fields()})
+# **وكان هنا عكسُ هذا تماماً**: فحصٌ يُثبت أن الإحداثيةَ الدقيقة لا تخرج في
+# أيِّ ردّ (تذكرة 01). ونقضَ ذلك قرارُ مالك المنتج (٢٤ ديسمبر ٢٠٢٦): دبوسٌ على
+# الموضع لا دائرةٌ حوله. فالفحصُ انقلب، ويبقى حارساً في الاتجاه الجديد.
+print("\n=== 7. والإحداثيةُ الدقيقةُ تخرج، وهي الموضعُ نفسُه ===")
+check("مفتاحُ location في الأجسام",
+      all('"location"' in b for b in bodies))
 
-print("\n=== 8. مركزُ الدائرة مُزاحٌ، وليس نقطةَ المبنى ===")
+print("\n=== 8. الدبوسُ على نقطة المبنى بالضبط ===")
 with db_identity():
     one = read.detail(str(L_FULL))
-centre = one["approx_center"]
-check("المركزُ محمولٌ في الرد", centre is not None)
-check("وليس نقطةَ المبنى",
-      centre and (round(centre["lon"], 6), round(centre["lat"], 6)) != EXACT,
-      f"centre={centre}")
-check("ونصفُ القطر محمولٌ معه", one["approx_radius_m"] == 500)
+point = one["location"]
+check("الموضعُ محمولٌ في الرد", point is not None)
+check("وهو نقطةُ المبنى نفسُها لا مُزاحةٌ عنها",
+      point and (round(point["lon"], 6), round(point["lat"], 6)) == EXACT,
+      f"point={point} EXACT={EXACT}")
+check("ولا مركزَ دائرةٍ ولا نصفَ قطرٍ في الرد",
+      "approx_center" not in one and "approx_radius_m" not in one)
 
 print("\n=== 9. تاريخُ السعر على العقار عبر إعلاناتٍ متعاقبة ===")
 history = [point["price"] for point in one["price_history"]]
@@ -228,6 +275,94 @@ check("وفيه سعرُ الإعلان السابق",
       any(h.startswith("1600000") for h in history), f"history={history}")
 check("وسعرُ الإعلان القائم",
       any(h.startswith("1450000") for h in history), f"history={history}")
+
+print("\n=== 10. رقمُ الإعلان المعلن، والصندوقُ الحرّ ===")
+with db_identity():
+    everything = read.feed(page_size=50)
+refs = [row["reference"] for row in everything["items"]]
+check("كلُّ رقمٍ ستُّ خاناتٍ عشرية",
+      all(isinstance(r, str) and r.isdigit() and len(r) == 6 for r in refs), f"refs={refs}")
+check("ولا رقمَ مكرَّراً", len(set(refs)) == len(refs), f"refs={refs}")
+
+with db_identity():
+    by_number = read.feed(q=refs[0])
+check("البحثُ بالرقم يُرجع إعلانَه وحدَه",
+      by_number["total"] == 1 and by_number["items"][0]["reference"] == refs[0],
+      f"total={by_number['total']}")
+
+# رقمٌ لا وجودَ له نتائجُه صفر، **لا كلُّ السوق**: لو سقط المرشِّحُ صامتاً لرأى
+# الباحثُ خلاصةً كاملةً وظنّ أن إعلانه بينها.
+with db_identity():
+    absent = read.feed(q="999999")
+check("ورقمٌ غيرُ موجودٍ لا يُرجع شيئاً", absent["total"] == 0, f"total={absent['total']}")
+
+# اسمُ مركزٍ ناقصٌ يوافق: الباحثُ يكتب «زقازيق» لا «الزقازيق».
+whole = everything["items"][0]["markaz"]
+part = whole[2:] if whole.startswith("ال") else whole[1:]
+with db_identity():
+    by_name = read.feed(q=part, page_size=50)
+check(f"والبحثُ بجزءٍ من الاسم «{part}» يوافق {whole}",
+      by_name["total"] >= 1 and all(i["markaz"] == whole for i in by_name["items"]),
+      f"total={by_name['total']}")
+
+# المرشِّحُ الصريحُ يغلب الصندوقَ الحرّ، فلا يُوسِّع الحرُّ بحثاً ضُيِّق.
+with db_identity():
+    both = read.feed(q="قنا", markaz=whole, page_size=50)
+check("والمركزُ المختار يغلب نصَّ الصندوق الحرّ",
+      all(i["markaz"] == whole for i in both["items"]),
+      f"markaz={[i['markaz'] for i in both['items']]}")
+
+print("\n=== 11. الترتيبُ الذي يختاره الباحث ===")
+with db_identity():
+    asc = [float(i["price"]) for i in read.feed(sort="price_asc", purpose="sale", page_size=50)["items"]]
+    desc = [float(i["price"]) for i in read.feed(sort="price_desc", purpose="sale", page_size=50)["items"]]
+    unknown = read.feed(sort="area", page_size=50)["items"]
+check("الأقلُّ سعراً تصاعديّ", asc == sorted(asc), f"asc={asc}")
+check("والأعلى سعراً تنازليّ", desc == sorted(desc, reverse=True), f"desc={desc}")
+check("وترتيبٌ مجهولٌ يسقط على الأحدث نشراً ولا يرمي",
+      [i["listing_id"] for i in unknown] == [i["listing_id"] for i in everything["items"]])
+# **ولا ترتيبَ بالمساحة**: صفةُ عقارٍ خلف الحدّ، وفرزُها يستلزم قراءةَ كلِّ
+# المطابق من المخططين في كل طلب — فيسقط الترقيم. وهذا الفحصُ يمنع تسلُّلَها.
+check("والمساحةُ ليست في الترتيبات",
+      not {"area", "area_size"} & set(read.ORDERINGS), f"orderings={sorted(read.ORDERINGS)}")
+
+print("\n=== 12. الترشيحُ بعقدة الشجرة، والترتيبُ بالمساحة ===")
+with db_identity():
+    rows = read.feed(page_size=50)["items"]
+check("الخلاصةُ غيرُ فارغة قبل فحص العقدة", bool(rows))
+
+with db_identity():
+    sample = read.Listing.objects.filter(status="published").first()
+    node = sample.area_id
+    parent = sample.area_path[-1] if sample.area_path else None
+    by_node = read.feed(area_id=node, page_size=50)
+    by_root = read.feed(area_id=parent, page_size=50) if parent else None
+check("الترشيحُ بالعقدة يُرجع ما عليها",
+      by_node["total"] >= 1 and all(i["listing_id"] for i in by_node["items"]),
+      f"total={by_node['total']}")
+# **والعقدةُ تُرشِّح ما تحتها**: محافظةٌ تَعرض مراكزَها وقراها، وإلا لكانت
+# صفحتُها فارغةً والسوقُ تحتها مملوءاً.
+check("والجذرُ يُرجع ما عليه وما تحته",
+      by_root is None or by_root["total"] >= by_node["total"],
+      f"root={by_root and by_root['total']} node={by_node['total']}")
+
+with db_identity():
+    missing = read.feed(area_id="EG999", page_size=50)
+check("وعقدةٌ لا إعلانَ عليها تُرجع صفراً لا كلَّ شيء",
+      missing["total"] == 0, f"total={missing['total']}")
+
+with db_identity():
+    asc = [float(i["area_size"]) for i in
+           read.feed(sort="area_asc", page_size=50)["items"] if i.get("area_size")]
+    desc = [float(i["area_size"]) for i in
+            read.feed(sort="area_desc", page_size=50)["items"] if i.get("area_size")]
+check("والترتيبُ بالمساحة تصاعدياً", asc == sorted(asc), f"asc={asc}")
+check("وتنازلياً", desc == sorted(desc, reverse=True), f"desc={desc}")
+# كان متعذّراً قبل إسقاط `0006`: فرزُ المساحة كان يستلزم قراءةَ كلِّ المطابق
+# من المخططين ثم فرزَه في الذاكرة — فيسقط الترقيم.
+check("وصارت المساحةُ في الترتيبات بعد الإسقاط",
+      {"area_asc", "area_desc"} <= set(read.ORDERINGS),
+      f"orderings={sorted(read.ORDERINGS)}")
 
 print("\n" + "=" * 48)
 print(f"نجح {ok} · فشل {fail}")

@@ -1,4 +1,4 @@
-import { createGatewayClient, GatewayClientMisuse } from "./client";
+import { createGatewayClient } from "./client";
 import type { components } from "./schema";
 
 export type ListingSummary = components["schemas"]["ListingSummary"];
@@ -7,10 +7,29 @@ export type ListingPage = components["schemas"]["ListingPage"];
 
 /** ما يصل من عنوان الصفحة. أسماؤه أسماءُ الواجهة لا أسماءُ العقد. */
 export type SeekerQuery = {
+  q?: string;
   purpose?: string;
-  markaz?: string;
+  /** معرّفُ المحافظة المختارة — يُستعمل حين لا مركزَ بعدها. */
+  governorate?: string;
+  /**
+   * معرّفُ العقدة المُرشَّح بها: مركزٌ إن اختير، وإلا محافظتُه.
+   *
+   * **ومعرّفٌ لا اسم** (MELK-0038): أسماءُ المراكز تتكرّر بين المحافظات، فنصٌّ
+   * مثل «قسم أول» لا يُعرِّف موضعاً في مصر كلِّها. والترشيحُ على المعرّف يشمل
+   * العقدةَ وما تحتها.
+   */
+  areaId?: string;
   type?: string;
+  /** نطاقٌ مُسمّى من شريط الواجهة. يُترجَم إلى حدّين، ويغلبه الحدّان الصريحان. */
   budget?: string;
+  minPrice?: string;
+  maxPrice?: string;
+  minRooms?: string;
+  minBathrooms?: string;
+  finishing?: string;
+  minArea?: string;
+  maxArea?: string;
+  sort?: string;
   page?: string;
 };
 
@@ -32,10 +51,29 @@ export function priceRange(budget?: string) {
 }
 
 /**
+ * الترتيباتُ التي تقبلها الخدمة. وما سواها يُحذف من الطلب بدل إرساله:
+ * `?sort=مساحة` يصل الخدمةَ فتسقط على الافتراض، لكن إرسالَه يجعل الرابطَ
+ * يَعِد بما لا يحدث.
+ */
+const SORTS = new Set([
+  "newest", "price_asc", "price_desc", "area_asc", "area_desc",
+]);
+
+const FINISHING = new Set(["core_only", "semi_finished", "finished"]);
+
+/** رقمٌ موجبٌ يُرسَل، وما عداه يُحذف — الرابطُ يأتي من خارجنا. */
+function positive(raw?: string) {
+  if (!raw) return undefined;
+  const value = Number(raw);
+  return Number.isFinite(value) && value > 0 ? String(value) : undefined;
+}
+
+/**
  * الصفحةُ الأولى حين يكون الرقم غائباً أو غيرَ رقم. والعقدُ يأخذ عدداً لا نصّاً.
  *
- * ومُصدَّرٌ ليُختبَر: ترجمةُ عنوانِ صفحةٍ يكتبه إنسانٌ بيده إلى معامِلِ عقدٍ هي
- * بالضبط ما يُدخل `page=0` أو `page=abc` إلى الطلب.
+ * **ومُصدَّرٌ ليُختبَر**: ترجمةُ عنوانِ صفحةٍ يكتبه إنسانٌ بيده إلى معامِلِ عقدٍ هي
+ * بالضبط ما يُدخل `page=0` أو `page=abc` إلى الطلب — فاختبارُه في
+ * `listings.test.ts`.
  */
 export function pageNumber(raw?: string): number {
   const value = Number(raw);
@@ -43,89 +81,99 @@ export function pageNumber(raw?: string): number {
 }
 
 /**
- * جوابُ البوّابة في أربع حالات، لا في قيمةٍ واحدة.
+ * عطبُ النقل يصير `null` كعطب البوّابة.
  *
- * **و`null` واحدةٌ لثلاثٍ كانت عطباً**: غيرُ الموجود، والمرشِّحُ المرفوض،
- * وانقطاعُ البوّابة كلُّها كانت `null` — فكان رابطُ إعلانٍ حيٍّ يُجيب 404 أثناء
- * انقطاعٍ عابر (وصفحةٌ مفهرسةٌ تُقرأ 404 يُسقطها الزاحف)، وكان المرشِّحُ الذي
- * يردّه العقد بـ400 يُقرأ «الخللُ عندنا لا في بحثك» وينصح بإعادةِ محاولةٍ لن
- * تنجح. فصارت الحالاتُ مسمّاة.
+ * **ولا يُترك يُرمى**: البوّابةُ غيرُ المحلولة أو المرفوضة يرميها العميلُ
+ * المولَّد استثناءً — لا تصل في `error` — فتسقط الصفحةُ كلُّها بـ500 بدل أن
+ * تقول «تعذّر العرض». أمسك هذا فحصُ `check:ssr` على عنوانٍ لا يُحلّ، وكان
+ * سيظهر في الإنتاج أولَ مرةٍ تتعثّر فيها الشبكة.
+ *
+ * والسقوطُ هنا صامتٌ عمداً: الزائرُ يرى رسالةً مفهومة، والسببُ مكانُه سجلُّ
+ * الخادم لا شاشتُه.
  */
-export type Fetched<T> =
-  | { state: "ok"; data: T }
-  | { state: "absent" }
-  | { state: "rejected" }
-  | { state: "unavailable" };
-
-/**
- * عطبُ النقل يصير `unavailable`، **ويُسجَّل**.
- *
- * البوّابةُ غيرُ المحلولة أو المرفوضة يرميها العميلُ المولَّد استثناءً — لا تصل
- * في `error` — فتسقط الصفحةُ كلُّها بـ500 بدل أن تقول «تعذّر العرض».
- *
- * **والسقوطُ لا يُبتلع صامتاً**: كان `catch {}` يكتم كلَّ شيء، فكان
- * `GATEWAY_BASE_URL` غيرُ المضبوط في الإنتاج يُعطي 200 ورسالةً مطمئنةً **بلا
- * سطرٍ واحدٍ في السجل** — والحارسُ `GatewayClientMisuse` مُبطَلٌ لأنه يُرمى من
- * داخل هذه الـ`try`. فسوءُ الإعداد يُعاد رميُه ليسقط ظاهراً، وما سواه يُسجَّل.
- */
-async function fetched<T>(
-  what: string,
-  call: () => Promise<Fetched<T>>,
-): Promise<Fetched<T>> {
+async function unreachableAsNull<T>(call: () => Promise<T | null>) {
   try {
     return await call();
-  } catch (cause) {
-    if (cause instanceof GatewayClientMisuse) throw cause;
-    console.error(`[gateway] ${what}:`, cause);
-    return { state: "unavailable" };
+  } catch {
+    return null;
   }
 }
 
-/** 4xx جوابٌ عن الطلب، و5xx عطبٌ في البوّابة. و404 غيابٌ لا عطب. */
-function byStatus<T>(status: number): Fetched<T> {
-  if (status === 404) return { state: "absent" };
-  if (status >= 400 && status < 500) return { state: "rejected" };
-  return { state: "unavailable" };
-}
-
 /**
- * نتائجُ البحث.
+ * نتائجُ البحث، أو `null` حين لا تُجيب البوّابة.
  *
- * **و`absent` ليس «لا نتائج»**: صفحةٌ فارغة تقول للباحث إنّ بحثه لم يوافق شيئاً،
+ * **و`null` ليس «لا نتائج»**: صفحةٌ فارغة تقول للباحث إنّ بحثه لم يوافق شيئاً،
  * وانقطاعُ البوّابة يقول إنّ المنصة لا تعرف. وخلطُهما يجعل عطباً عابراً يبدو
  * سوقاً خالياً — فيحفظ الباحثُ بحثاً لن يُنبَّه عليه، أو ينصرف.
  */
-export async function searchListings(
-  query: SeekerQuery,
-): Promise<Fetched<ListingPage>> {
-  return fetched("listings/search", async () => {
-    const { data, error, response } = await createGatewayClient().GET(
-      "/api/v1/listings/search",
-      {
-        params: {
-          query: {
-            purpose: query.purpose,
-            markaz: query.markaz,
-            property_type: query.type,
-            ...priceRange(query.budget),
-            page: pageNumber(query.page),
-          },
+export async function searchListings(query: SeekerQuery): Promise<ListingPage | null> {
+  return unreachableAsNull(async () => {
+    const { data, error } = await createGatewayClient().GET("/api/v1/listings/search", {
+      params: {
+        query: {
+          // الفراغُ يُحذف: `?q=` في الرابط ليس بحثاً عن لا شيء.
+          ...(query.q?.trim() ? { q: query.q.trim() } : {}),
+          ...(query.sort && SORTS.has(query.sort) ? { sort: query.sort } : {}),
+          purpose: query.purpose,
+          ...(query.areaId ? { area_id: query.areaId } : {}),
+          property_type: query.type,
+          // **الحدّان الصريحان يغلبان النطاقَ المُسمّى.** شريطُ الواجهة يُرسل
+          // `budget`، ولوحةُ السعر تُرسل حدّين — ولو جُمعا بلا أولويةٍ لظهر
+          // للباحث سعرٌ غيرُ الذي كتبه بيده.
+          ...priceRange(query.budget),
+          ...(positive(query.minPrice) ? { min_price: positive(query.minPrice) } : {}),
+          ...(positive(query.maxPrice) ? { max_price: positive(query.maxPrice) } : {}),
+          ...(positive(query.minRooms) ? { min_rooms: Number(query.minRooms) } : {}),
+          ...(positive(query.minBathrooms)
+            ? { min_bathrooms: Number(query.minBathrooms) }
+            : {}),
+          ...(query.finishing && FINISHING.has(query.finishing)
+            ? { finishing: query.finishing }
+            : {}),
+          ...(positive(query.minArea) ? { min_area: positive(query.minArea) } : {}),
+          ...(positive(query.maxArea) ? { max_area: positive(query.maxArea) } : {}),
+          page: pageNumber(query.page),
         },
       },
-    );
-    if (error !== undefined || data === undefined) return byStatus(response.status);
-    return { state: "ok", data };
+    });
+    return error ? null : (data ?? null);
   });
 }
 
-/** إعلانٌ واحد. وغيرُ المنشور لا يُفرَّق عن غير الموجود: الفرقُ نفسُه معلومة. */
-export async function getListing(id: string): Promise<Fetched<ListingDetail>> {
-  return fetched(`listings/${id}`, async () => {
-    const { data, error, response } = await createGatewayClient().GET(
+/** إعلانٌ واحد، أو `null` إن لم يكن منشوراً أو لم تُجب البوّابة. */
+/**
+ * نتيجةُ طلب إعلانٍ بعينه — **وثلاثتُها مختلفة**:
+ *
+ *   · `found`  — الإعلانُ موجودٌ ومعه بياناتُه.
+ *   · `missing`— البوّابةُ أجابت ولا إعلانَ بهذا المعرّف ⇒ 404 صحيحة.
+ *   · `down`   — البوّابةُ لم تُجب ⇒ **200 وحالةُ انقطاع، لا 404**.
+ *
+ * **ولماذا يُفصَل الأخيران**: رابطُ إعلانٍ حيٍّ يُجيب 404 أثناء انقطاعٍ عابر
+ * يُسقطه الزاحفُ من فهرسه، ولا يعود إلا بعد زحفٍ آخرَ قد يتأخّر أسابيع. وهذا
+ * بعينه الأصلُ الذي لأجله اختير الويبُ أولاً (MELK-0029 §٢). و`getListing`
+ * كانت تُرجع `null` للحالتين، فتنادي الصفحةُ `notFound()` على انقطاع.
+ */
+export type ListingLookup =
+  | { state: "found"; listing: ListingDetail }
+  | { state: "missing" }
+  | { state: "down" };
+
+export async function lookupListing(id: string): Promise<ListingLookup> {
+  try {
+    const { data, error } = await createGatewayClient().GET(
       "/api/v1/listings/{listing_id}",
       { params: { path: { listing_id: id } } },
     );
-    if (error !== undefined || data === undefined) return byStatus(response.status);
-    return { state: "ok", data };
-  });
+    if (error || !data) return { state: "missing" };
+    return { state: "found", listing: data };
+  } catch {
+    // عطبُ النقل: عنوانٌ لا يُحلّ، أو رفضُ اتصال. وليس غياباً.
+    return { state: "down" };
+  }
+}
+
+/** @deprecated استعمل `lookupListing`: هذه تُسوّي الانقطاعَ بالغياب. */
+export async function getListing(id: string): Promise<ListingDetail | null> {
+  const found = await lookupListing(id);
+  return found.state === "found" ? found.listing : null;
 }
