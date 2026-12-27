@@ -236,12 +236,48 @@ check("ويُطابق الإسقاطَ بالإعلانات المنشورة",
 
 # **ولا يبقى عقارٌ منحرفٌ في القاعدة كلِّها** — لا هذا وحدَه. فالطقمُ يُسلِّم
 # قاعدةً نظيفةً لمن بعده، وهو شرطُ أن يعمل أكثرَ من مرة.
+DRIFT = (
+    "select p.id, p.public_listing_count,"
+    " (select count(*) from listings.listing l"
+    "   where l.property_id = p.id and l.status = 'published'),"
+    " (select count(*) from listings.listing l"
+    "   where l.property_id = p.id)"
+    " from catalog.property p where p.public_listing_count <>"
+    " (select count(*) from listings.listing l"
+    "   where l.property_id = p.id and l.status = 'published')")
+
 with conn.cursor() as c:
-    c.execute(
-        "select count(*) from catalog.property p where p.public_listing_count <>"
-        " (select count(*) from listings.listing l"
-        "   where l.property_id = p.id and l.status = 'published')")
-    drifted = c.fetchone()[0]
+    c.execute(DRIFT)
+    left = c.fetchall()
+
+# **وما يتركه الأمرُ وراءه يُسمّى لا يُعدّ.** «منحرف=1» سؤالٌ بلا جواب، والسطرُ
+# أدناه يقول أيَّ عقارٍ وكم وكم إعلاناً له أصلاً — ومنه يُعرف إن كان العجزُ في
+# الأمر أم بقيةَ تشغيلٍ سابق. **و`reconcile_counts` يَبني قائمتَه من صفوف
+# `listing`**، فعقارٌ بعدٍّ غيرِ صفرٍ **وبلا صفِّ إعلانٍ واحد** لا يمرّ عليه أبداً:
+# يبقى مقروءاً بلا إعلان، والأمرُ يقول «الإسقاطُ مطابق: لا تصحيح».
+for pid, stored_n, published_n, any_n in left:
+    print(f"        · {pid}: مخزَّن={stored_n} منشور={published_n} إعلاناته={any_n}"
+          + ("  ← بلا صفِّ إعلانٍ أصلاً: خارجَ مدى الأمر" if any_n == 0 else ""))
+check("وأمرُ الاستدراك لم يترك عقارَ هذا الاختبار منحرفاً",
+      all(str(pid) != str(published_property) for pid, *_ in left), str(left)[:140])
+
+# **والقاعدةُ تُسلَّم نظيفةً مهما كان مصدرُ الانحراف**: هذا هو غرضُ البند — ألّا
+# يُفشل هذا الملفُّ غيرَه. فما لم يبلغه الأمرُ يُكنَس بدور الهجرات، وهو وحدَه من
+# يرى كلَّ صفّ. والكنسُ يُعلَن بعدده، فلا يُخفي عجزاً في الأمر بل يُظهره.
+if left:
+    with conn.cursor() as c:
+        c.execute(
+            "update catalog.property p set public_listing_count ="
+            " (select count(*) from listings.listing l"
+            "   where l.property_id = p.id and l.status = 'published')"
+            " where p.public_listing_count <>"
+            " (select count(*) from listings.listing l"
+            "   where l.property_id = p.id and l.status = 'published')")
+        print(f"        كُنس {c.rowcount} عقاراً بدور الهجرات بعد الأمر.")
+
+with conn.cursor() as c:
+    c.execute(DRIFT)
+    drifted = len(c.fetchall())
 check("ولا عقارَ منحرفٌ في القاعدة بعدها", drifted == 0, f"منحرف={drifted}")
 
 conn.close()

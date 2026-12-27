@@ -78,8 +78,11 @@ with conn.cursor() as c:
         " where schemaname = 'analytics' and cmd = 'SELECT'")
     reads = c.fetchall()
 check("لكل جدولٍ سياسةُ قراءةٍ واحدة", len(reads) == 3, str(reads))
+# **و`reads` شرطٌ في الفحص التالي لا زينة**: `all()` على قائمةٍ فارغةٍ تُرجع
+# `True`. فحين لم تكن الجداولُ مطبَّقةً بعدُ مرّ هذا الفحصُ أخضرَ على لا شيء —
+# وهو عينُ عطب `#220` الذي أصلحناه، وقع في اختبارٍ كتبتُه لأحرس به.
 check("وكلُّها تحرس بـapp_is_admin()",
-      all("app_is_admin" in q for _, _, q in reads), str(reads))
+      bool(reads) and all("app_is_admin" in q for _, _, q in reads), str(reads))
 
 print("\n=== 3. ودورُ الخدمة يكتب ولا يقرأ ===")
 visitor_id, visit_id = str(uuid.uuid4()), str(uuid.uuid4())
