@@ -53,11 +53,12 @@ SUF     = uuid.uuid4().hex[:8]
 
 # ── تهيئة بدور المالك: RLS يمنع الدور التطبيقي من إنشاء غير صفه ──
 with owner.cursor() as c:
+    # الأجزاءُ الأربعة لا `display_name`: صار مُشتقّاً بـ0003، فلا يُكتب بيد.
     c.execute("""insert into identity.app_user
         (id, phone, given_name, father_name, grandfather_name, family_name, is_admin) values
-        (%s, %s, 'مالك',   'أحمد', 'علي', 'متولي', false),
-        (%s, %s, 'آخر',    'أحمد', 'علي', 'متولي', false),
-        (%s, %s, 'إدارة',  'أحمد', 'علي', 'متولي', true),
+        (%s, %s, 'مالك', 'أحمد', 'علي', 'متولي', false),
+        (%s, %s, 'آخر', 'أحمد', 'علي', 'متولي', false),
+        (%s, %s, 'إدارة', 'أحمد', 'علي', 'متولي', true),
         (%s, %s, 'مراجِع', 'أحمد', 'علي', 'متولي', false)""",
         (U_OWNER, f"+2010{SUF}1", U_OTHER, f"+2010{SUF}2", U_ADMIN, f"+2010{SUF}3",
          U_REVIEWER, f"+2010{SUF}4"))
