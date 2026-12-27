@@ -43,6 +43,20 @@ Postgres محلي بالكامل في التطوير (`docker-compose.yml`)، و
 3. **إعلان منشور واحد لكل وحدة لكل غرض** — مفروض بفهرس فريد جزئي.
 4. **السعر إلزامي** في كل إعلان.
 5. **كل تغيير ذي دلالة يولّد حدثاً** في `event`.
+6. **الهجراتُ تؤهّل أسماءَ الدوالّ بمخططها دائماً** — `create or replace function
+   verification.authorize_document_read(…)` لا `create or replace function
+   authorize_document_read(…)`. والاسمُ غيرُ المؤهَّل يُحَلّ بـ`search_path`، وأولُه
+   `public` بالافتراض، **فيُنشئ نسخةً ثانيةً في `public` بدل أن يستبدل الأصلَ في
+   مخططه**. وهذا ليس احتمالاً: وقع في أولِ صياغةٍ لإصلاح ثغرةِ قراءةِ المستندات،
+   **فبقيت الثغرةُ مفتوحةً وظُنّت مُغلَقة** — ولا خطأٌ ارتفع عند التطبيق، **ومرّ
+   الفحصُ لأنه كان يسأل النسخةَ الدخيلة** (التذكرة #232 ·
+   `db/verification/migrations/0007_document_read_reviewer_only.sql`).
+   والفرعُ (ش) في `rls_enforcement_problems()` يرصد الازدواجَ: اسمٌ في `public`
+   وله نظيرٌ في مخططٍ مسمّى. **والمرصودُ الازدواجُ لا السكنى في `public`** — دوالُّ
+   المنصّة (`app_current_user()` · `app_is_admin()` · `app_is_reviewer()`) تسكنه
+   بقصد. **والتأهيلُ في التعريف، لا في جسم الدالّة**: الجسمُ يُضبط بـ
+   `set search_path` على الدالّة نفسِها، للسبب المكتوب في
+   `db/verification/migrations/0002_verification_tables.sql` §3.
 
 ## الأدوار
 
