@@ -198,15 +198,26 @@ def main():
         for i in range(want):
             kind, purpose, price, size, unit, rooms, baths, fin, floor = \
                 KINDS[(sum(ord(c) for c in area_id) + i) % len(KINDS)]
-            # قريةٌ مختلفةٌ لكلِّ إعلانٍ في المركز ما أمكن، وإزاحةٌ صغيرةٌ عن نقطة
-            # وسمها كي لا تتراكب الدبابيسُ إن تكرّرت القرية.
+            # قريةٌ مختلفةٌ لكلِّ إعلانٍ في المركز ما أمكن.
             own = villages.get(area_id)
             if own:
                 node, nlat, nlon = own[(sum(ord(c) for c in area_id) + i * 7) % len(own)]
             else:
                 node, nlat, nlon = area_id, lat, lon
-            jlat = float(nlat) + (i % 3 - 1) * 0.002
-            jlon = float(nlon) + (i % 2) * 0.002
+            # **والدبوسُ داخل مضلّع القرية لا عند نقطة وسمها**: نقطةُ الوسم مع
+            # إزاحةٍ كانت تقع خارج القرية في نحو إعلانٍ من كل عشرين — فيُرجع
+            # `area_at_point` قريةً غيرَ المُسنَدة، ويصير الإعلانُ قصّتين. والبذرةُ
+            # ثابتةٌ بالعقدة ورقمِ الإعلان، فالإعادةُ تُعطي الموضعَ نفسَه.
+            cur.execute(
+                "select public.st_y(g), public.st_x(g) from ("
+                " select (public.st_dump(public.st_generatepoints("
+                "   coalesce(geom, geom_simple), 1, %s))).geom g"
+                " from catalog.admin_area where id = %s"
+                "   and coalesce(geom, geom_simple) is not null) s",
+                ((sum(ord(c) for c in node) * 31 + i) % 1_000_000 + 1, node),
+            )
+            inside = cur.fetchone()
+            jlat, jlon = (inside if inside else (float(nlat), float(nlon)))
             name = NAMES[(len(batch) + i) % len(NAMES)]
             batch.append({
                 "owner_id": account(name), "area_id": node, "type": kind,
