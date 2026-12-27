@@ -4,6 +4,85 @@
  */
 
 export interface paths {
+    "/api/v1/areas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * عقدةٌ في شجرة مصر الإدارية وأبناؤها
+         * @description شجرةُ مصر الإدارية: عقدةٌ وأبناؤها.
+         *
+         *     **عامّةٌ بلا مصادقة** كخلاصة الإعلانات: هي ما يُبنى منه التصفُّحُ وفتاتُ
+         *     الخبز، وصفحةٌ خلف تسجيلِ دخولٍ لا تُفهرَس (MELK-0029).
+         */
+        get: operations["areaTree"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/areas/shapes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * حدودُ الأبناء GeoJSON للخريطة
+         * @description حدودُ الأبناءِ للرسم على الخريطة — GeoJSON.
+         *
+         *     **شاشةُ الدخول خريطةٌ لا قائمة** (قرارُ مالك المنتج، ٢١ ديسمبر ٢٠٢٦): يذهب
+         *     المستخدمُ إلى محافظته ثم مركزه ثم قريته على خريطة مصر. وهذا ما يُغذّيها.
+         *
+         *     وأبناءُ عقدةٍ واحدةٍ في كلِّ نداء: محافظاتُ مصر ١٨٣ كيلوبايت، ومراكزُ
+         *     محافظةٍ واحدةٍ بين ٤٥ و٩٢ — ومراكزُ مصر كلُّها دفعةً واحدةً ١٫٤ ميجابايت.
+         *     **فالتدرُّجُ هو ما يجعلها محتمَلةً على شبكةٍ مصرية.**
+         *
+         *     وتُرجع مجموعةً فارغةً ما لم يُشغَّل `db/reference/load_boundaries.py`:
+         *     المضلّعاتُ ليست في الهجرات (٧٫٢ مليون نقطة)، والواجهةُ ترجع عندها إلى
+         *     القائمة المنسدلة.
+         */
+        get: operations["areaShapes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/areas/with-listings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * العُقَدُ التي تحمل إعلاناتٍ منشورة وعددُها
+         * @description العُقَدُ التي تحمل إعلاناً منشوراً، وعددُ ما تحمله.
+         *
+         *     **وهذا ما يُولَّد منه الموقع**: لا صفحةَ ولا فهرسةَ لعقدةٍ فارغة
+         *     (MELK-0031). والعدُّ مُجمَّعٌ صعوداً، فإعلانٌ على قريةٍ يظهر في عدّ مركزها
+         *     ومحافظته — وبغير ذلك كانت المراكزُ الثلاثُمئة والخمسةُ والستون فارغةً
+         *     والقرى مملوءةً، والقرى لا صفحاتِ لها اليوم.
+         */
+        get: operations["areasWithListings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/listings": {
         parameters: {
             query?: never;
@@ -92,6 +171,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/visits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * يُسجّل حدثَ تصفُّحٍ ويُرجع معرّفَي الزائر والجلسة
+         * @description يستقبل حدثَ تصفُّحٍ واحداً — للمشترك ولغير المشترك (MELK-0051).
+         *
+         *     **عامّةٌ بلا مصادقة بقصد**: أكثرُ ما يُقاس زيارةُ من لم يسجّل، وهي قناةُ
+         *     الاكتساب كلُّها (MELK-0029). والمعرّفُ مستعارٌ لا هوية.
+         *
+         *     **ولا يُربط زائرٌ بحسابٍ من هنا**: الربطُ يقع في مسار تسجيل الدخول حين
+         *     تُصدَر الجلسة، لأن نقطةً عامّةً تربط زائراً بحسابٍ تجعل أيَّ أحدٍ ينسب
+         *     تصفُّحَه إلى حسابِ غيره — تلويثُ القياس من الخارج بلا مصادقة.
+         */
+        post: operations["recordVisitEvent"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -105,24 +211,74 @@ export interface components {
             account_id: string;
         };
         /**
-         * @description مركزُ دائرةِ العرض — **لا نقطةُ المبنى**.
+         * @description عقدةٌ ومعها عددُ ما تحمله من إعلاناتٍ منشورة.
          *
-         *     الإحداثيةُ الدقيقة غيرُ محمولةٍ في هذا العقد أصلاً: لا محجوبةً ولا غيرَ
-         *     معروضة. والمركزُ مُزاحٌ عن المبنى إزاحةً عشوائية تُحسب مرةً في `catalog`،
-         *     لأن دائرةً مركزُها المبنى تكشفه أيّاً كان نصفُ قطرها.
+         *     **والعدُّ تراكميّ**: المحافظةُ تحمل ما في مراكزها وقراها، لأن كلَّ إعلانٍ
+         *     يُعَدّ في عقدته وأسلافها.
          */
-        ApproxCenter: {
-            /**
-             * Format: double
-             * @description عرضُ مركز الدائرة المُزاح.
-             */
-            lat: number;
-            /**
-             * Format: double
-             * @description طولُ مركز الدائرة المُزاح.
-             */
-            lon: number;
+        AreaCount: {
+            /** @description معرّفٌ ثابت، مثل EG13 · EG1305. */
+            id: string;
+            /** @description 1 محافظة · 2 مركز أو قسم · 3 قرية أو شياخة · 4 تابع (لم يُملأ بعد). */
+            level: number;
+            parent_id: string | null;
+            name_ar: string;
+            name_en: string;
+            /** @description للرابط. فريدٌ داخل الأب لا في الشجرة. */
+            slug: string;
+            listing_count: number;
+            level_name: string;
         };
+        AreaCountPage: {
+            items: components["schemas"]["AreaCount"][];
+        };
+        /**
+         * @description عقدةٌ في شجرة مصر الإدارية.
+         *
+         *     **والـ slug فريدٌ داخل أبيه لا في الشجرة**: «الرياض» قريةٌ في أكثر من مركز،
+         *     والمسارُ الكاملُ هو ما يفصلهما. فالعميلُ يبني الرابطَ من سلسلة الأسلاف لا
+         *     من الـ slug وحدَه.
+         */
+        AreaNode: {
+            /** @description معرّفٌ ثابت، مثل EG13 · EG1305. */
+            id: string;
+            /** @description 1 محافظة · 2 مركز أو قسم · 3 قرية أو شياخة · 4 تابع (لم يُملأ بعد). */
+            level: number;
+            parent_id: string | null;
+            name_ar: string;
+            name_en: string;
+            /** @description للرابط. فريدٌ داخل الأب لا في الشجرة. */
+            slug: string;
+        };
+        /**
+         * @description مجموعةُ معالمَ GeoJSON — عقدٌ بحدودها المُبسَّطة.
+         *
+         *     **الهندسةُ تمرّ كما هي بلا وصفِ حقول.** GeoJSON معيارٌ قائمٌ بذاته
+         *     (RFC 7946)، ووصفُ تعشيقِ إحداثياته في OpenAPI يُنتج مخططاً لا يقرؤه أحدٌ
+         *     ولا يحرس شيئاً — ويُكلِّف مولِّدَ العميل نوعاً لا يُستعمَل. والعميلُ يُسلِّمها
+         *     إلى مكتبة الخرائط كما وصلت.
+         */
+        AreaShapes: {
+            type: string;
+            features: {
+                [key: string]: unknown;
+            }[];
+        };
+        AreaTree: {
+            node: components["schemas"]["AreaNode"] | null;
+            children: components["schemas"]["AreaNode"][];
+        };
+        /**
+         * @description * `page_view` - page_view
+         *     * `search` - search
+         *     * `listing_view` - listing_view
+         *     * `save_search` - save_search
+         *     * `contact_click` - contact_click
+         *     * `signup` - signup
+         *     * `publish_start` - publish_start
+         * @enum {string}
+         */
+        KindEnum: "page_view" | "search" | "listing_view" | "save_search" | "contact_click" | "signup" | "publish_start";
         /**
          * @description إعلانٌ واحد: خصائصُه الإلزامية وصورُه وتاريخُ سعر **عقاره**.
          *
@@ -135,6 +291,8 @@ export interface components {
              * @description معرّفُ الإعلان.
              */
             listing_id: string;
+            /** @description رقمُ الإعلان المعلن — ستُّ خانات. يُقال في التليفون ويُبحث به. */
+            reference: string;
             /**
              * Format: uuid
              * @description معرّفُ العقار — يثبت عبر إعلاناته.
@@ -164,9 +322,7 @@ export interface components {
             /** @description وحدةُ المساحة. */
             area_unit: string;
             attributes: components["schemas"]["PropertyAttributes"];
-            approx_center: components["schemas"]["ApproxCenter"] | null;
-            /** @description نصفُ قطر دائرة العرض بالمتر. */
-            approx_radius_m: number;
+            location: components["schemas"]["Location"] | null;
             /** @description مساراتُ صور الإعلان بترتيب عرضها. */
             photos: string[];
             price_history: components["schemas"]["PricePoint"][];
@@ -177,6 +333,8 @@ export interface components {
             page: number;
             /** @description عددُ العناصر في الصفحة. */
             page_size: number;
+            /** @description عددُ الإعلانات المطابقة كلِّها، لا عددُ هذه الصفحة. وعرضُ طول الصفحة مكانَه يقول للباحث إنّ هذا كلُّ السوق. */
+            total: number;
             /** @description هل بعدها صفحة. */
             has_next: boolean;
             items: components["schemas"]["ListingSummary"][];
@@ -194,6 +352,8 @@ export interface components {
              * @description معرّفُ الإعلان.
              */
             listing_id: string;
+            /** @description رقمُ الإعلان المعلن — ستُّ خانات. يُقال في التليفون ويُبحث به. */
+            reference: string;
             /**
              * Format: uuid
              * @description معرّفُ العقار — يثبت عبر إعلاناته.
@@ -223,9 +383,28 @@ export interface components {
             /** @description وحدةُ المساحة. */
             area_unit: string;
             attributes: components["schemas"]["PropertyAttributes"];
-            approx_center: components["schemas"]["ApproxCenter"] | null;
-            /** @description نصفُ قطر دائرة العرض بالمتر. */
-            approx_radius_m: number;
+            location: components["schemas"]["Location"] | null;
+        };
+        /**
+         * @description الموضعُ الدقيق للعقار — **نقطةُ المبنى**، يقع عليها الدبوس.
+         *
+         *     وكان هذا العقدُ لا يحمل الإحداثيةَ الدقيقة أصلاً، بل مركزَ دائرةٍ مُزاحاً
+         *     عنها (تذكرة 01). ونقضَ ذلك قرارُ مالك المنتج (٢٤ ديسمبر ٢٠٢٦).
+         *
+         *     **وهو علنيٌّ بلا تسجيل** كبقية هذا العقد. فمن أراد حَجْبَه يوماً فالموضعُ
+         *     حدُّ العرض هنا، لا الواجهة.
+         */
+        Location: {
+            /**
+             * Format: double
+             * @description عرضُ موضع العقار.
+             */
+            lat: number;
+            /**
+             * Format: double
+             * @description طولُ موضع العقار.
+             */
+            lon: number;
         };
         /** @description واقعةُ سعرٍ مُلاحَظة بتاريخها — لا سعرَ بيعٍ مُبلَّغ (MELK-0007). */
         PricePoint: {
@@ -256,6 +435,50 @@ export interface components {
             /** @description الطابق. */
             floor: number | null;
         };
+        /**
+         * @description ما يُرجَع للعميل ليحفظه ويُرسله في التالي.
+         *
+         *     **و`session_gap_minutes` هو عمرُ كعكةِ الجلسة نفسُه** — يُرجَع بدل أن يُكتب
+         *     في الواجهة، فيبقى المصدرُ واحداً: قيمةٌ في مخطط الخدمة (MELK-0023).
+         */
+        VisitAck: {
+            /** Format: uuid */
+            visitor_id: string;
+            /** Format: uuid */
+            visit_id: string;
+            session_gap_minutes: number;
+        };
+        /**
+         * @description حدثُ تصفُّحٍ واحد كما يُرسله العميل (MELK-0051).
+         *
+         *     **والمعرّفان اختياريّان بقصد**: أولُ زيارةٍ لا تحملهما، فيُولَّدان ويُرجَعان —
+         *     وبإلزامهما يصير على العميل أن يَخترع معرّفاً قبل أن يَعرف شكلَه.
+         *
+         *     **والعنوانُ ليس حقلاً هنا**: يُقرأ من الطلب في الـ Gateway، ولو قُبل من الجسم
+         *     لصار كلُّ زائرٍ قادراً على إعلان جغرافيةٍ ليست له.
+         */
+        VisitEventRequestRequest: {
+            /** Format: uuid */
+            visitor_id?: string | null;
+            /** Format: uuid */
+            visit_id?: string | null;
+            /** @default page_view */
+            kind: components["schemas"]["KindEnum"];
+            entry_path?: string | null;
+            referrer_host?: string | null;
+            utm_source?: string | null;
+            utm_medium?: string | null;
+            utm_campaign?: string | null;
+            locale?: string | null;
+            area_id?: string | null;
+            purpose?: string | null;
+            property_type?: string | null;
+            /** Format: decimal */
+            price_min?: string | null;
+            /** Format: decimal */
+            price_max?: string | null;
+            listing_reference?: string | null;
+        };
     };
     responses: never;
     parameters: never;
@@ -265,9 +488,115 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    areaTree: {
+        parameters: {
+            query?: {
+                /** @description معرّفُ العقدة، مثل EG13. */
+                area_id?: string;
+                /** @description مستوياتُ الأبناء المطلوبة، مثل `1,2`. والافتراضُ المحافظةُ والمركز — والقرى في الشجرة ولا صفحاتِ لها بعد. */
+                level?: string;
+                /** @description مسارُ الـ slugs مفصولاً بشرطة مائلة، مثل sharkia/abu-kabir. ويُحلّ داخل الأب لا في الشجرة كلِّها. */
+                path?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaTree"];
+                };
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    areaShapes: {
+        parameters: {
+            query?: {
+                /** @description حصرُ المُرجَع في مستوىً واحد. */
+                level?: number;
+                /** @description أبناءُ هذه العقدة. وبلا قيمةٍ تُرجع المحافظاتِ السبعَ والعشرين. */
+                parent_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaShapes"];
+                };
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    areasWithListings: {
+        parameters: {
+            query?: {
+                /** @description مستوياتٌ مطلوبة، مثل `1,2`. والافتراضُ المحافظةُ والمركز. */
+                level?: string;
+                /** @description أبناءُ هذه العقدة وحدَهم. */
+                parent_id?: string;
+                /** @description `developments` لعدّ وحدات المطوّرين. والافتراضُ الملّاك، كالخلاصة (MELK-0012). */
+                section?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaCountPage"];
+                };
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     listPublishedListings: {
         parameters: {
             query?: {
+                /** @description عقدةُ شجرة مصر الإدارية — العقدةُ وما تحتها. */
+                area_id?: string;
                 /** @description مركزُ المحافظة. */
                 markaz?: string;
                 /** @description رقمُ الصفحة، يبدأ من واحد. */
@@ -340,12 +669,24 @@ export interface operations {
     searchListings: {
         parameters: {
             query?: {
+                /** @description عقدةُ شجرة مصر الإدارية — تُرشِّح العقدةَ وما تحتها (MELK-0031). */
+                area_id?: string;
+                /** @description حالةُ التشطيب. */
+                finishing?: string;
                 /** @description مركزُ المحافظة. */
                 markaz?: string;
+                /** @description أكبرُ مساحة. */
+                max_area?: string;
                 /** @description أقصى سعرٍ مقبول. */
                 max_price?: string;
+                /** @description أقلُّ مساحة. */
+                min_area?: string;
+                /** @description أقلُّ عددِ حمّامات. */
+                min_bathrooms?: number;
                 /** @description أدنى سعرٍ مقبول. */
                 min_price?: string;
+                /** @description أقلُّ عددِ غرف — «‎+3‎» تعني ثلاثاً فأكثر. */
+                min_rooms?: number;
                 /** @description رقمُ الصفحة، يبدأ من واحد. */
                 page?: number;
                 /** @description عددُ العناصر في الصفحة. */
@@ -354,6 +695,12 @@ export interface operations {
                 property_type?: string;
                 /** @description `sale` أو `rent`. */
                 purpose?: string;
+                /** @description رقمُ إعلانٍ من ستِّ خانات، أو اسمُ مركز. */
+                q?: string;
+                /** @description `developments` لقسم المطوّرين. وما عداه خلاصةُ الملّاك (MELK-0012). */
+                section?: string;
+                /** @description `newest` (الافتراض) · `price_asc` · `price_desc` · `area_asc` · `area_desc`. */
+                sort?: string;
             };
             header?: never;
             path?: never;
@@ -417,6 +764,43 @@ export interface operations {
                 content?: never;
             };
             /** @description A service behind the Gateway could not be reached, so the request could not be authorised. Nobody is let through. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    recordVisitEvent: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["VisitEventRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VisitAck"];
+                };
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
             503: {
                 headers: {
                     [name: string]: unknown;

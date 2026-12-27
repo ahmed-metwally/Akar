@@ -1,9 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import type { Purpose } from "@/lib/display";
-import { purposeLabel } from "@/lib/display";
-import { BUDGET_BANDS, PROPERTY_TYPES } from "@/lib/search-filters";
+import { useEffect, useState } from "react";
 import { BookmarkIcon, ChatIcon, ChevronIcon, GridIcon, UserIcon } from "./icons";
 
 const NAV = [
@@ -13,60 +10,18 @@ const NAV = [
   { href: "/account", label: "حسابي", Icon: UserIcon, ready: true },
 ] as const;
 
-/** مطابقةُ اسمٍ عربيّ كما يكتبه الناس: بلا تشكيل، وبهمزاتٍ متساهلة. */
-function fold(value: string) {
-  return value
-    .replace(/[ـً-ْ]/g, "")
-    .replace(/[أإآٱ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .trim();
-}
-
 /**
- * القائمةُ الجانبية: تنقُّلٌ ثم مرشِّحاتُ بحث.
+ * القائمةُ الجانبية: **تنقُّلٌ وحدَه**.
  *
- * **وهي نموذجٌ يُرسَل، لا واجهةٌ تتظاهر**: كلُّ مرشِّحٍ حقلٌ داخل `form` يقصد
- * `/listings`، فيعمل بالضغط على «تطبيق» حتى بلا جافاسكربت. وما تضيفه
- * جافاسكربت زينةٌ تُسهّل: الطيُّ المحفوظ، وتصفيةُ قائمة المراكز بالكتابة،
- * وعدّادُ المرشِّحات. فإن غابت بقي الجوهرُ عاملاً.
- *
- * ولا يُعرض عددُ النتائج بجوار أيِّ مرشِّح: لا بياناتٍ بعد، ورقمٌ مخترَعٌ هنا
- * أسوأ من لا رقم.
+ * **وكانت تحمل المرشِّحات، فحُذفت منها.** كان شريطُ الواجهة يسأل عن المركز
+ * والنوع والميزانية، وتسألها هي كذلك — **فظهر السطحان على شاشةٍ واحدة**، ولا
+ * يعرف الزائرُ أيَّهما يعمل ولا أيَّهما يَصدُق إن اختلفا. فصار سطحُ التصفية
+ * واحداً: `FilterBar` فوق النتائج.
  */
-export function Sidebar({
-  current,
-  purpose,
-  markazOptions,
-  markaz: markazFromUrl = "",
-  kind: kindFromUrl = "",
-  budget: budgetFromUrl = "",
-}: {
-  current: string;
-  purpose: Purpose;
-  markazOptions: readonly string[];
-  /**
-   * المرشِّحاتُ القائمة تُبذَر من عنوان الصفحة.
-   *
-   * **وبغير البذر يُسقط تطبيقُ مرشِّحٍ واحدٍ بقيةَ المرشِّحات**: الراديو غيرُ
-   * المؤشَّر لا يُرسَل أصلاً، فكان تغييرُ الميزانية وحدها يمحو المركزَ والنوعَ
-   * وتتّسع النتائجُ بلا أن يطلب الباحثُ ذلك — وهو يرى مرشِّحاته «مطبَّقة» في
-   * العنوان.
-   */
-  markaz?: string;
-  kind?: string;
-  budget?: string;
-}) {
+export function Sidebar({ current }: { current: string }) {
   const [railed, setRailed] = useState(false);
-  const [scripted, setScripted] = useState(false);
-  const [query, setQuery] = useState("");
-  const [want, setWant] = useState<Purpose>(purpose);
-  const [markaz, setMarkaz] = useState(markazFromUrl);
-  const [kind, setKind] = useState(kindFromUrl);
-  const [budget, setBudget] = useState(budgetFromUrl);
 
   useEffect(() => {
-    setScripted(true);
     try {
       setRailed(window.localStorage.getItem("melk.sidebar.railed") === "1");
     } catch {
@@ -86,27 +41,27 @@ export function Sidebar({
     });
   }
 
-  const shown = useMemo(() => {
-    const q = fold(query);
-    return q ? markazOptions.filter((m) => fold(m).includes(q)) : markazOptions;
-  }, [markazOptions, query]);
-
-  const chosen = [markaz, kind, budget].filter(Boolean).length;
-
-  function clearAll() {
-    setMarkaz("");
-    setKind("");
-    setBudget("");
-    setQuery("");
-  }
 
   return (
-    <aside className={railed ? "sidebar sidebar--rail" : "sidebar"}>
-      <div className="sidebar__head">
-        <p className="sidebar__brand">البحث</p>
+    // **الطيُّ حالةٌ على الأب تقرؤها الأبناء** — `group-data-rail:` بدل
+    // تتابعٍ في CSS. فالشرطُ يُقرأ في موضع العنصر نفسِه لا في ورقةٍ بعيدة.
+    <aside
+      data-rail={railed || undefined}
+      style={{ ["--sidebar-w" as string]: railed ? "68px" : undefined }}
+      className={[
+        "group sticky top-(--topbar-h) self-stretch overflow-y-auto",
+        "w-(--sidebar-w) flex-[0_0_var(--sidebar-w)] max-h-[calc(100dvh-var(--topbar-h))]",
+        "border-s border-hair bg-surface pt-[18px] pb-6",
+        "[scrollbar-width:thin] transition-[width,flex-basis] duration-[240ms]",
+      ].join(" ")}
+    >
+      <div className="mb-4 flex items-center justify-between border-b border-hair px-[18px] pb-3.5 group-data-rail:justify-center group-data-rail:px-0">
+        <p className="text-[12.5px] font-bold tracking-[.03em] text-muted group-data-rail:hidden">
+          التنقُّل
+        </p>
         <button
           type="button"
-          className="sidebar__toggle"
+          className="inline-flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-[9px] border border-hair bg-surface text-muted transition-[background,color,border-color] duration-150 hover:border-accent hover:bg-chip hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={toggleRail}
           aria-expanded={!railed}
           aria-label={railed ? "توسيع القائمة الجانبية" : "طيّ القائمة الجانبية"}
@@ -116,150 +71,52 @@ export function Sidebar({
         </button>
       </div>
 
-      <nav className="sidebar__group" aria-label="تنقّل الباحث">
-        <p className="sidebar__label">الباحث</p>
+      <nav className="mb-[22px] px-[18px] group-data-rail:px-2.5" aria-label="تنقّل الباحث">
+        <p className="mb-[9px] text-[10.5px] font-bold uppercase tracking-[.05em] text-faint group-data-rail:hidden">
+          الباحث
+        </p>
         {NAV.map(({ href, label, Icon, ready }) =>
           ready ? (
             <a
               key={href}
               href={href}
-              className={
-                href === current ? "sidebar__item sidebar__item--current" : "sidebar__item"
-              }
+              data-current={href === current || undefined}
+              className={[
+                "relative flex items-center gap-2.5 rounded-pill px-[11px] py-[9px] text-sm transition-[background,color] duration-150 group-data-rail:justify-center group-data-rail:px-0 group-data-rail:py-[11px]",
+                "hover:bg-chip hover:text-ink hover:no-underline",
+                href === current
+                  ? // شريطُ الصفحة الحالية على الحافة الداخلية، و`start-` تتبع الاتجاه
+                    "bg-accent-wash font-bold text-accent-dark " +
+                    "after:absolute after:-start-[11px] after:top-[7px] after:bottom-[7px] " +
+                    "after:w-[3px] after:rounded-[3px] after:bg-accent after:content-['']"
+                  : "text-ink",
+              ].join(" ")}
               aria-current={href === current ? "page" : undefined}
               title={label}
             >
               <Icon />
-              <span className="sidebar__text">{label}</span>
+              <span className="flex-1 group-data-rail:hidden">{label}</span>
             </a>
           ) : (
             <span
               key={href}
-              className="sidebar__item sidebar__item--pending"
+              data-pending
+              className={["relative flex items-center gap-2.5 rounded-pill px-[11px] py-[9px] text-sm transition-[background,color] duration-150 group-data-rail:justify-center group-data-rail:px-0 group-data-rail:py-[11px]", "cursor-default text-faint"].join(" ")}
               aria-disabled="true"
               title={`${label} — قريباً`}
             >
               <Icon />
-              <span className="sidebar__text">{label}</span>
-              <em className="sidebar__soon">قريباً</em>
+              <span className="flex-1 group-data-rail:hidden">{label}</span>
+              <em className="rounded-full border border-hair bg-surface-sunken px-[7px] py-0.5 text-[10px] font-bold not-italic tracking-[.03em] text-faint group-data-rail:hidden">
+                قريباً
+              </em>
             </span>
           ),
         )}
       </nav>
 
-      <form className="sidebar__filters" action="/listings" method="get">
-        <div className="sidebar__group">
-          <p className="sidebar__label">الغرض</p>
-          <div className="seg">
-            {(["sale", "rent"] as const).map((option) => (
-              <label
-                key={option}
-                className={option === want ? "seg__opt seg__opt--on" : "seg__opt"}
-              >
-                <input
-                  className="visually-hidden"
-                  type="radio"
-                  name="purpose"
-                  value={option}
-                  checked={option === want}
-                  onChange={() => setWant(option)}
-                />
-                {purposeLabel(option)}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="sidebar__group">
-          <div className="sidebar__labelrow">
-            <p className="sidebar__label">المركز</p>
-            {markaz ? (
-              <button type="button" className="sidebar__clear" onClick={() => setMarkaz("")}>
-                مسح
-              </button>
-            ) : null}
-          </div>
-          {scripted ? (
-            <input
-              className="sidebar__search"
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="اكتب اسمَ مركز"
-              aria-label="تصفيةُ قائمة المراكز"
-            />
-          ) : null}
-          <div className="chips chips--tall">
-            {shown.map((option) => (
-              <label key={option} className={option === markaz ? "chip chip--on" : "chip"}>
-                <input
-                  className="visually-hidden"
-                  type="radio"
-                  name="markaz"
-                  value={option}
-                  checked={option === markaz}
-                  onChange={() => setMarkaz(option)}
-                />
-                {option}
-              </label>
-            ))}
-            {shown.length === 0 ? <p className="sidebar__empty">لا مركزَ بهذا الاسم</p> : null}
-          </div>
-        </div>
-
-        <div className="sidebar__group">
-          <p className="sidebar__label">نوعُ العقار</p>
-          <div className="chips">
-            {PROPERTY_TYPES.map((option) => (
-              <label
-                key={option.value}
-                className={option.value === kind ? "chip chip--on" : "chip"}
-              >
-                <input
-                  className="visually-hidden"
-                  type="radio"
-                  name="type"
-                  value={option.value}
-                  checked={option.value === kind}
-                  onChange={() => setKind(option.value)}
-                />
-                {option.label}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="sidebar__group">
-          <p className="sidebar__label">الميزانية</p>
-          <div className="chips">
-            {BUDGET_BANDS.map((band) => (
-              <label key={band.value} className={band.value === budget ? "chip chip--on" : "chip"}>
-                <input
-                  className="visually-hidden"
-                  type="radio"
-                  name="budget"
-                  value={band.value}
-                  checked={band.value === budget}
-                  onChange={() => setBudget(band.value)}
-                />
-                {band.label}
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <div className="sidebar__actions">
-          <button type="submit" className="btn btn--sm">
-            تطبيق{chosen > 0 ? ` (${chosen})` : ""}
-          </button>
-          <button type="reset" className="btn btn--outline btn--sm" onClick={clearAll}>
-            مسحُ الكل
-          </button>
-        </div>
-      </form>
-
-      <div className="sidebar__group">
-        <p className="sidebar__note">
+      <div className="mb-[22px] px-[18px] group-data-rail:px-2.5">
+        <p className="rounded-card bg-surface-sunken p-3 text-[12px] leading-[1.7] text-muted group-data-rail:hidden">
           الاكتمالُ يُعرض ولا يُرتِّب: الخاصيةُ الغائبة تُكتب «غير متوفر»، ولا
           يتغيّر بها ترتيبُ النتائج.
         </p>

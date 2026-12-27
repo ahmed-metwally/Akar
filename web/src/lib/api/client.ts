@@ -33,3 +33,38 @@ export function createGatewayClient() {
   }
   return createClient<paths>({ baseUrl: gatewayBaseUrl() });
 }
+
+// ═════════════ قياسُ الزيارة (MELK-0051) ═════════════
+//
+// **ولماذا هنا لا في `lib/analytics.ts`**: `check-single-gateway.sh` يمنع أيَّ
+// نداءٍ شبكيٍّ خارج هذا الملف، **والقاعدةُ تُطاع لا تُضيَّق لأجل حالة**. فموضعُ
+// كلِّ نداءٍ من هذا التطبيق واحدٌ يُقرأ في مكانٍ واحد — وهذا هو عينُ ما وُضع له.
+//
+// **والنداءُ إلى أصلِنا نحن لا إلى البوّابة.** عنوانُ البوّابة لا يُحقَن في حزمة
+// المتصفح بقصد (أعلاه)، فالمتصفحُ ينادي `/api/visit` — مسارٌ نسبيٌّ على نفس
+// الأصل — ومُعالِجُه على الخادم هو من ينادي البوّابة بالعميل المولَّد.
+
+export type VisitEventBody = Record<string, unknown>;
+export type VisitAck = {
+  visitor_id: string;
+  visit_id: string;
+  session_gap_minutes: number;
+};
+
+/** يُرسل حدثَ تصفُّحٍ من المتصفح إلى مُعالِجنا، ويُرجع ما يُحفَظ للتالي. */
+export async function postVisitEvent(body: VisitEventBody): Promise<VisitAck | null> {
+  try {
+    const response = await fetch("/api/visit", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      // **ولا يُبقي الصفحةَ منتظرةً**: القياسُ يسقط ولا تسقط الصفحة.
+      keepalive: true,
+    });
+    if (!response.ok) return null;
+    return (await response.json()) as VisitAck;
+  } catch {
+    // شبكةٌ ساقطةٌ أو مانعُ إعلاناتٍ يحجب المسار: **لا شيءَ يُعرَض للزائر**.
+    return null;
+  }
+}

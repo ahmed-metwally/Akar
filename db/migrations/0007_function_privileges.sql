@@ -72,6 +72,9 @@ begin
     execute format('grant usage on schema public to %I', r.rolname);
     execute format('grant execute on function app_current_user() to %I', r.rolname);
     execute format('grant execute on function app_is_admin() to %I', r.rolname);
+    -- والمراجِعُ المسمّى (0008): تقوم عليه سياساتُ `verification`، وبغير
+    -- `execute` ترجع الدالةُ خطأً لا كذباً — والسياسةُ تسقط بصوت.
+    execute format('grant execute on function app_is_reviewer() to %I', r.rolname);
   end loop;
 end $$;
 

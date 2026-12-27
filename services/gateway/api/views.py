@@ -11,11 +11,18 @@ from rest_framework.views import APIView
 from _shared.service_client import DownstreamError, DownstreamUnavailable
 from api.authentication import SessionTokenAuthentication
 from api.serializers import (
+    AreaCountPageSerializer,
+    AreaShapesSerializer,
+    AreaTreeSerializer,
     AccountSerializer,
     ListingDetailSerializer,
     ListingPageSerializer,
+    VisitAckSerializer,
+    VisitEventRequestSerializer,
 )
-from clients import catalog_listings
+from django.conf import settings
+
+from clients import analytics, catalog_listings
 
 
 class MeView(APIView):
@@ -55,8 +62,10 @@ class MeView(APIView):
 # المرشِّحاتُ الأربعة. §ت-11 أجّل الأخيرَين، **ونقض مالكُ المنتج التأجيل**
 # (15 ديسمبر 2026) مع اعتماد تصميم الواجهة — والنقضُ مسجَّلٌ في تذكرة 04.
 SEARCH_PARAMS = frozenset({
-    "purpose", "markaz", "property_type", "min_price", "max_price",
-    "page", "page_size",
+    "q", "purpose", "markaz", "property_type", "min_price", "max_price",
+    "min_rooms", "min_bathrooms", "finishing", "min_area", "max_area",
+    "section", "area_id",
+    "sort", "page", "page_size",
 })
 
 _DOWNSTREAM = OpenApiResponse(
@@ -93,6 +102,8 @@ class ListingFeedView(APIView):
                     "قائمةٍ واحدة (MELK-0012).",
         parameters=[
             OpenApiParameter("section", str, description="`developments` لقسم المشاريع."),
+            OpenApiParameter("area_id", str,
+                             description="عقدةُ شجرة مصر الإدارية — العقدةُ وما تحتها."),
             OpenApiParameter("purpose", str, description="`sale` أو `rent`."),
             OpenApiParameter("markaz", str, description="مركزُ المحافظة."),
             OpenApiParameter("page", int, description="رقمُ الصفحة، يبدأ من واحد."),
@@ -132,8 +143,25 @@ class ListingSearchView(APIView):
         operation_id="searchListings",
         summary="بحثٌ بالغرض والمركز والنوع ونطاق السعر",
         parameters=[
+            OpenApiParameter("q", str,
+                             description="رقمُ إعلانٍ من ستِّ خانات، أو اسمُ مركز."),
             OpenApiParameter("purpose", str, description="`sale` أو `rent`."),
             OpenApiParameter("markaz", str, description="مركزُ المحافظة."),
+            OpenApiParameter("sort", str,
+                             description="`newest` (الافتراض) · `price_asc` · "
+                                         "`price_desc` · `area_asc` · `area_desc`."),
+            OpenApiParameter("area_id", str,
+                             description="عقدةُ شجرة مصر الإدارية — تُرشِّح "
+                                         "العقدةَ وما تحتها (MELK-0031)."),
+            OpenApiParameter("section", str,
+                             description="`developments` لقسم المطوّرين. وما "
+                                         "عداه خلاصةُ الملّاك (MELK-0012)."),
+            OpenApiParameter("min_rooms", int,
+                             description="أقلُّ عددِ غرف — «‎+3‎» تعني ثلاثاً فأكثر."),
+            OpenApiParameter("min_bathrooms", int, description="أقلُّ عددِ حمّامات."),
+            OpenApiParameter("finishing", str, description="حالةُ التشطيب."),
+            OpenApiParameter("min_area", str, description="أقلُّ مساحة."),
+            OpenApiParameter("max_area", str, description="أكبرُ مساحة."),
             OpenApiParameter("property_type", str,
                              description="من معجم `catalog`: apartment · house · "
                                          "villa · building_land · farm_land · shop."),
@@ -157,11 +185,22 @@ class ListingSearchView(APIView):
             )
         payload, failure = _from_unit(
             catalog_listings.listing_feed,
+            q=request.query_params.get("q"),
             purpose=request.query_params.get("purpose"),
             markaz=request.query_params.get("markaz"),
             property_type=request.query_params.get("property_type"),
             min_price=request.query_params.get("min_price"),
             max_price=request.query_params.get("max_price"),
+            min_rooms=request.query_params.get("min_rooms"),
+            min_bathrooms=request.query_params.get("min_bathrooms"),
+            finishing=request.query_params.get("finishing"),
+            min_area=request.query_params.get("min_area"),
+            max_area=request.query_params.get("max_area"),
+            area_id=request.query_params.get("area_id"),
+            sort=request.query_params.get("sort"),
+            # قسمُ المشاريع فهرسٌ ثانٍ لا مرشِّحٌ على الخلاصة (MELK-0012):
+            # وحداتُ المطوّرين لا تُخلَط بإعلانات الملّاك، فلكلٍّ سطحُه.
+            section=request.query_params.get("section"),
             page=request.query_params.get("page"),
             page_size=request.query_params.get("page_size"),
         )
@@ -197,3 +236,175 @@ class ListingDetailView(APIView):
         except DownstreamError as exc:
             return Response({"detail": str(exc.reason)}, status=503)
         return Response(ListingDetailSerializer(payload).data)
+
+
+class AreaTreeView(APIView):
+    """شجرةُ مصر الإدارية: عقدةٌ وأبناؤها.
+
+    **عامّةٌ بلا مصادقة** كخلاصة الإعلانات: هي ما يُبنى منه التصفُّحُ وفتاتُ
+    الخبز، وصفحةٌ خلف تسجيلِ دخولٍ لا تُفهرَس (MELK-0029).
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    serializer_class = AreaTreeSerializer
+
+    @extend_schema(
+        operation_id="areaTree",
+        summary="عقدةٌ في شجرة مصر الإدارية وأبناؤها",
+        parameters=[
+            OpenApiParameter("area_id", str, description="معرّفُ العقدة، مثل EG13."),
+            OpenApiParameter("path", str,
+                             description="مسارُ الـ slugs مفصولاً بشرطة مائلة، "
+                                         "مثل sharkia/abu-kabir. ويُحلّ داخل "
+                                         "الأب لا في الشجرة كلِّها."),
+            OpenApiParameter("level", str,
+                             description="مستوياتُ الأبناء المطلوبة، مثل `1,2`. "
+                                         "والافتراضُ المحافظةُ والمركز — والقرى "
+                                         "في الشجرة ولا صفحاتِ لها بعد."),
+        ],
+        responses={200: AreaTreeSerializer, 404: _DOWNSTREAM, 503: _DOWNSTREAM},
+    )
+    def get(self, request):
+        payload, failure = _from_unit(
+            catalog_listings.areas,
+            area_id=request.query_params.get("area_id"),
+            path=request.query_params.get("path"),
+            level=request.query_params.get("level"),
+        )
+        return failure or Response(payload)
+
+
+class AreasWithListingsView(APIView):
+    """العُقَدُ التي تحمل إعلاناً منشوراً، وعددُ ما تحمله.
+
+    **وهذا ما يُولَّد منه الموقع**: لا صفحةَ ولا فهرسةَ لعقدةٍ فارغة
+    (MELK-0031). والعدُّ مُجمَّعٌ صعوداً، فإعلانٌ على قريةٍ يظهر في عدّ مركزها
+    ومحافظته — وبغير ذلك كانت المراكزُ الثلاثُمئة والخمسةُ والستون فارغةً
+    والقرى مملوءةً، والقرى لا صفحاتِ لها اليوم.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    serializer_class = AreaCountPageSerializer
+
+    @extend_schema(
+        operation_id="areasWithListings",
+        summary="العُقَدُ التي تحمل إعلاناتٍ منشورة وعددُها",
+        parameters=[
+            OpenApiParameter("level", str,
+                             description="مستوياتٌ مطلوبة، مثل `1,2`. والافتراضُ "
+                                         "المحافظةُ والمركز."),
+            OpenApiParameter("parent_id", str, description="أبناءُ هذه العقدة وحدَهم."),
+            OpenApiParameter("section", str,
+                             description="`developments` لعدّ وحدات المطوّرين. "
+                                         "والافتراضُ الملّاك، كالخلاصة (MELK-0012)."),
+        ],
+        responses={200: AreaCountPageSerializer, 503: _DOWNSTREAM},
+    )
+    def get(self, request):
+        payload, failure = _from_unit(
+            catalog_listings.areas_with_listings,
+            level=request.query_params.get("level"),
+            parent_id=request.query_params.get("parent_id"),
+            section=request.query_params.get("section"),
+        )
+        return failure or Response(payload)
+
+
+class AreaShapesView(APIView):
+    """حدودُ الأبناءِ للرسم على الخريطة — GeoJSON.
+
+    **شاشةُ الدخول خريطةٌ لا قائمة** (قرارُ مالك المنتج، ٢١ ديسمبر ٢٠٢٦): يذهب
+    المستخدمُ إلى محافظته ثم مركزه ثم قريته على خريطة مصر. وهذا ما يُغذّيها.
+
+    وأبناءُ عقدةٍ واحدةٍ في كلِّ نداء: محافظاتُ مصر ١٨٣ كيلوبايت، ومراكزُ
+    محافظةٍ واحدةٍ بين ٤٥ و٩٢ — ومراكزُ مصر كلُّها دفعةً واحدةً ١٫٤ ميجابايت.
+    **فالتدرُّجُ هو ما يجعلها محتمَلةً على شبكةٍ مصرية.**
+
+    وتُرجع مجموعةً فارغةً ما لم يُشغَّل `db/reference/load_boundaries.py`:
+    المضلّعاتُ ليست في الهجرات (٧٫٢ مليون نقطة)، والواجهةُ ترجع عندها إلى
+    القائمة المنسدلة.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    serializer_class = AreaShapesSerializer
+
+    @extend_schema(
+        operation_id="areaShapes",
+        summary="حدودُ الأبناء GeoJSON للخريطة",
+        parameters=[
+            OpenApiParameter("parent_id", str,
+                             description="أبناءُ هذه العقدة. وبلا قيمةٍ تُرجع "
+                                         "المحافظاتِ السبعَ والعشرين."),
+            OpenApiParameter("level", int,
+                             description="حصرُ المُرجَع في مستوىً واحد."),
+        ],
+        responses={200: AreaShapesSerializer, 503: _DOWNSTREAM},
+    )
+    def get(self, request):
+        payload, failure = _from_unit(
+            catalog_listings.areas_shapes,
+            parent_id=request.query_params.get("parent_id"),
+            level=request.query_params.get("level"),
+        )
+        return failure or Response(payload)
+
+
+def _client_ip(request) -> str | None:
+    """عنوانُ الزائر — من ترويسةٍ مُسمّاةٍ صراحةً، وإلا `REMOTE_ADDR`.
+
+    **وترويسةٌ يُوثَق بها بلا شرطٍ هي ترويسةٌ يكتبها الزائرُ بنفسه**: سطرٌ واحدٌ
+    في `curl` يجعل جغرافيتَه ما شاء، ويُبنى تقريرُ الحملة على ما لفّقه. فلا تُقرأ
+    إلا إن سُمّيت في `TRUSTED_CLIENT_IP_HEADER` — أي في نشرةٍ يُعرف فيها أن الوكيل
+    يكتبها **ويَمسح ما جاء من الخارج**. وبغير ضبطٍ يبقى `REMOTE_ADDR`، وهو خطأٌ
+    آمن: يُفقد دقةً ولا يَقبل تزويراً.
+    """
+    header = getattr(settings, "TRUSTED_CLIENT_IP_HEADER", "")
+    if header:
+        raw = request.META.get(header, "")
+        if raw:
+            # الأيسرُ هو الزائر حين يُلحِق الوكيلُ نفسَه — وهذا شرطُ الثقة أعلاه.
+            return raw.split(",")[0].strip() or None
+    return request.META.get("REMOTE_ADDR") or None
+
+
+class VisitEventView(APIView):
+    """يستقبل حدثَ تصفُّحٍ واحداً — للمشترك ولغير المشترك (MELK-0051).
+
+    **عامّةٌ بلا مصادقة بقصد**: أكثرُ ما يُقاس زيارةُ من لم يسجّل، وهي قناةُ
+    الاكتساب كلُّها (MELK-0029). والمعرّفُ مستعارٌ لا هوية.
+
+    **ولا يُربط زائرٌ بحسابٍ من هنا**: الربطُ يقع في مسار تسجيل الدخول حين
+    تُصدَر الجلسة، لأن نقطةً عامّةً تربط زائراً بحسابٍ تجعل أيَّ أحدٍ ينسب
+    تصفُّحَه إلى حسابِ غيره — تلويثُ القياس من الخارج بلا مصادقة.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    serializer_class = VisitAckSerializer
+
+    @extend_schema(
+        operation_id="recordVisitEvent",
+        summary="يُسجّل حدثَ تصفُّحٍ ويُرجع معرّفَي الزائر والجلسة",
+        request=VisitEventRequestSerializer,
+        responses={201: VisitAckSerializer, 400: _DOWNSTREAM, 503: _DOWNSTREAM},
+    )
+    def post(self, request):
+        form = VisitEventRequestSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        body = dict(form.validated_data)
+        for key in ("visitor_id", "visit_id"):
+            if body.get(key) is not None:
+                body[key] = str(body[key])
+        for key in ("price_min", "price_max"):
+            if body.get(key) is not None:
+                body[key] = str(body[key])
+        # **والعنوانُ يُضاف هنا لا يُقبل من الجسم**: لو قُبل منه لأعلن كلُّ زائرٍ
+        # جغرافيةً ليست له. والجغرافيا المشتقّةُ منه ليست بعد: مزوّدُ الاشتقاق
+        # بندٌ مفتوحٌ في MELK-0051، وحتى يُحسم تبقى البصمةُ وحدَها — وهي تُميّز
+        # العائدَ وهو أكثرُ ما يفيد القياسَ من العنوان أصلاً.
+        body["ip"] = _client_ip(request)
+        payload, failure = _from_unit(analytics.record_visit_event, body)
+        return failure or Response(payload, status=201)
