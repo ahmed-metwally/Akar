@@ -42,6 +42,27 @@ for name in IDENTITY_BASE_URL CATALOG_LISTINGS_BASE_URL ANALYTICS_BASE_URL; do
   esac
 done
 
+# **ومنفذٌ مشغولٌ يُقال قبل البدء لا بعده.** خدمةٌ قديمةٌ ما زالت قائمةً على
+# المنفذ تُبقي نفسَها **ببيئتها القديمة**: البوّابةُ تُجيب، فيبدو كلُّ شيءٍ
+# يعمل، وهي تنادي عنواناً صحّحناه في `.env` منذ دقائق. وما يَظهر حينها أن
+# التصحيحَ لم ينفع — **وهو نفَع، لكنّ من يقرؤه لم يُعَد تشغيله**.
+busy=""
+for pair in "identity:$IDENTITY_PORT" "catalog_listings:$CATALOG_PORT"             "analytics:$ANALYTICS_PORT" "gateway:$GATEWAY_PORT"; do
+  if curl -fsS --max-time 1 "http://127.0.0.1:${pair##*:}/healthz" >/dev/null 2>&1; then
+    busy="$busy  · ${pair%%:*} على ${pair##*:}\n"
+  fi
+done
+if [ -n "$busy" ]; then
+  printf "⚠ منافذُ مشغولةٌ بخدماتٍ قائمةٍ بالفعل:\n%b" "$busy"
+  echo "  وهي تعمل ببيئتها وقتَ تشغيلها، لا بـ.env الآن."
+  echo "  أوقِفها أولاً (Ctrl+C في طرفها، أو):"
+  echo "      netstat -ano | grep -E ':(8000|8001|8002|8005)\s.*LISTENING'"
+  echo "      taskkill //PID <الرقم> //F"
+  echo
+  read -r -p "  أُكمل على ما بقي من منافذَ حرّة؟ [y/N] " answer
+  case "$answer" in [yY]*) ;; *) echo "  تُرك."; exit 1 ;; esac
+fi
+
 PIDS=()
 stop() { echo; echo "── إيقاف"; for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null; done; }
 trap stop EXIT INT TERM
