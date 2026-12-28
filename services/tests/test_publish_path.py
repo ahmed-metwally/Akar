@@ -140,6 +140,31 @@ print("=== 1. لا نشرَ بغير دليل ملكية ===")
 prop1 = make_property(LISTER)
 listing1 = make_listing(prop1, LISTER)
 
+# ═══ البيئةُ تُعلَن جاهزةً جغرافياً قبل أيِّ نشر (MELK-0045 · #210) ═══
+#
+# `publish_listing` صار يَرُدُّ قبل كلِّ شرطٍ آخر إن لم تكن الحدودُ جاهزة، وهذا
+# الملفُّ يفحص **الشروطَ الأخرى**: دليلَ الملكية والإيقافَ والإعلانَ المكرَّر.
+# فبغير هذا السطر تَرُدُّ البوابةُ الأولى كلَّ حالةٍ هنا برسالتها هي، فتبدو
+# الحالاتُ خضراءَ على سببٍ ليس سببَها.
+#
+# **ولا يُلمس المضلّع**: أرشيفُ COD-AB خمسون ميجابايت خارجَ المستودع. والقسمةُ
+# مقصودة: `test_boundary_readiness` يُثبت أن **السجلَّ يُحسب بصدقٍ من البيانات**
+# — بتحميلٍ اصطناعيٍّ يُلغى — وبقيةُ الملفات تأخذه مُسلَّماً. ولو أُعيد الفحصُ
+# في كلِّ ملفٍّ لصار كلُّ فحصِ نشرٍ رهينةَ أرشيفٍ لا يملكه.
+with owner_conn() as _bootstrap:
+    _bootstrap.autocommit = True
+    with _bootstrap.cursor() as _c:
+        _c.execute(
+            "insert into catalog.boundary_readiness"
+            " (only_row, is_ready, failure, expected, with_geom,"
+            "  invalid_geom, coverage_gaps)"
+            " values (true, true, null,"
+            "   (select count(*) from catalog.admin_area where level = 2),"
+            "   (select count(*) from catalog.admin_area where level = 2), 0, 0)"
+            " on conflict (only_row) do update"
+            "   set is_ready = true, failure = null, checked_at = now()"
+        )
+
 svc = service_conn("akar_listings")
 with svc:
     with svc.cursor() as c:
