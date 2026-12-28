@@ -64,6 +64,10 @@ PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_areas.py ||
 # أيَّهما**: بلا هندسةٍ يفحص البنيةَ وحدَها، فالمضلّعاتُ ليست في الهجرات
 # (٧٫٢ مليون نقطة) بل يملؤها db/reference/load_boundaries.py.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_boundaries.py || failed+=("test_boundaries")
+# العزلُ تحت حدِّ HTTP بدورٍ غيرِ مالك: السياساتُ نافذةٌ على اتصال الخدمة نفسِه،
+# لا في SQL يُشغَّل باليد. ويحتاج `verification` مشروعاً ومسارَ تطبيقٍ معاً.
+PYTHONPATH="$PWD:$PWD/verification" python tests/test_rls_under_http.py \
+  || failed+=("test_rls_under_http")
 # The inter-service client needs neither a database nor a service project.
 python tests/test_service_client.py || failed+=("test_service_client")
 # Runtime tests need the service project on the path and no database.
