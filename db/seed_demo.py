@@ -60,7 +60,7 @@ NAMES = [
     "محمد ابراهيم علي حسن", "احمد سعيد محمود عبدالله", "مصطفى كامل رشاد سليم",
     "خالد عبدالرحمن فؤاد نصر", "ياسر منير سامي عطيه", "هشام لطفي زكي داود",
     "طارق صبحي عادل مرسي", "عمرو حسني فتحي شاكر", "وليد ممدوح انور بدوي",
-    "ساميه عبدالعظيم راغب", "نجلاء فتحي سيد توفيق", "هدى مختار صلاح الدين",
+    "ساميه عبدالعظيم راغب منصور", "نجلاء فتحي سيد توفيق", "هدى مختار صلاح الدين",
 ]
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -171,19 +171,25 @@ def main():
     existing = {row[0]: row[1] for row in cur.fetchall()}
 
     def account(name, **flags):
+        # الاسمُ رباعيٌّ أربعةُ أعمدة، و`display_name` مُشتقٌّ منها لا يُكتب
+        # (identity/0003): اسمٌ بغير أربعة أجزاء يُرفض هنا لا في القاعدة.
+        parts = name.split()
+        if len(parts) != 4:
+            raise SystemExit(f"اسمُ العرض ليس رباعياً: {name!r}")
         uid = uuid.uuid4()
         cur.execute(
-            "insert into identity.app_user (id, phone, display_name, is_admin, is_reviewer,"
-            " created_at) values (%s,%s,%s,%s,%s, now())",
-            (str(uid), "+2011" + uuid.uuid4().hex[:7], name,
+            "insert into identity.app_user (id, phone, given_name, father_name,"
+            " grandfather_name, family_name, is_admin, is_reviewer, created_at)"
+            " values (%s,%s,%s,%s,%s,%s,%s,%s, now())",
+            (str(uid), "+2011" + uuid.uuid4().hex[:7], *parts,
              flags.get("admin", False), flags.get("reviewer", False)),
         )
         return str(uid)
 
     # مراجِعٌ واحدٌ مسمّى (MELK-0002): يُنزع الوسمُ عمّن سبق كي لا يتعدّد.
     cur.execute("update identity.app_user set is_reviewer=false where is_reviewer")
-    admin = account("مُدخِلُ العرض", admin=True)
-    reviewer = account("مراجِعُ العرض", reviewer=True)
+    admin = account("مُدخِلُ العرض التجريبي ملك", admin=True)
+    reviewer = account("مراجِعُ العرض التجريبي ملك", reviewer=True)
 
     # ── بناءُ الدفعة ─────────────────────────────────────────────────────────
     batch = []
