@@ -141,7 +141,8 @@ def main():
     cur = conn.cursor()
 
     # ── كلُّ مركزٍ صالحٍ له إحداثيّات ─────────────────────────────────────────
-    # **والدبّوسُ يُولَد داخل مضلّع مركزه لا قربَ نقطةِ اسمه.** كانت الإزاحةُ
+    # **والدبّوسُ يُولَد داخل مضلّعٍ لا قربَ نقطةِ اسم** — مضلّعِ قريته حين تكون
+    # له قرى (أدناه)، وإلا مضلّعِ المركز نفسِه. كانت الإزاحةُ
     # ±0.022° (نحو ٢٫٤ كم) حول نقطة الاسم، فتعبر الحدَّ: فحصُ ٢٧ ديسمبر وجد ٤٣
     # إعلاناً **خارجَ مركزه** و٢١ في قريةٍ مجاورة من ٧٥٨. وMELK-0044 يجعل
     # الإسنادَ الجغرافيَّ شرطاً للنشر، **فبذرةٌ تُخالفه تُعلّم قارئَها أن الشرطَ
@@ -163,9 +164,23 @@ def main():
     if not markazes:
         sys.exit("لا مراكزَ بإحداثيّات في القاعدة — شغّل db/apply.sh أولاً.")
 
-    # ── ما هو قائمٌ الآن، لتكون الإعادةُ بلا ضرر ──────────────────────────────
+    # ── وقُراه: الإعلانُ يُسنَد إلى قريةٍ في مركزه لا إلى المركز نفسِه ──────────
+    #  فتظهر صفحاتُ القرى ومرشِّحُها بإعلاناتٍ حقيقية، والعدُّ يُجمَّع صعوداً إلى
+    #  المركز والمحافظة (MELK-0038). والمركزُ بلا قرىً — قسمٌ حضريّ — يبقى هو العقدة.
     cur.execute(
-        "select area_path[1], count(*) from listings.listing"
+        "select parent_id, id, lat, lon from catalog.admin_area"
+        " where level = 3 and selectable and lat is not null and lon is not null"
+        " order by parent_id, id"
+    )
+    villages = {}
+    for parent_id, vid, vlat, vlon in cur.fetchall():
+        villages.setdefault(parent_id, []).append((vid, vlat, vlon))
+
+    # ── ما هو قائمٌ الآن، لتكون الإعادةُ بلا ضرر ──────────────────────────────
+    #  **بكلِّ عقدةٍ في المسار لا بأوّلها**: الإعلانُ في قريةٍ أوّلُ مساره القريةُ،
+    #  فعدُّه بـ`area_path[1]` كان يرى المركزَ فارغاً ويُضاعفه عند كل إعادة.
+    cur.execute(
+        "select node, count(*) from listings.listing, unnest(area_path) node"
         " where status = 'published' group by 1"
     )
     existing = {row[0]: row[1] for row in cur.fetchall()}
@@ -195,38 +210,38 @@ def main():
     batch = []
     names = {}          # اسمُ المالك بمعرّفه: يلزم الدليلَ لاحقاً، ويجب أن
     govs = set()        # يكون هو الاسمَ نفسَه الذي أُدخل به لا اشتقاقاً ثانياً.
-    for area_id, parent_id, lat, lon, has_shape in markazes:
+    for area_id, parent_id, lat, lon, _has_shape in markazes:
         want = target_for(area_id, args.per_markaz) - existing.get(area_id, 0)
         if want <= 0:
             continue
         govs.add(parent_id)
 
-        # نقاطٌ داخل المضلّع بعددِ ما يُطلب. وبذرةٌ مشتقّةٌ من المعرّف: ثابتةٌ
-        # للمركز الواحد، مختلفةٌ بين المراكز.
-        inside = []
-        if has_shape:
-            cur.execute(
-                "select public.st_y(g.geom), public.st_x(g.geom) from"
-                " catalog.admin_area,"
-                " public.st_dump(public.st_generatepoints(geom_simple, %s, %s)) g"
-                " where id = %s",
-                (want, sum(ord(c) for c in area_id) % 10_000, area_id),
-            )
-            inside = cur.fetchall()
-
         for i in range(want):
             kind, purpose, price, size, unit, rooms, baths, fin, floor = \
                 KINDS[(sum(ord(c) for c in area_id) + i) % len(KINDS)]
-            if i < len(inside):
-                jlat, jlon = float(inside[i][0]), float(inside[i][1])
+            # قريةٌ مختلفةٌ لكلِّ إعلانٍ في المركز ما أمكن.
+            own = villages.get(area_id)
+            if own:
+                node, nlat, nlon = own[(sum(ord(c) for c in area_id) + i * 7) % len(own)]
             else:
-                # **مركزٌ بلا مضلَّعٍ مُودَع**: إزاحةٌ حول نقطة الاسم كما كان، وقد
-                # تعبر الحدّ — **ولا بديلَ بلا هندسة، فتُحتمَل معلومةً لا مجهولة**.
-                jlat = float(lat) + (i % 5 - 2) * 0.011
-                jlon = float(lon) + (i % 3 - 1) * 0.013
+                node, nlat, nlon = area_id, lat, lon
+            # **والدبوسُ داخل مضلّع القرية لا عند نقطة وسمها**: نقطةُ الوسم مع
+            # إزاحةٍ كانت تقع خارج القرية في نحو إعلانٍ من كل عشرين — فيُرجع
+            # `area_at_point` قريةً غيرَ المُسنَدة، ويصير الإعلانُ قصّتين. والبذرةُ
+            # ثابتةٌ بالعقدة ورقمِ الإعلان، فالإعادةُ تُعطي الموضعَ نفسَه.
+            cur.execute(
+                "select public.st_y(g), public.st_x(g) from ("
+                " select (public.st_dump(public.st_generatepoints("
+                "   coalesce(geom, geom_simple), 1, %s))).geom g"
+                " from catalog.admin_area where id = %s"
+                "   and coalesce(geom, geom_simple) is not null) s",
+                ((sum(ord(c) for c in node) * 31 + i) % 1_000_000 + 1, node),
+            )
+            inside = cur.fetchone()
+            jlat, jlon = (inside if inside else (float(nlat), float(nlon)))
             name = NAMES[(len(batch) + i) % len(NAMES)]
             batch.append({
-                "owner_id": account(name), "area_id": area_id, "type": kind,
+                "owner_id": account(name), "area_id": node, "type": kind,
                 "purpose": purpose, "price": price + i * 35_000,
                 "area": size + (i * 5 if unit == "sqm" else 0), "area_unit": unit,
                 "lat": round(jlat, 5), "lon": round(jlon, 5),
@@ -255,7 +270,10 @@ def main():
         [sys.executable,
          os.path.join(ROOT, "services", "catalog_listings", "manage.py"),
          "seed_listings", "--admin-id", admin, "--batch", batch_file],
-        env=env, capture_output=True, text=True,
+        # **بترميزٍ صريح**: النصُّ عربيّ، وويندوز يقرأ مخرجَ العملية بترميز
+        # الطرفية (cp1252) فيسقط خيطُ القراءة ويضيع سطرُ «أُدخل: …» كلُّه.
+        env=dict(env, PYTHONIOENCODING="utf-8"), capture_output=True,
+        encoding="utf-8", errors="replace",
     )
     print((r.stdout or "").strip() or (r.stderr or "").strip()[:600])
     if r.returncode != 0:
@@ -318,8 +336,10 @@ def main():
                       select 1 from listings.listing l
                        where l.status = 'published' and a.id = any(l.area_path))""")
     gov_count = cur.fetchone()[0]
-    cur.execute("""select count(distinct area_path[1]) from listings.listing
-                    where status = 'published'""")
+    cur.execute("""select count(distinct a.id) from catalog.admin_area a
+                    where a.level = 2 and exists (
+                      select 1 from listings.listing l
+                       where l.status = 'published' and a.id = any(l.area_path))""")
     markaz_count = cur.fetchone()[0]
     print(f"\nمنشور: {total} إعلاناً · محافظات: {gov_count} · مراكز: {markaz_count}")
 
