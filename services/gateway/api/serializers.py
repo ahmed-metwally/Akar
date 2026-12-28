@@ -155,6 +155,21 @@ class AreaShapesSerializer(serializers.Serializer):
     features = serializers.ListField(child=serializers.DictField())
 
 
+# **ثابتٌ مُسمّىً لا قائمةٌ داخل الحقل**: مولّدُ العقد يسمّي النوعَ المُعدَّد
+# باسم الحقل (`KindEnum`)، فحقلُ `kind` ثانٍ في السطح يجعله يُعيد تسمية الأول —
+# **فرقٌ في العقد يمسّ نقطةً لم تتغيّر**. وبالثابت يُثبَّت الاسمُ في
+# `ENUM_NAME_OVERRIDES`، ويبقى لكلٍّ اسمُه.
+VISIT_EVENT_KINDS = (
+    "page_view",
+    "search",
+    "listing_view",
+    "save_search",
+    "contact_click",
+    "signup",
+    "publish_start",
+)
+
+
 class VisitEventRequestSerializer(serializers.Serializer):
     """حدثُ تصفُّحٍ واحد كما يُرسله العميل (MELK-0051).
 
@@ -167,11 +182,7 @@ class VisitEventRequestSerializer(serializers.Serializer):
 
     visitor_id = serializers.UUIDField(required=False, allow_null=True)
     visit_id = serializers.UUIDField(required=False, allow_null=True)
-    kind = serializers.ChoiceField(
-        choices=["page_view", "search", "listing_view", "save_search",
-                 "contact_click", "signup", "publish_start"],
-        default="page_view",
-    )
+    kind = serializers.ChoiceField(choices=VISIT_EVENT_KINDS, default="page_view")
     entry_path = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     referrer_host = serializers.CharField(required=False, allow_blank=True, allow_null=True)
     utm_source = serializers.CharField(required=False, allow_blank=True, allow_null=True)
@@ -204,3 +215,25 @@ class VisitAckSerializer(serializers.Serializer):
     visitor_id = serializers.UUIDField()
     visit_id = serializers.UUIDField()
     session_gap_minutes = serializers.IntegerField()
+
+
+# ═══ رفعُ مستندِ إثبات (تذكرة #244) ═══
+#
+# **والأنواعُ قائمةٌ مغلقةٌ في العقد لا نصٌّ حرّ**: عميلٌ مُولَّدٌ من العقد يُخطئ
+# النوعَ وقتَ الكتابة لا وقتَ الرفع، والمالكُ لا يدفع ثمنَ خطأٍ في اسم حقل.
+DOCUMENT_KINDS = (
+    "national_id_front",
+    "national_id_back",
+    "ownership_proof",
+)
+
+
+class EvidenceDocumentUploadSerializer(serializers.Serializer):
+    kind = serializers.ChoiceField(choices=DOCUMENT_KINDS)
+    file = serializers.FileField()
+
+
+class EvidenceDocumentAckSerializer(serializers.Serializer):
+    document_id = serializers.UUIDField()
+    kind = serializers.CharField()
+    byte_size = serializers.IntegerField()

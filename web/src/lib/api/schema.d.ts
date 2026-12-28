@@ -83,6 +83,37 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/evidence/documents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * يرفع مستندَ إثباتِ ملكيةٍ أو هويةٍ للحساب الحالي
+         * @description يرفع مستندَ إثباتٍ للمالك الذي تحمله الجلسة.
+         *
+         *     **والهويةُ من الرمز لا من الجسم** (تذكرة #244): حقلُ `owner_id` في جسمٍ يرسله
+         *     المتصفّح يعني رفعَ مستندٍ باسم غيره. فالمالكُ هو `request.user.account_id`،
+         *     ولا يُقرأ من الطلب شيءٌ سواه.
+         *
+         *     **والسقفُ يُفحص قبل القراءة**: `UploadedFile.size` معلومٌ من ترويسة الجزء، فلا
+         *     تُقرأ بايتةٌ واحدةٌ من ملفٍّ فوق الحدّ — وقراءتُه لتقيسه هي بعينها ما يُغرق
+         *     الذاكرة.
+         *
+         *     **والتحقق من الهوية (بطاقةٌ وتحقُّقٌ حيّ) ليس هنا**: هذه نقطةُ رفعٍ لا منظومةُ
+         *     تحقّق. والحكمُ على الدليل مسارٌ آخر (MELK-0043).
+         */
+        post: operations["uploadEvidenceDocument"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/listings": {
         parameters: {
             query?: never;
@@ -267,6 +298,24 @@ export interface components {
         AreaTree: {
             node: components["schemas"]["AreaNode"] | null;
             children: components["schemas"]["AreaNode"][];
+        };
+        /**
+         * @description * `national_id_front` - national_id_front
+         *     * `national_id_back` - national_id_back
+         *     * `ownership_proof` - ownership_proof
+         * @enum {string}
+         */
+        DocumentKindEnum: "national_id_front" | "national_id_back" | "ownership_proof";
+        EvidenceDocumentAck: {
+            /** Format: uuid */
+            document_id: string;
+            kind: string;
+            byte_size: number;
+        };
+        EvidenceDocumentUploadRequest: {
+            kind: components["schemas"]["DocumentKindEnum"];
+            /** Format: binary */
+            file: string;
         };
         /**
          * @description * `page_view` - page_view
@@ -582,6 +631,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AreaCountPage"];
                 };
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    uploadEvidenceDocument: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["EvidenceDocumentUploadRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["EvidenceDocumentAck"];
+                };
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description لا رمزَ أو رمزٌ منتهٍ. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description الملفُّ أكبرُ من الحدّ المسموح. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description نوعُ الملف غيرُ مقبول. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
             503: {
