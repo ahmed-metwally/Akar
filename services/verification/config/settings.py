@@ -69,3 +69,23 @@ TEMPLATES = [
 MIDDLEWARE = [*MIDDLEWARE, "django.middleware.csrf.CsrfViewMiddleware"]  # noqa: F405
 CSRF_COOKIE_HTTPONLY = False
 CSRF_COOKIE_SAMESITE = "Lax"
+
+# ═══ سقفُ حجم المستند وأنواعُه ═══
+#
+# **قيمتان مضبوطتان لا ثابتتان في الكود** (MELK-0023): سقفٌ أضيقُ مما يرفعه
+# الناسُ فعلاً يُخرج مالكاً من المسار، وأوسعُ منه يجعل نقطةَ الرفع باباً
+# لإغراق القرص. وتُعايَر بعد أن يُعرف ما يرفعه الناسُ حقيقةً.
+#
+# **والسقفُ يُفحص على البايتات بعد فكِّ الترميز لا على طول النصّ**: base64 يزيد
+# الثلث، ففحصُ النصِّ يقبل ملفاً أكبرَ من السقف بثلثه.
+DOCUMENT_MAX_BYTES = int(os.environ.get("DOCUMENT_MAX_BYTES", 8 * 1024 * 1024))
+
+# **قائمةٌ مغلقةٌ لا منعُ ما يُعرف ضرُّه**: ما لا يُعرض في `<img>` لا يُرفع.
+DOCUMENT_CONTENT_TYPES = tuple(
+    t.strip()
+    for t in os.environ.get(
+        "DOCUMENT_CONTENT_TYPES",
+        "image/svg+xml,image/png,image/jpeg,image/webp,application/pdf",
+    ).split(",")
+    if t.strip()
+)

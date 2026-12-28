@@ -1,6 +1,7 @@
 """مساراتُ `verification`.
 
     POST /internal/evidence                 -> تقديمُ إثباتٍ لزوج (مُعلِن، عقار)
+    POST /internal/documents                -> رفعُ مستندٍ لمالكٍ صادقت عليه البوّابة
     GET  /review/queue                      -> الطابور بأقدم تقديم، وطولُه
     GET  /review/rule-notes                 -> القاعداتُ المكتوبة سابقاً
     GET  /review/evidence/<uuid>            -> الشاشةُ الواحدة
@@ -26,6 +27,7 @@
 from django.urls import path
 
 from verification.api import console_views
+from verification.api.document_upload import DocumentUploadView
 from verification.api.views import (
     EvidenceSubmitView,
     ReviewDecideView,
@@ -44,6 +46,7 @@ urlpatterns = [
          name="console-document"),
 
     path("internal/evidence", EvidenceSubmitView.as_view(), name="evidence-submit"),
+    path("internal/documents", DocumentUploadView.as_view(), name="document-upload"),
     path("review/queue", ReviewQueueView.as_view(), name="review-queue"),
     path("review/rule-notes", ReviewRuleNotesView.as_view(), name="review-rule-notes"),
     path("review/evidence/<uuid:evidence_id>", ReviewDetailView.as_view(),

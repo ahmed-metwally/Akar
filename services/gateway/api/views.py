@@ -3,7 +3,10 @@
 The client talks only to this surface and never learns how many services are
 behind it: splitting a service later must not reach the app (issue #71).
 """
+import base64
+
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
+from rest_framework.parsers import MultiPartParser
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -19,10 +22,13 @@ from api.serializers import (
     ListingPageSerializer,
     VisitAckSerializer,
     VisitEventRequestSerializer,
+    EvidenceDocumentAckSerializer,
+    EvidenceDocumentUploadSerializer,
 )
 from django.conf import settings
 
 from clients import analytics, catalog_listings
+from clients import verification as verification_client
 
 
 class MeView(APIView):
@@ -408,3 +414,83 @@ class VisitEventView(APIView):
         body["ip"] = _client_ip(request)
         payload, failure = _from_unit(analytics.record_visit_event, body)
         return failure or Response(payload, status=201)
+
+
+class EvidenceDocumentView(APIView):
+    """يرفع مستندَ إثباتٍ للمالك الذي تحمله الجلسة.
+
+    **والهويةُ من الرمز لا من الجسم** (تذكرة #244): حقلُ `owner_id` في جسمٍ يرسله
+    المتصفّح يعني رفعَ مستندٍ باسم غيره. فالمالكُ هو `request.user.account_id`،
+    ولا يُقرأ من الطلب شيءٌ سواه.
+
+    **والسقفُ يُفحص قبل القراءة**: `UploadedFile.size` معلومٌ من ترويسة الجزء، فلا
+    تُقرأ بايتةٌ واحدةٌ من ملفٍّ فوق الحدّ — وقراءتُه لتقيسه هي بعينها ما يُغرق
+    الذاكرة.
+
+    **والتحقق من الهوية (بطاقةٌ وتحقُّقٌ حيّ) ليس هنا**: هذه نقطةُ رفعٍ لا منظومةُ
+    تحقّق. والحكمُ على الدليل مسارٌ آخر (MELK-0043).
+    """
+
+    authentication_classes = [SessionTokenAuthentication]
+    permission_classes = [IsAuthenticated]
+    parser_classes = [MultiPartParser]
+    serializer_class = EvidenceDocumentAckSerializer
+
+    @extend_schema(
+        operation_id="uploadEvidenceDocument",
+        summary="يرفع مستندَ إثباتِ ملكيةٍ أو هويةٍ للحساب الحالي",
+        request={"multipart/form-data": EvidenceDocumentUploadSerializer},
+        responses={
+            201: EvidenceDocumentAckSerializer,
+            400: _DOWNSTREAM,
+            401: OpenApiResponse(description="لا رمزَ أو رمزٌ منتهٍ."),
+            413: OpenApiResponse(description="الملفُّ أكبرُ من الحدّ المسموح."),
+            415: OpenApiResponse(description="نوعُ الملف غيرُ مقبول."),
+            503: _DOWNSTREAM,
+        },
+    )
+    def post(self, request):
+        form = EvidenceDocumentUploadSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        upload = form.validated_data["file"]
+
+        if upload.size and upload.size > settings.GATEWAY_DOCUMENT_MAX_BYTES:
+            return Response(
+                {
+                    "detail": "الملفُّ أكبرُ من الحدّ "
+                    f"({settings.GATEWAY_DOCUMENT_MAX_BYTES} بايت)"
+                },
+                status=413,
+            )
+
+        # **ونوعُ المحتوى من الترويسة إشارةٌ لا حقيقة** — يُعلنه المتصفّح. والخدمةُ
+        # تفحصه ثانيةً على قائمتها، فلا يُقبل هنا ما تردّه هناك.
+        content_type = (upload.content_type or "").split(";")[0].strip()
+
+        blob = upload.read()
+        if not blob:
+            return Response({"detail": "ملفٌّ فارغ"}, status=400)
+
+        try:
+            answer = verification_client.upload_document(
+                owner_id=request.user.account_id,
+                kind=form.validated_data["kind"],
+                content_type=content_type,
+                content_b64=base64.b64encode(blob).decode("ascii"),
+            )
+        except DownstreamUnavailable as exc:
+            # **وتُمرَّر 413 و415 كما هما**: ردٌّ 503 على ملفٍّ كبيرٍ يجعل المالكَ
+            # يُعيد المحاولةَ أبداً على خطأٍ لا يزول بالإعادة.
+            status = getattr(exc, "status", None)
+            if status in (400, 413, 415):
+                return Response({"detail": str(exc)}, status=status)
+            raise
+
+        return Response(
+            {
+                "document_id": answer.get("document_id"),
+                "kind": answer.get("kind"),
+                "byte_size": answer.get("byte_size"),
+            },
+            status=201,
+        )
