@@ -31,7 +31,24 @@ export function createGatewayClient() {
       "عميلُ الـ Gateway للخادم وحده — لا يُستورَد في مكوّنٍ يعمل في المتصفح.",
     );
   }
-  return createClient<paths>({ baseUrl: gatewayBaseUrl() });
+  return createClient<paths>({ baseUrl: gatewayBaseUrl(), fetch: withLength });
+}
+
+/**
+ * **الجسمُ نصٌّ بطولٍ معلن، لا تدفُّقٌ مقطَّع.** `openapi-fetch` يبني `Request`
+ * جسمُه تدفّق، و`fetch` المرقَّعُ في خادم Next يُرسله `Transfer-Encoding:
+ * chunked` بلا `Content-Length` — وخادمُ Django التطويريُّ (WSGI) يقرأ ذلك جسماً
+ * فارغاً، فيرجع التسجيلُ 400 «الحقلُ مطلوب» على رقمٍ صحيح. وقِيس هذا على خادم
+ * صدى: نفسُ النداء من Node العاري يحمل الطول، ومن داخل Next لا يحمله.
+ */
+async function withLength(request: Request): Promise<Response> {
+  if (request.body === null) return fetch(request);
+  return fetch(request.url, {
+    method: request.method,
+    headers: request.headers,
+    body: await request.text(),
+    signal: request.signal,
+  });
 }
 
 // ═════════════ قياسُ الزيارة (MELK-0051) ═════════════
