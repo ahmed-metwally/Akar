@@ -137,15 +137,28 @@ def load(gdb):
 
                 # التبسيطُ داخل القاعدة: دالةُ نافذةٍ على الطبقة كلِّها، فالحدُّ
                 # المشتركُ يُبسَّط مرةً واحدةً لكلا الجارين.
-                cur.execute(
-                    "update catalog.admin_area a set geom_simple = s.g"
-                    "  from (select id, st_multi(st_coveragesimplify(geom, %s) over ()) as g"
-                    "          from catalog.admin_area where level = %s and geom is not null) s"
-                    " where s.id = a.id",
-                    (TOLERANCE[level], level),
-                )
-                print(f"  المستوى {level}: {written} مضلّعاً حُمِّل وبُسِّط"
-                      f" (تفاوت {TOLERANCE[level]}°)")
+                #
+                # **وفي نقطةِ حفظٍ لا في معاملة `geom`**: على GEOS أقدمَ من 3.12
+                # (العقبة ٢ أعلاه) يسقط التبسيط — وكان سقوطُه يُرجِع المعاملةَ
+                # كلَّها، فلا يُحفَظ `geom` أيضاً، خلافاً لما يقوله هذا الرأس.
+                # و`geom` هو ما يحتاجه `area_at_point`؛ و`geom_simple` مُودَعٌ في
+                # الهجرات فيبقى كما هو.
+                cur.execute("savepoint simplify")
+                try:
+                    cur.execute(
+                        "update catalog.admin_area a set geom_simple = s.g"
+                        "  from (select id, st_multi(st_coveragesimplify(geom, %s) over ()) as g"
+                        "          from catalog.admin_area where level = %s and geom is not null) s"
+                        " where s.id = a.id",
+                        (TOLERANCE[level], level),
+                    )
+                    cur.execute("release savepoint simplify")
+                    note = f"حُمِّل وبُسِّط (تفاوت {TOLERANCE[level]}°)"
+                except psycopg2.Error as exc:
+                    cur.execute("rollback to savepoint simplify")
+                    note = ("حُمِّل حدُّ الدقّة وحدَه — التبسيطُ سقط، و`geom_simple`"
+                            f" باقٍ من الهجرات: {str(exc).splitlines()[0]}")
+                print(f"  المستوى {level}: {written} مضلّعاً {note}")
                 conn.commit()
 
         # **الصحّةُ تُفحَص بعد التبسيط لا قبله.** التبسيطُ قد يُنتج مضلّعاً
