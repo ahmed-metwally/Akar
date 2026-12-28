@@ -1,56 +1,200 @@
-import { PageShell } from "@/components/PageShell";
-import { btnClass } from "@/components/Btn";
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
+import { cookies } from "next/headers";
 
-export const metadata = { title: "حسابي — مِلْك" };
+import { btnClass } from "@/components/Btn";
+import { PageShell } from "@/components/PageShell";
+import { ACCOUNT_TYPE_LABEL, AUTH_OUTCOME_TEXT } from "@/lib/account-text";
+import { getCurrentAccount } from "@/lib/api/client";
+import { SESSION_COOKIE } from "@/lib/session";
+
+export const metadata: Metadata = {
+  title: "حسابي — مِلْك",
+  // صفحةُ صاحبِها لا صفحةُ محتوى.
+  robots: { index: false, follow: true },
+};
+
+type Params = Record<string, string | string[] | undefined>;
+
+function one(value: string | string[] | undefined) {
+  return Array.isArray(value) ? value[0] : value;
+}
 
 /**
- * **الصفحةُ كانت تقول «التسجيل قيدَ الإعداد» بعد أن نزل التسجيل** (تذكرة 252
- * و65). وبابٌ يقول إنه مغلقٌ وهو مفتوحٌ أسوأُ من بابٍ مغلق: من يقرؤه ينصرف.
+ * حسابي: من أنا، وما أفعله بحسابي — البحثُ لكل حساب، والعرضُ لمن يعرض.
  *
- * **وما يبقى مغلقاً يُقال باسمه**: لوحةُ الحساب — إعلاناتي وحالتُها — لم
- * تُبنَ بعد. فالصفحةُ تفتح ما فُتح وتُسمّي ما لم يُفتح، ولا تَعِد بأحدهما
- * باسم الآخر.
+ * **مُصيَّرةٌ من الخادم بلا جافاسكربت**: الرمزُ في كعكةٍ `httpOnly` يقرؤها
+ * الخادم. والدخولُ والتسجيلُ صفحاتُ Keycloak (MELK-0042).
+ *
+ * **ولا رفعَ مستندٍ هنا**: التسجيلُ مرحلةٌ لا علاقةَ لها بالإعلان ولا بالمستندات
+ * (MELK-0042، القيدُ الأول). مستندُ الملكية يُرفع مع الإعلان — لكل عقارٍ للفرد
+ * (MELK-0004) ولكل مشروعٍ للمطوّر (MELK-0012).
  */
-export default function AccountPage() {
-  return (
-    <PageShell current="/account" title="الدخول والتسجيل">
-      <div className="grid grid--3" style={{ marginTop: 22 }}>
-        <article className="card card--step">
-          <div className="card__step-num">١</div>
-          <h2 className="card__title">سجِّل برقم موبايلك</h2>
-          <p className="card__body">
-            رقمٌ ورمزٌ لمرةٍ واحدة. والاسمُ رباعيٌّ كما في البطاقة — لأنه ما
-            يُطابَق عليه دليلُ الملكية بعد ذلك.
-          </p>
-        </article>
-        <article className="card card--step">
-          <div className="card__step-num">٢</div>
-          <h2 className="card__title">أثبت هويتك مرةً</h2>
-          <p className="card__body">
-            بطاقةٌ وتحقّقٌ حيّ، لحسابك كلِّه لا مع كل عقار. والمستنداتُ بمعزلٍ
-            عن بيانات التطبيق، لا يراها إلا المراجِعُ المسمّى.
-          </p>
-        </article>
-        <article className="card card--step">
-          <div className="card__step-num">٣</div>
-          <h2 className="card__title">ثم اعرض عقارك</h2>
-          <p className="card__body">
-            دليلُ ملكيةٍ لكلِّ عقار، ومراجعةٌ بشرية، والتحصيلُ بعد القبول.
-            والتفصيلُ في صفحة <a href="/owners">مالك عقار</a>.
-          </p>
-        </article>
-      </div>
+export default async function AccountPage({
+  searchParams,
+}: {
+  searchParams: Promise<Params>;
+}) {
+  const params = await searchParams;
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
 
-      <div className="ctaband" style={{ marginTop: 26 }}>
+  if (!token) return <SignedOut outcome={AUTH_OUTCOME_TEXT[one(params.auth) ?? ""]} />;
+
+  const result = await getCurrentAccount(token);
+  if (!result.ok) {
+    if (result.failure === "signed_out") return <SignedOut expired />;
+    return (
+      <PageShell current="/account" title="حسابي">
+        <Notice tone="error">
+          {result.failure === "blocked"
+            ? "هذا الحسابُ موقوف. والدخولُ ثانيةً لا يغيّر ذلك."
+            : "تعذّر تحميلُ حسابك الآن. حاول بعد قليل."}
+        </Notice>
+      </PageShell>
+    );
+  }
+
+  const { account } = result;
+
+  return (
+    <PageShell current="/account" title="حسابي">
+      <section className="card mt-[22px] flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
-          <h2 className="ctaband__title">ابدأ بحسابك</h2>
-          <p className="ctaband__body">
-            دقيقةٌ واحدة. ولوحةُ «إعلاناتي وحالتُها» قيدَ الإعداد، فحتى تُفتح
-            تصلك حالةُ المراجعة على رقمك.
+          <p className="m-0 text-[12.5px] text-muted">الاسمُ الرباعيّ</p>
+          <h2 className="m-0 mt-1 text-[20px] font-bold text-title">{account.displayName}</h2>
+          <p className="m-0 mt-2">
+            <span className="badge-muted">{`حساب ${ACCOUNT_TYPE_LABEL[account.accountType]}`}</span>
           </p>
         </div>
-        <a className={btnClass("accent", "lg")} href="/register">سجِّل الآن</a>
+        <form method="post" action="/api/session/logout">
+          <button type="submit" className={btnClass("outline", "sm")}>
+            خروج
+          </button>
+        </form>
+      </section>
+
+      <div className="mt-[18px] grid gap-[18px] md:grid-cols-2">
+        <SeekerCard />
+        {account.accountType === "owner" ? (
+          <OwnerCard />
+        ) : (
+          <DeveloperCard />
+        )}
       </div>
     </PageShell>
+  );
+}
+
+function SignedOut({
+  expired = false,
+  outcome,
+}: {
+  expired?: boolean;
+  outcome?: { ok: boolean; text: string };
+}) {
+  return (
+    <PageShell
+      current="/account"
+      title="الدخول والتسجيل"
+      lead="بريدُك وكلمةُ مرور. والتسجيلُ مرةً: اسمُك الرباعيّ وموبايلك وبريدك، ثم رابطٌ يصل بريدَك."
+    >
+      {expired ? <Notice tone="info">انتهت جلستك. ادخل ثانيةً.</Notice> : null}
+      {outcome ? <Notice tone={outcome.ok ? "info" : "error"}>{outcome.text}</Notice> : null}
+      <div className="mt-[22px] grid gap-[18px] md:grid-cols-2">
+        <article className="card p-5">
+          <h2 className="m-0 text-[17px] font-bold text-title">لك حسابٌ من قبل؟</h2>
+          <p className="mt-2 text-[14px] text-muted">
+            ادخل ببريدك وكلمة مرورك. ونسيتَها؟ يصلك رابطٌ على بريدك.
+          </p>
+          <a className={btnClass("accent", "md")} href="/login">
+            ادخل
+          </a>
+        </article>
+        <article className="card p-5">
+          <h2 className="m-0 text-[17px] font-bold text-title">حسابٌ جديد</h2>
+          <p className="mt-2 text-[14px] text-muted">
+            لمن يبحث فيحفظ بحثَه، ولمن يعرض عقاراً يملكه، وللمطوّر العقاري. والتصفُّحُ
+            لا يحتاج حساباً أصلاً.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <a className={btnClass("outline", "md")} href="/register">
+              أنشئ حساباً
+            </a>
+            <a className={btnClass("outline", "md")} href="/listings">
+              تصفَّح الإعلانات
+            </a>
+          </div>
+        </article>
+      </div>
+    </PageShell>
+  );
+}
+
+function SeekerCard() {
+  return (
+    <article className="card p-5">
+      <h2 className="m-0 text-[17px] font-bold text-title">البحث</h2>
+      <p className="mt-2 text-[14px] text-muted">
+        احفظ بحثك ويصلك التنبيهُ عند نشر أول إعلانٍ يطابقه، لا بعده بيومين.
+      </p>
+      <p className="m-0 mb-3">
+        <span className="badge-muted">حفظُ البحث قيدَ الإعداد</span>
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <a className={btnClass("outline", "sm")} href="/listings">
+          تصفَّح الإعلانات
+        </a>
+        <a className={btnClass("outline", "sm")} href="/saved">
+          بحثي المحفوظ
+        </a>
+      </div>
+    </article>
+  );
+}
+
+function OwnerCard() {
+  return (
+    <article className="card p-5">
+      <h2 className="m-0 text-[17px] font-bold text-title">عرضُ عقارك</h2>
+      <p className="mt-2 text-[14px] text-muted">
+        تُضيف إعلانَك، ومعه مستندُ ملكيةِ العقار ليراجعه إنسان قبل النشر. ولا رفضَ آليّ،
+        والمراجعةُ مجانية.
+      </p>
+      <span className="badge-muted">إضافةُ الإعلان قيدَ الإعداد</span>
+    </article>
+  );
+}
+
+function DeveloperCard() {
+  return (
+    <article className="card p-5">
+      <h2 className="m-0 text-[17px] font-bold text-title">مشروعاتك</h2>
+      <p className="mt-2 text-[14px] text-muted">
+        يُثبت المطوّرُ كيانَه مرةً، ثم مستنداً لكل مشروع. وتُعرض وحداتُه في قسم
+        المشاريع منفصلةً عن إعلانات الأفراد.
+      </p>
+      <span className="badge-muted">مسارُ المطوّرين قيدَ الإعداد</span>
+    </article>
+  );
+}
+
+function Notice({
+  tone,
+  children,
+}: {
+  tone: "ok" | "error" | "info";
+  children: ReactNode;
+}) {
+  if (tone === "error") {
+    return (
+      <p role="alert" className="form__error mt-3">
+        {children}
+      </p>
+    );
+  }
+  return (
+    <p role="status" className={`mt-3 ${tone === "ok" ? "badge-ok" : "badge-muted"} text-[13px]`}>
+      {children}
+    </p>
   );
 }

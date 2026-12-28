@@ -19,22 +19,39 @@ globals().update(
     )
 )
 
-# Signs and verifies the access token. `identity` issues with it (#65) and this
-# surface verifies with it, so it is one secret held by those two and by nobody
-# else — which is why it is read here and not in the shared factory: a factory
-# every service merges would hand the key to `catalog`, `listings`, `payments`
-# and the rest, and any of them whose environment carried the variable could
-# mint a token this surface accepts.
-SESSION_TOKEN_KEY = os.environ.get("SESSION_TOKEN_KEY", "")
+# ── من يُصدر رمزَ الوصول: Keycloak (MELK-0042) ──
+#
+# **البوّابةُ تتحقّق بمفتاحٍ عامٍّ من JWKS، لا بسرٍّ مشترك** (تذكرة 01). فلا سرَّ
+# توقيعٍ هنا أصلاً: المفتاحُ الخاصُّ في Keycloak وحدَه، ومن يقرأ بيئةَ البوّابة لا
+# يستطيع صكَّ رمزٍ تقبله.
+#
+# **وجهةُ الإصدار والجمهورُ يُفحصان كلاهما** — ولم يكونا يُفحصان قبلُ أصلاً: المفتاحُ
+# المشترك لا يحمل جهةً ولا جمهوراً. وبغير الجمهور يُقبل هنا رمزٌ صدر لعميلٍ آخر في
+# نفس النطاق؛ وبغير الجهة يُقبل رمزُ نطاقٍ آخر على نفس الخادم.
+KEYCLOAK_ISSUER = os.environ.get("KEYCLOAK_ISSUER", "").rstrip("/")
+KEYCLOAK_AUDIENCE = os.environ.get("KEYCLOAK_AUDIENCE", "")
+KEYCLOAK_CLIENT_ID = os.environ.get("KEYCLOAK_CLIENT_ID", "")
+# **سرُّ العميل هنا لا في الويب**: البوّابةُ تُبادل رمزَ التفويض (`POST /session`)،
+# فالويب لا يحمل سراً ولا يكلّم غيرَ البوّابة (`web/AGENTS.md`).
+KEYCLOAK_CLIENT_SECRET = os.environ.get("KEYCLOAK_CLIENT_SECRET", "")
+KEYCLOAK_TIMEOUT_SECONDS = float(os.environ.get("KEYCLOAK_TIMEOUT_SECONDS", "3.0"))
+# **والعنوانُ الداخليُّ قد يختلف عن جهة الإصدار**: في نشرةٍ يصل فيها المتصفحُ إلى
+# Keycloak باسمٍ والبوّابةُ باسمٍ آخر، تبقى `iss` كما يراها المتصفح وتُجلَب المفاتيحُ
+# من هنا. وبغير ضبطٍ: من جهة الإصدار نفسها.
+KEYCLOAK_INTERNAL_URL = os.environ.get("KEYCLOAK_INTERNAL_URL", KEYCLOAK_ISSUER).rstrip("/")
 
-# A blank signing key would make every forged token verify, so this surface
-# refuses to start rather than starting and refusing every request with an
-# unhandled error. A misconfiguration should be visible at deploy time, not as
-# a 500 per request afterwards.
-if not globals().get("SESSION_TOKEN_KEY"):
-    raise ImproperlyConfigured(
-        "SESSION_TOKEN_KEY must be set: the Gateway verifies access tokens with it"
-    )
+# **ولا إقلاعَ بلا جهةٍ ولا جمهور**: الفراغُ يعني إما رفضَ كلِّ طلبٍ مُصادَقٍ بخطأٍ
+# غيرِ مُعالَج، أو — أسوأ — قبولَ رمزٍ لا يُفحص منه ما يجب. والخللُ يُرى وقتَ النشر.
+for _name in ("KEYCLOAK_ISSUER", "KEYCLOAK_AUDIENCE", "KEYCLOAK_CLIENT_ID"):
+    if not globals()[_name]:
+        raise ImproperlyConfigured(
+            f"{_name} must be set: the Gateway verifies Keycloak access tokens with it"
+        )
+for _name in ("KEYCLOAK_ISSUER", "KEYCLOAK_INTERNAL_URL"):
+    if not globals()[_name].startswith(("http://", "https://")):
+        raise ImproperlyConfigured(
+            f"{_name} must start with http:// or https://, got {globals()[_name]!r}"
+        )
 
 # The one dependency this surface has so far, and how long it may wait for it.
 # A short timeout on purpose: every authenticated request pays it, and a slow

@@ -1,3 +1,4 @@
+
 """The Gateway's client-facing views.
 
 The client talks only to this surface and never learns how many services are
@@ -21,14 +22,13 @@ from api.serializers import (
     ListingPageSerializer,
     VisitAckSerializer,
     VisitEventRequestSerializer,
-    RegistrationStartRequestSerializer,
-    RegistrationStartSerializer,
-    RegistrationVerifyRequestSerializer,
-    RegistrationVerifySerializer,
+    SessionRequestSerializer,
+    SessionSerializer,
 )
 from django.conf import settings
 
-from clients import analytics, catalog_listings, identity
+from clients import analytics, catalog_listings, identity, keycloak
+
 
 
 class MeView(APIView):
@@ -45,9 +45,8 @@ class MeView(APIView):
             200: AccountSerializer,
             401: OpenApiResponse(
                 description="No token, an altered token, or an expired one. "
-                            "A new access token must be obtained before "
-                            "retrying; this contract does not yet carry the "
-                            "endpoint that issues one."
+                            "Sign in again through Keycloak and exchange the "
+                            "new code at POST /api/v1/session."
             ),
             403: OpenApiResponse(
                 description="The account is blocked. Signing in again does "
@@ -61,7 +60,18 @@ class MeView(APIView):
         },
     )
     def get(self, request):
-        payload = AccountSerializer({"account_id": request.user.account_id})
+        # **الاسمُ والنوعُ من identity، والمعرّفُ من الرمز.** معرّفٌ يرجع من
+        # الجارة غيرَ ما في الرمز يعني خطأً هناك، لا حساباً آخر يُعرض هنا.
+        try:
+            account = identity.account_detail(str(request.user.account_id))
+        except DownstreamError as exc:
+            return Response({"detail": str(exc.reason)}, status=503)
+        payload = AccountSerializer({
+            "account_id": request.user.account_id,
+            "display_name": account.get("display_name"),
+            "name": account.get("name"),
+            "account_type": account.get("account_type"),
+        })
         return Response(payload.data)
 
 
@@ -507,98 +517,49 @@ class VisitEventView(APIView):
         return failure or Response(payload, status=201)
 
 
-class _RegistrationView(APIView):
-    """ما يشترك فيه طرفا التسجيل.
+class SessionView(APIView):
+    """رمزُ التفويض من Keycloak ← رمزُ وصول (MELK-0042).
 
-    **غيرُ مُصادَقٍ بقصد**: التسجيلُ يسبق الحساب، فلا رمزَ يُطلب فيه. وهما —
-    مع قياس الزيارة — النقاطُ العامّةُ الوحيدة على هذا السطح.
+    **غيرُ مُصادَقٍ بقصد**: هو الطريقُ إلى الرمز، فلا رمزَ يُطلب فيه. ولا يُنشئ
+    حساباً: الصفُّ يُنشأ عند أول طلبٍ مُصادَق (`authentication.py`)، فمسارٌ واحدٌ
+    يُنشئه لا اثنان.
 
-    **وحالاتُ الجارة تُمرَّر كما هي.** `identity` تُفرِّق حدَّ الرقم عن حدِّ
-    الجهاز بـ`scope`، وتعطُّلَ مزوّد الرسائل بـ`reason` — **وإعادةُ صياغتها هنا
-    تجعل الرسالةَ أعمَّ من رسالة من يعرف**، فيقرأ المُسجِّلُ «تعذّر» ولا يعرف
-    أيَنتظر دقيقةً أم أن التسجيلَ موقوفٌ أصلاً.
+    **ولا يُفصَّل الرفض**: رمزٌ خاطئٌ أو مُستعمَلٌ أو منتهٍ كلُّها 400 واحدة —
+    التفريقُ يقول للمحاوِل أيَّ طرفٍ أصاب، والمستخدمُ لا يفعل بالفرق شيئاً.
     """
 
     authentication_classes = []
     permission_classes = [AllowAny]
+    serializer_class = SessionSerializer
 
-    #: ما يُمرَّر بجسمه. وما عداه يصير 503: عطبٌ لا يَعرف المُسجِّلُ منه شيئاً.
-    PASS_THROUGH = (400, 409, 429, 503)
-
-    def _relay(self, call, payload):
+    @extend_schema(
+        operation_id="createSession",
+        summary="يُبادل رمزَ تفويضٍ من Keycloak برمز وصول",
+        request=SessionRequestSerializer,
+        responses={
+            201: SessionSerializer,
+            400: OpenApiResponse(description="رمزُ التفويض لم يُقبل: خاطئٌ أو "
+                                             "مُستعمَلٌ أو منتهٍ. يُبدأ الدخولُ من جديد."),
+            503: OpenApiResponse(description="Keycloak لم يُجب، فلا جلسة."),
+        },
+    )
+    def post(self, request):
+        form = SessionRequestSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
         try:
-            return None, call(payload)
+            answer = keycloak.exchange_code(**form.validated_data)
+        except keycloak.GrantRejected:
+            return Response({"detail": "رمزُ الدخول لم يُقبل. ابدأ الدخولَ من جديد."},
+                            status=400)
         except DownstreamUnavailable as exc:
-            status = getattr(exc, "status", None)
-            if status in self.PASS_THROUGH:
-                body = getattr(exc, "payload", None) or {
-                    "detail": "تعذّر إتمامُ الطلب."
-                }
-                return Response(body, status=status), None
-            raise
-
-
-class RegistrationStartView(_RegistrationView):
-    """يبدأ التسجيل: رقمٌ وبصمةُ جهازٍ ⟵ تحدٍّ."""
-
-    serializer_class = RegistrationStartSerializer
-
-    @extend_schema(
-        operation_id="startRegistration",
-        summary="يبدأ التسجيل برقم موبايل، ويُرسل رمزاً لمرة واحدة",
-        request=RegistrationStartRequestSerializer,
-        responses={
-            201: RegistrationStartSerializer,
-            400: OpenApiResponse(description="رقمٌ غيرُ صالح أو بصمةُ جهازٍ ناقصة."),
-            429: OpenApiResponse(
-                description="تجاوزُ الحدّ. و`scope` يقول: الرقمُ أم الجهاز."
-            ),
-            503: OpenApiResponse(
-                description="تعطُّلُ مزوّد الرسائل — **ولا تسجيلَ جديد**. "
-                            "و`reason` يسمّي السبب."
-            ),
-        },
-    )
-    def post(self, request):
-        form = RegistrationStartRequestSerializer(data=request.data)
-        form.is_valid(raise_exception=True)
-        relayed, answer = self._relay(
-            identity.registration_start, dict(form.validated_data)
-        )
-        if relayed is not None:
-            return relayed
-        return Response(answer, status=201)
-
-
-class RegistrationVerifyView(_RegistrationView):
-    """يُتمّ التسجيل: رمزٌ واسمٌ رباعيٌّ ونوعُ حساب ⟵ حسابٌ ورمزُ وصول.
-
-    **ورسالةُ الرمز واحدةٌ للخاطئ والمنتهي والمُستهلَك** في الجارة بقصد، ولا
-    تُفصَّل هنا: تفريقُها يقول للمحاوِل أيَّ طرفٍ أصاب.
-    """
-
-    serializer_class = RegistrationVerifySerializer
-
-    @extend_schema(
-        operation_id="verifyRegistration",
-        summary="يتحقق من الرمز ويُنشئ الحساب بالاسم الرباعي ونوعه",
-        request=RegistrationVerifyRequestSerializer,
-        responses={
-            200: RegistrationVerifySerializer,
-            201: RegistrationVerifySerializer,
-            400: OpenApiResponse(
-                description="رمزٌ غيرُ صالح أو منتهٍ، أو حقلٌ ناقص. "
-                            "**ورسالةٌ واحدةٌ للثلاثة بقصد.**"
-            ),
-            503: _DOWNSTREAM,
-        },
-    )
-    def post(self, request):
-        form = RegistrationVerifyRequestSerializer(data=request.data)
-        form.is_valid(raise_exception=True)
-        relayed, answer = self._relay(
-            identity.registration_verify, dict(form.validated_data)
-        )
-        if relayed is not None:
-            return relayed
-        return Response(answer, status=201 if answer.get("created") else 200)
+            return Response({"detail": f"{exc.service} could not be reached"}, status=503)
+        body = {
+            "access_token": answer["access_token"],
+            "expires_in": int(answer.get("expires_in") or 0),
+        }
+        if answer.get("id_token"):
+            body["id_token"] = answer["id_token"]
+        # **ورمزُ التجديد لا يُعاد** إلى الويب في هذه الخطوة: الجلسةُ تنتهي بانتهاء
+        # رمز الوصول، وKeycloak يُدخِل صاحبَ جلسته ثانيةً بلا كلمة مرور. والتجديدُ
+        # عملٌ يُقرَّر مع تذكرة 09، لا سرٌّ يُحفظ في المتصفح بلا من يستعمله.
+        return Response(SessionSerializer(body).data, status=201)

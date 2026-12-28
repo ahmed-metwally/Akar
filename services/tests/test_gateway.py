@@ -24,7 +24,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 # A stand-in for the identity service, on an ephemeral port. Not a mock: the
 # Gateway must really cross the network to ask whether an account is blocked,
 # because the behaviour under test is what happens when that crossing fails.
-identity_state = {"blocked": False, "mode": "ok"}
+identity_state = {"blocked": False, "mode": "ok",
+                  # حساباتٌ بلا صفٍّ بعد (أولُ دخولٍ بـKeycloak)، وما وصل لإنشائها.
+                  "unprovisioned": set(), "provisioned": []}
 
 
 class _Identity(BaseHTTPRequestHandler):
@@ -33,8 +35,27 @@ class _Identity(BaseHTTPRequestHandler):
         # Only the contracted path. A stand-in that answers anything lets a
         # wrong URL in the client module pass every test and fail in
         # production, where the real service 404s.
-        if not re.fullmatch(r"/internal/accounts/[^/]+/status", self.path):
+        detail = re.fullmatch(r"/internal/accounts/([^/]+)", self.path)
+        if detail:
+            # الاسمُ والنوعُ لـ`/me` (صفحةُ الحساب). **و`detail_down` يُسقطه وحدَه**:
+            # الحظرُ يُجاب فيُقبَل الرمز، ثم يسقط ما بعده — وهذا ما يُختبر.
+            if identity_state.get("detail_down"):
+                self._body(500, b'{"detail": "boom"}')
+                return
+            self._body(200, json.dumps({
+                "account_id": detail.group(1),
+                "name": {"given": "سلمى", "father": "محمود",
+                         "grandfather": "فؤاد", "family": "الشربيني"},
+                "display_name": "سلمى محمود فؤاد الشربيني",
+                "account_type": "owner",
+            }).encode())
+            return
+        status_path = re.fullmatch(r"/internal/accounts/([^/]+)/status", self.path)
+        if not status_path:
             self._body(404, b'{"detail": "no such path"}')
+            return
+        if status_path.group(1) in identity_state["unprovisioned"]:
+            self._body(404, b'{"detail": "no such account"}')
             return
         if mode == "hang":
             time.sleep(2)
@@ -50,6 +71,19 @@ class _Identity(BaseHTTPRequestHandler):
                 200,
                 json.dumps({"is_blocked": identity_state["blocked"]}).encode(),
             )
+
+    def do_POST(self):  # noqa: N802 - BaseHTTPRequestHandler's own spelling
+        # إنشاءُ الصفّ عند أول دخول (MELK-0042 · تذكرة 04) — المسارُ المتعاقَدُ وحدَه.
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length) if length else b"{}"
+        if self.path != "/internal/accounts":
+            self._body(404, b'{"detail": "no such path"}')
+            return
+        body = json.loads(raw.decode("utf-8"))
+        identity_state["provisioned"].append(body)
+        identity_state["unprovisioned"].discard(body.get("account_id"))
+        self._body(201, json.dumps({"account_id": body.get("account_id"),
+                                    "created": True}).encode())
 
     def _body(self, status, payload):
         try:
@@ -84,6 +118,76 @@ class _QuietServer(ThreadingHTTPServer):
 
 identity = _QuietServer(("127.0.0.1", 0), _Identity)
 threading.Thread(target=identity.serve_forever, daemon=True).start()
+
+
+# بديلٌ لـKeycloak (MELK-0042): مفاتيحُ JWKS ونقطةُ تبادل الرمز. **ومفاتيحُ الاختبار
+# تُولَّد هنا** — بلا شبكةٍ ولا Keycloak حقيقيّ في الطقم (تذكرة 02).
+from cryptography.hazmat.primitives.asymmetric import rsa  # noqa: E402
+import jwt  # noqa: E402
+
+SIGNING_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+OTHER_KEY = rsa.generate_private_key(public_exponent=65537, key_size=2048)
+KID = "test-kid-1"
+
+
+def _public_jwk(key, kid):
+    entry = json.loads(jwt.algorithms.RSAAlgorithm.to_jwk(key.public_key()))
+    entry.update(kid=kid, use="sig", alg="RS256")
+    return entry
+
+
+keycloak_state = {"mode": "ok", "jwks_hits": 0, "token_mode": "ok", "last_form": None}
+
+
+class _Keycloak(BaseHTTPRequestHandler):
+    def do_GET(self):  # noqa: N802
+        if self.path != "/realms/melk/protocol/openid-connect/certs":
+            self._body(404, b'{"error": "not found"}')
+            return
+        keycloak_state["jwks_hits"] += 1
+        if keycloak_state["mode"] == "down":
+            self._body(503, b'{"error": "down"}')
+            return
+        self._body(200, json.dumps({"keys": [_public_jwk(SIGNING_KEY, KID)]}).encode())
+
+    def do_POST(self):  # noqa: N802
+        length = int(self.headers.get("Content-Length") or 0)
+        raw = self.rfile.read(length).decode("ascii") if length else ""
+        if self.path != "/realms/melk/protocol/openid-connect/token":
+            self._body(404, b'{"error": "not found"}')
+            return
+        from urllib.parse import parse_qs
+        keycloak_state["last_form"] = {k: v[0] for k, v in parse_qs(raw).items()}
+        mode = keycloak_state["token_mode"]
+        if mode == "invalid_grant":
+            self._body(400, b'{"error": "invalid_grant", "error_description": "Code not valid"}')
+        elif mode == "down":
+            self._body(500, b'{"error": "boom"}')
+        else:
+            self._body(200, json.dumps({
+                "access_token": "issued-access-token", "expires_in": 900,
+                "refresh_token": "never-relayed", "id_token": "issued-id-token",
+                "token_type": "Bearer",
+            }).encode())
+
+    def _body(self, status, payload):
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        except ConnectionError:
+            return
+
+    def log_message(self, *args):
+        pass
+
+
+keycloak = _QuietServer(("127.0.0.1", 0), _Keycloak)
+threading.Thread(target=keycloak.serve_forever, daemon=True).start()
+ISSUER = f"http://127.0.0.1:{keycloak.server_address[1]}/realms/melk"
+AUDIENCE = "melk-gateway"
 
 
 # بديلٌ لخدمة `analytics` (MELK-0051). **وما يُحفظ هنا هو الحمولةُ كما وصلت** —
@@ -134,7 +238,12 @@ analytics = _QuietServer(("127.0.0.1", 0), _Analytics)
 threading.Thread(target=analytics.serve_forever, daemon=True).start()
 
 os.environ.setdefault("DJANGO_SECRET_KEY", "test-only")
-os.environ.setdefault("SESSION_TOKEN_KEY", "test-signing-key")
+os.environ["KEYCLOAK_ISSUER"] = ISSUER
+os.environ["KEYCLOAK_AUDIENCE"] = AUDIENCE
+os.environ["KEYCLOAK_CLIENT_ID"] = "melk-web"
+os.environ["KEYCLOAK_CLIENT_SECRET"] = "test-client-secret"
+os.environ["KEYCLOAK_TIMEOUT_SECONDS"] = "0.5"
+os.environ.pop("KEYCLOAK_INTERNAL_URL", None)
 os.environ.setdefault("DJANGO_ALLOWED_HOSTS", "testserver")
 os.environ["IDENTITY_BASE_URL"] = f"http://127.0.0.1:{identity.server_address[1]}"
 os.environ["IDENTITY_TIMEOUT_SECONDS"] = "0.3"
@@ -152,12 +261,31 @@ django.setup()
 
 from django.test import Client, override_settings  # noqa: E402
 
-from _shared.session_token import issue_access_token  # noqa: E402
+from api.tokens import keys as key_cache  # noqa: E402
 from django.conf import settings  # noqa: E402
 from django.core.exceptions import ImproperlyConfigured  # noqa: E402
 from django.db import connection  # noqa: E402
 
 ok = fail = 0
+
+
+GOOD_SUB = "11111111-1111-1111-1111-111111111111"
+
+
+def mint(sub=GOOD_SUB, *, key=None, kid=KID, alg="RS256", drop=(), ttl=900, **claims):
+    """رمزٌ بشكل رمز وصول Keycloak، موقَّعٌ بمفتاح الاختبار — أو بما يُطلب كسرُه."""
+    now = int(time.time())
+    body = {"iss": ISSUER, "aud": [AUDIENCE, "account"], "sub": sub, "typ": "Bearer",
+            "azp": "melk-web", "iat": now, "exp": now + ttl,
+            "email": "salma@example.com", "phone": "01012345678",
+            "given_name": "سلمى", "father_name": "محمود",
+            "grandfather_name": "فؤاد", "family_name": "الشربيني",
+            "account_type": "owner", **claims}
+    for name in drop:
+        body.pop(name, None)
+    headers = {"kid": kid} if kid is not None else {}
+    return jwt.encode(body, key if key is not None else SIGNING_KEY,
+                      algorithm=alg, headers=headers)
 
 
 def check(name, cond, extra=""):
@@ -224,13 +352,10 @@ EXPECTED_PATHS = {
     # (MELK-0025). ولا مسارَ ربطٍ بحساب: الربطُ في مسار تسجيل الدخول، لأن نقطةً
     # عامّةً تربط زائراً بحسابٍ تجعل أيَّ أحدٍ ينسب تصفُّحَه إلى حسابِ غيره.
     "/api/v1/visits",
-    # التسجيل (تذكرة 252): **عامٌّ بالضرورة لا بالاختيار** — لا حسابَ بعدُ فلا
-    # رمزَ يُصادَق به، فبابُ الدخول الأولُ مفتوحٌ أو لا يُدخَل منه أحد. **وكتابةٌ
-    # فقط ومساران لا ثلاثة**: إعادةُ إرسال الرمز تُعاد من `start` نفسِه لا من
-    # مسارٍ ثالث، لأن مسارَ إعادةٍ مستقلّاً يُستعمل عدّاً للأرقام المسجَّلة.
-    # والحدُّ من التكرار في `identity` خلف البوّابة لا هنا (تذكرة 65).
-    "/api/v1/registration/start",
-    "/api/v1/registration/verify",
+    # الجلسة (MELK-0042): رمزُ تفويضٍ من Keycloak ← رمزُ وصول. **غيرُ مُصادَقٍ
+    # بقصد** لأنه الطريقُ إلى الرمز. والتسجيلُ صفحةُ Keycloak، فلا نقطةَ له هنا —
+    # **ونقطتا الرمز لمرةٍ (`registration/start` و`verify`) سقطتا**: القرارُ ألغى الـOTP.
+    "/api/v1/session",
 }
 declared = set(CONTRACT["paths"])
 check("the published surface is exactly the paths this test expects",
@@ -258,13 +383,23 @@ for console_path in (
 
 print("\n=== 3. a valid token is admitted ===")
 identity_state.update(blocked=False, mode="ok")
-token = issue_access_token("11111111-1111-1111-1111-111111111111")
+token = mint()
 response = client.get("/api/v1/me", headers={"authorization": f"Bearer {token}"})
 check("a valid token is served, not refused",
       response.status_code == 200, f"got {response.status_code} {response.content[:120]}")
 check("the answer names the account the token carries",
       response.json().get("account_id") == "11111111-1111-1111-1111-111111111111",
       repr(response.content[:120]))
+check("ومعه الاسمُ الرباعيُّ ونوعُ الحساب من identity",
+      response.json().get("display_name") == "سلمى محمود فؤاد الشربيني"
+      and response.json().get("name", {}).get("family") == "الشربيني"
+      and response.json().get("account_type") == "owner",
+      repr(response.content[:200]))
+identity_state["detail_down"] = True
+response_down = client.get("/api/v1/me", headers={"authorization": f"Bearer {token}"})
+identity_state["detail_down"] = False
+check("وقراءةُ الحساب الساقطة ⇒ 503 معلنةٌ لا 500",
+      response_down.status_code == 503, f"got {response_down.status_code}")
 # Kept for case 12: the contract is measured against this, the actual bytes the
 # server produced, and never against an example written by hand.
 served_body = response.json()
@@ -279,11 +414,12 @@ check("the refusal does not say which part of the token was wrong",
       response.content.decode()[:120])
 
 print("\n=== 5. a token past its expiry ===")
-stale = issue_access_token("11111111-1111-1111-1111-111111111111", ttl_seconds=-1)
+# أبعدُ من سماحية الساعة (`LEEWAY_SECONDS`)، وإلا قُبل بحقّ.
+stale = mint(ttl=-120)
 response = client.get("/api/v1/me", headers={"authorization": f"Bearer {stale}"})
 check("an expired token is refused with 401", response.status_code == 401,
       f"got {response.status_code}")
-check("expiry is said plainly, so the client refreshes instead of signing in again",
+check("expiry is said plainly, so the client signs in again instead of reporting a forgery",
       "expired" in response.content.decode().lower(), response.content.decode()[:120])
 
 print("\n=== 6. the wrong scheme ===")
@@ -340,46 +476,58 @@ check("a missing is_blocked field does not open the door",
       response.status_code != 200, f"got {response.status_code}")
 
 print("\n=== 8c. correctly signed tokens that still must not be accepted ===")
-# These are signed with the real key, so only the claims are wrong. The signing
-# is re-implemented here from the documented format rather than imported from
-# session_token: the format is the contract between this service and the
-# issuer (#65), so a test that re-derives it independently can disagree with
-# the module — which is the whole point — and it keeps this file off the
-# module's private helpers, as `01-registration-identity/spec.md` §قرارات
-# الاختبار requires.
-def forge(claims: dict) -> str:
-    payload = json.dumps(claims, separators=(",", ":"), sort_keys=True).encode()
-    body = base64.urlsafe_b64encode(payload).decode().rstrip("=")
-    mac = hmac.new(
-        settings.SESSION_TOKEN_KEY.encode(), payload, hashlib.sha256
-    ).digest()
-    return f"{body}.{base64.urlsafe_b64encode(mac).decode().rstrip('=')}"
-
-
-good_sub = "11111111-1111-1111-1111-111111111111"
-later = int(time.time()) + 900
+# Signed with the real test key, so only the claims are wrong. The first case
+# proves the minting helper can produce something that IS accepted — or every
+# refusal below would pass for the wrong reason. `iss` and `aud` were never
+# checked under the shared key (it carried neither), so those are new coverage
+# (ticket 02), not moved coverage.
 identity_state.update(blocked=False, mode="ok")
-
-# The forging helper must be able to produce something that IS accepted, or
-# every case below would pass for the wrong reason.
-response = client.get(
-    "/api/v1/me",
-    headers={"authorization": f"Bearer {forge({'v': 1, 'sub': good_sub, 'exp': later})}"},
-)
-check("the independently forged well-formed token is accepted",
+response = client.get("/api/v1/me", headers={"authorization": f"Bearer {mint()}"})
+check("the independently minted well-formed token is accepted",
       response.status_code == 200, f"got {response.status_code}")
 
-for label, claims in (
-    ("an unsupported format version", {"v": 99, "sub": good_sub, "exp": later}),
-    ("no account in the token", {"v": 1, "exp": later}),
-    ("an account that is not a UUID", {"v": 1, "sub": "not-a-uuid", "exp": later}),
-    ("an expiry that is text, not a number", {"v": 1, "sub": good_sub, "exp": "9999999999"}),
-    ("no expiry at all", {"v": 1, "sub": good_sub}),
+for label, bad in (
+    ("a foreign issuer", mint(iss="http://127.0.0.1:1/realms/other")),
+    ("an issuer differing only by a trailing slash", mint(iss=ISSUER + "/")),
+    ("a foreign audience", mint(aud=["account"])),
+    ("no audience at all", mint(drop=("aud",))),
+    ("no account in the token", mint(drop=("sub",))),
+    ("an account that is not a UUID", mint(sub="not-a-uuid")),
+    ("an expiry that is text, not a number", mint(exp="9999999999")),
+    ("no expiry at all", mint(drop=("exp",))),
+    ("an ID token, not an access token", mint(typ="ID")),
+    ("a refresh token, not an access token", mint(typ="Refresh")),
 ):
-    response = client.get(
-        "/api/v1/me", headers={"authorization": f"Bearer {forge(claims)}"}
-    )
+    response = client.get("/api/v1/me", headers={"authorization": f"Bearer {bad}"})
     check(f"a correctly signed token with {label} is refused",
+          response.status_code == 401, f"got {response.status_code}")
+
+# **والخوارزميةُ من قائمتنا لا من الرأس.** الثغرتان المعروفتان في JWT: `none`،
+# وHS256 يُتحقَّق منه بالمفتاح العامّ نفسِه سرّاً — وهو منشورٌ في JWKS لأيِّ أحد.
+from cryptography.hazmat.primitives import serialization  # noqa: E402
+
+public_pem = SIGNING_KEY.public_key().public_bytes(
+    serialization.Encoding.PEM, serialization.PublicFormat.SubjectPublicKeyInfo)
+header_b64 = base64.urlsafe_b64encode(
+    json.dumps({"alg": "HS256", "kid": KID, "typ": "JWT"}).encode()).rstrip(b"=")
+payload_b64 = mint().split(".")[1].encode()
+confused = header_b64 + b"." + payload_b64
+confused_sig = base64.urlsafe_b64encode(
+    hmac.new(public_pem, confused, hashlib.sha256).digest()).rstrip(b"=")
+unsigned_header = base64.urlsafe_b64encode(
+    json.dumps({"alg": "none", "kid": KID}).encode()).rstrip(b"=")
+for label, bad in (
+    ("HS256 keyed with the published public key",
+     (confused + b"." + confused_sig).decode()),
+    ("alg none and no signature", (unsigned_header + b"." + payload_b64 + b".").decode()),
+    ("alg none and a leftover signature",
+     (unsigned_header + b"." + payload_b64 + b"." + confused_sig).decode()),
+    ("a valid signature from a key that is not ours, under our key id",
+     mint(key=OTHER_KEY)),
+    ("no key id in the header", mint(kid=None)),
+):
+    response = client.get("/api/v1/me", headers={"authorization": f"Bearer {bad}"})
+    check(f"a token with {label} is refused with 401",
           response.status_code == 401, f"got {response.status_code}")
 
 print("\n=== 8d. the same token, rewritten ===")
@@ -389,14 +537,94 @@ print("\n=== 8d. the same token, rewritten ===")
 # per-device logout (story 15) would be keyed on — so one accepted rewrite
 # makes that key unbounded.
 identity_state.update(blocked=False, mode="ok")
-encoded, _, signature = token.partition(".")
+header_part, payload_part, signature = token.split(".")
 for junk in ("*", "!", "%", " ", "\n"):
-    rewritten = f"{encoded[:6]}{junk}{encoded[6:]}.{signature}"
+    # **في الحمولة**: هناك تُقرأ الهوية. وJWS يوقّع النصَّ المرمَّز، فالتوقيعُ هو ما
+    # يُسقطه — وهذا القسمُ يبقى ليُمسك صيغةً توقّع ما بعد الفكّ إن عادت يوماً.
+    rewritten = f"{header_part}.{payload_part[:6]}{junk}{payload_part[6:]}.{signature}"
     response = client.get(
         "/api/v1/me", headers={"authorization": f"Bearer {rewritten}"}
     )
     check(f"a token rewritten with {junk!r} is refused",
           response.status_code == 401, f"got {response.status_code}")
+
+print("\n=== 8e. Keycloak's keys: warm, cold, and a key nobody knows ===")
+# ticket 01's three states, said apart because mixing them reads as a session
+# outliving a ban. The cache is reset to model a fresh process.
+identity_state.update(blocked=False, mode="ok")
+key_cache.clear()
+keycloak_state["mode"] = "ok"
+warm = client.get("/api/v1/me", headers={"authorization": f"Bearer {token}"})
+check("a cold cache fetches the keys once and admits the token",
+      warm.status_code == 200, f"got {warm.status_code}")
+keycloak_state["mode"] = "down"
+hits_before = keycloak_state["jwks_hits"]
+still = client.get("/api/v1/me", headers={"authorization": f"Bearer {token}"})
+check("with the key cached, Keycloak being down does not lock anybody out",
+      still.status_code == 200, f"got {still.status_code}")
+check("and the cached key is used without asking Keycloak again",
+      keycloak_state["jwks_hits"] == hits_before,
+      f"hits {hits_before} -> {keycloak_state['jwks_hits']}")
+# **بعد نافذة إعادة الجلب**: داخلها أجاب Keycloak للتوّ بغير هذا المفتاح، فهو 401
+# بحقّ (الفحصُ الأخير في هذا القسم). وما يُختبر هنا مفتاحٌ تدوَّر وKeycloak ساقط.
+from api import tokens as tokens_module  # noqa: E402
+_window = tokens_module.REFETCH_SECONDS
+tokens_module.REFETCH_SECONDS = 0
+unknown = client.get("/api/v1/me",
+                     headers={"authorization": f"Bearer {mint(kid='rotated-kid')}"})
+tokens_module.REFETCH_SECONDS = _window
+check("a key id not in the cache, with Keycloak down, fails closed with 503",
+      unknown.status_code == 503, f"got {unknown.status_code}")
+key_cache.clear()
+cold = client.get("/api/v1/me", headers={"authorization": f"Bearer {token}"})
+check("a cold cache with Keycloak down fails closed with 503",
+      cold.status_code == 503, f"got {cold.status_code}")
+check("and says Keycloak is the dependency that failed",
+      "keycloak" in cold.content.decode().lower(), cold.content.decode()[:160])
+check("and does not let the request through", cold.status_code != 200)
+keycloak_state["mode"] = "ok"
+key_cache.clear()
+first_unknown = client.get(
+    "/api/v1/me", headers={"authorization": f"Bearer {mint(kid='nobody-kid')}"})
+hits_after_first = keycloak_state["jwks_hits"]
+for _ in range(5):
+    client.get("/api/v1/me", headers={"authorization": f"Bearer {mint(kid='nobody-kid')}"})
+check("a key id Keycloak does not publish is refused with 401",
+      first_unknown.status_code == 401, f"got {first_unknown.status_code}")
+check("and a burst of unknown key ids does not become a burst of calls to Keycloak",
+      keycloak_state["jwks_hits"] == hits_after_first,
+      f"{hits_after_first} -> {keycloak_state['jwks_hits']}")
+key_cache.clear()
+
+print("\n=== 8f. the account row is created at first sign-in, once ===")
+# ticket 04: app_user.id = sub. A verified token for an account identity has no
+# row for is the first request after registration in Keycloak.
+fresh_sub = "22222222-2222-4222-8222-222222222222"
+identity_state.update(blocked=False, mode="ok", provisioned=[])
+identity_state["unprovisioned"] = {fresh_sub}
+first = client.get("/api/v1/me", headers={"authorization": f"Bearer {mint(fresh_sub)}"})
+check("the first request of a new account is served, not refused",
+      first.status_code == 200, f"got {first.status_code} {first.content[:160]}")
+sent = identity_state["provisioned"][0] if identity_state["provisioned"] else {}
+check("the row is created under the token's subject as its id",
+      sent.get("account_id") == fresh_sub, repr(sent)[:200])
+check("with the four name parts, phone, email and type from the token",
+      sent.get("given_name") == "سلمى" and sent.get("family_name") == "الشربيني"
+      and sent.get("father_name") == "محمود" and sent.get("grandfather_name") == "فؤاد"
+      and sent.get("phone") == "01012345678" and sent.get("email") == "salma@example.com"
+      and sent.get("account_type") == "owner", repr(sent)[:300])
+check("and nothing else from the token — no issuer, no realm (MELK-0042 migration plan)",
+      not ({"iss", "realm", "azp", "aud"} & set(sent)), sorted(sent))
+client.get("/api/v1/me", headers={"authorization": f"Bearer {mint(fresh_sub)}"})
+check("a second request does not create it again",
+      len(identity_state["provisioned"]) == 1, f"{len(identity_state['provisioned'])} creations")
+identity_state["unprovisioned"] = {fresh_sub}
+identity_state["blocked"] = True
+banned_new = client.get("/api/v1/me", headers={"authorization": f"Bearer {mint(fresh_sub)}"})
+check("creation does not skip the ban check: asked again after it, and 403",
+      banned_new.status_code == 403, f"got {banned_new.status_code}")
+identity_state.update(blocked=False, provisioned=[])
+identity_state["unprovisioned"] = set()
 
 print("\n=== 9. identity is gone entirely ===")
 # Pointed at a port that was bound and released, rather than shutting the
@@ -437,35 +665,41 @@ check("the identity middleware is absent: there is no connection to set it on",
 check("django.contrib.admin is not installed (MELK-0025)",
       "django.contrib.admin" not in settings.INSTALLED_APPS)
 
-print("\n=== 10b. a surface with no signing key refuses to start ===")
-# A blank key would make every forged token verify. Caught at start-up rather
-# than per request: a misconfiguration should stop a deploy, not turn into a
-# 500 on every call afterwards.
-boot = subprocess.run(
-    [sys.executable, "-c", "import django; django.setup()"],
-    capture_output=True, text=True,
-    env={**os.environ, "SESSION_TOKEN_KEY": "",
-         "DJANGO_SETTINGS_MODULE": "config.settings",
-         "PYTHONPATH": os.environ.get("PYTHONPATH", "")},
-)
-check("the process refuses to start without a signing key",
-      boot.returncode != 0, f"exited {boot.returncode}")
-check("and says which setting is missing",
-      "SESSION_TOKEN_KEY" in boot.stderr, boot.stderr[-200:])
+print("\n=== 10b. a surface with no issuer or audience refuses to start ===")
+# There is no signing secret any more (MELK-0042): the private key is Keycloak's.
+# What a blank value would break now is the issuer or audience check — an empty
+# audience accepts a token minted for any client of the realm. Caught at
+# start-up, so a misconfiguration stops a deploy instead of a 500 per request.
+for missing in ("KEYCLOAK_ISSUER", "KEYCLOAK_AUDIENCE", "KEYCLOAK_CLIENT_ID"):
+    boot = subprocess.run(
+        [sys.executable, "-c", "import django; django.setup()"],
+        capture_output=True, text=True,
+        env={**os.environ, missing: "",
+             "DJANGO_SETTINGS_MODULE": "config.settings",
+             "PYTHONPATH": os.environ.get("PYTHONPATH", "")},
+    )
+    check(f"the process refuses to start without {missing}",
+          boot.returncode != 0, f"exited {boot.returncode}")
+    check(f"and says {missing} is the missing setting",
+          missing in boot.stderr, boot.stderr[-200:])
 
 print("\n=== 10c. a dependency URL with no scheme refuses to start ===")
 # One typo in one environment variable — identity.svc for http://identity.svc —
 # otherwise passes start-up, answers /readyz with 200, and turns every
 # authenticated request into a 500 the contract never declares.
-for bad in ("identity.svc", "identity:8000/", ""):
+for name, bad in (("IDENTITY_BASE_URL", "identity.svc"),
+                  ("IDENTITY_BASE_URL", "identity:8000/"),
+                  ("IDENTITY_BASE_URL", ""),
+                  ("KEYCLOAK_ISSUER", "localhost:8080/realms/melk"),
+                  ("KEYCLOAK_INTERNAL_URL", "keycloak:8080/realms/melk")):
     boot = subprocess.run(
         [sys.executable, "-c", "import django; django.setup()"],
         capture_output=True, text=True,
-        env={**os.environ, "IDENTITY_BASE_URL": bad,
+        env={**os.environ, name: bad,
              "DJANGO_SETTINGS_MODULE": "config.settings",
              "PYTHONPATH": os.environ.get("PYTHONPATH", "")},
     )
-    check(f"IDENTITY_BASE_URL={bad!r} stops the process at start-up",
+    check(f"{name}={bad!r} stops the process at start-up",
           boot.returncode != 0, f"exited {boot.returncode}")
 
 print("\n=== 11. the probes on a surface with no schema ===")
@@ -536,6 +770,53 @@ check("وجارٌ ساقطٌ يصير 503 معلنةً في العقد", gone.st
       f"status={gone.status_code}")
 analytics_state["mode"] = "ok"
 
+print("\n=== 11e. the session: Keycloak's code for an access token ===")
+VERIFIER = "v" * 43
+CALLBACK = "http://localhost:3000/api/auth/callback"
+keycloak_state.update(token_mode="ok", last_form=None)
+made = client.post("/api/v1/session", data=json.dumps(
+    {"code": "the-code", "code_verifier": VERIFIER, "redirect_uri": CALLBACK}),
+    content_type="application/json")
+check("a code Keycloak accepts becomes 201 with an access token",
+      made.status_code == 201 and made.json().get("access_token") == "issued-access-token",
+      f"{made.status_code} {made.content[:160]}")
+check("with its lifetime and the ID token for sign-out",
+      made.json().get("expires_in") == 900 and made.json().get("id_token") == "issued-id-token",
+      repr(made.content[:200]))
+check("and the refresh token is not handed to the browser",
+      "refresh" not in made.content.decode(), made.content.decode()[:200])
+form = keycloak_state["last_form"] or {}
+check("the exchange carries the PKCE verifier and the client secret, from here only",
+      form.get("code_verifier") == VERIFIER and form.get("client_secret") == "test-client-secret"
+      and form.get("grant_type") == "authorization_code" and form.get("redirect_uri") == CALLBACK,
+      repr({k: v for k, v in form.items() if k != "client_secret"}))
+session_body = made.json()
+
+keycloak_state["token_mode"] = "invalid_grant"
+rejected = client.post("/api/v1/session", data=json.dumps(
+    {"code": "used-code", "code_verifier": VERIFIER, "redirect_uri": CALLBACK}),
+    content_type="application/json")
+check("a code Keycloak refuses is 400", rejected.status_code == 400,
+      f"got {rejected.status_code}")
+check("and Keycloak's reason is not relayed",
+      "invalid_grant" not in rejected.content.decode()
+      and "Code not valid" not in rejected.content.decode(), rejected.content.decode()[:160])
+
+keycloak_state["token_mode"] = "down"
+down = client.post("/api/v1/session", data=json.dumps(
+    {"code": "c", "code_verifier": VERIFIER, "redirect_uri": CALLBACK}),
+    content_type="application/json")
+check("Keycloak failing is 503, not the visitor's fault",
+      down.status_code == 503, f"got {down.status_code}")
+keycloak_state.update(token_mode="ok", last_form=None)
+short = client.post("/api/v1/session", data=json.dumps(
+    {"code": "c", "code_verifier": "short", "redirect_uri": CALLBACK}),
+    content_type="application/json")
+check("a verifier outside PKCE's 43-128 characters is refused here with 400",
+      short.status_code == 400, f"got {short.status_code}")
+check("without a call to Keycloak", keycloak_state["last_form"] is None,
+      repr(keycloak_state["last_form"]))
+
 print("\n=== 12. the served bytes match the deposited contract ===")
 # §ت-6 asks for contract tests on real serialization snapshots rather than
 # hand-written ones. So the subject here is `served_body` from case 3 — what
@@ -546,8 +827,11 @@ try:
     # format_checker, or `format: uuid` in the contract is an annotation the
     # validator ignores — and the snapshot check would not see the one breach
     # a generated client cannot survive.
+    # **و`components` معه** كي تنحلّ `$ref` (الاسمُ ونوعُ الحساب) على العقد
+    # نفسه، لا أن يسقط التحقُّق على مرجعٍ لا يجده.
     jsonschema.validate(
-        served_body, account_schema, format_checker=jsonschema.FormatChecker()
+        served_body, {**account_schema, "components": CONTRACT["components"]},
+        format_checker=jsonschema.FormatChecker(),
     )
 except jsonschema.ValidationError as exc:
     schema_error = exc
@@ -563,7 +847,20 @@ missing = set(account_schema.get("required", [])) - set(served_body)
 check("the response sends every field the contract marks required",
       missing == set(), f"missing: {sorted(missing)}")
 
+session_schema = CONTRACT["components"]["schemas"]["Session"]
+session_error = None
+try:
+    jsonschema.validate(session_body, {**session_schema, "components": CONTRACT["components"]})
+except jsonschema.ValidationError as exc:
+    session_error = exc
+check("the real session answer validates against the contract's Session schema",
+      session_error is None, str(session_error)[:200])
+check("and sends no field the contract does not declare",
+      set(session_body) <= set(session_schema["properties"]),
+      sorted(set(session_body) - set(session_schema["properties"])))
+
 identity.shutdown()
+keycloak.shutdown()
 
 print(f"\n{ok} passed, {fail} failed")
 raise SystemExit(1 if fail else 0)
