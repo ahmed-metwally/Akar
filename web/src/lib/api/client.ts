@@ -46,7 +46,9 @@ async function withLength(request: Request): Promise<Response> {
   return fetch(request.url, {
     method: request.method,
     headers: request.headers,
-    body: await request.text(),
+    // **بايتاتٌ لا نصّ**: مستندُ المالك صورةٌ أو PDF، و`text()` يفكّه UTF-8
+    // فيستبدل كلَّ بايتٍ لا يصحّ فيه — فيصل الملفُّ تالفاً بطولٍ صحيح.
+    body: await request.arrayBuffer(),
     signal: request.signal,
   });
 }
@@ -175,4 +177,110 @@ export async function verifyRegistration(input: VerifyInput): Promise<VerifyResu
   // تُفرَّق هنا — وتفريقُها يقول للمحاوِل أيَّ طرفٍ أصاب.
   if (response?.status === 400) return { ok: false, failure: "invalid_code" };
   return { ok: false, failure: "unavailable" };
+}
+
+// ═════════════ الحساب (صفحةُ `/account`) ═════════════
+//
+// **والرمزُ يأتي من كعكةٍ `httpOnly` يقرؤها الخادم** (`lib/session.ts`)، ويُمرَّر
+// هنا ترويسةً — فلا يمرّ بالمتصفح ولا يُكتب في الصفحة.
+
+export type AccountType = "owner" | "developer";
+
+export type Account = {
+  accountId: string;
+  displayName: string;
+  name: { given: string; father: string; grandfather: string; family: string };
+  accountType: AccountType;
+};
+
+/** `signed_out`: لا رمزَ صالح — انتهى أو زُوِّر · `blocked` · `unavailable`. */
+export type AccountResult =
+  | { ok: true; account: Account }
+  | { ok: false; failure: "signed_out" | "blocked" | "unavailable" };
+
+function bearer(token: string) {
+  return { Authorization: `Bearer ${token}` };
+}
+
+export async function getCurrentAccount(token: string): Promise<AccountResult> {
+  try {
+    const { data, response } = await createGatewayClient().GET("/api/v1/me", {
+      headers: bearer(token),
+    });
+    if (data) {
+      return {
+        ok: true,
+        account: {
+          accountId: data.account_id,
+          displayName: data.display_name,
+          name: data.name,
+          accountType: data.account_type,
+        },
+      };
+    }
+    if (response?.status === 401) return { ok: false, failure: "signed_out" };
+    if (response?.status === 403) return { ok: false, failure: "blocked" };
+    return { ok: false, failure: "unavailable" };
+  } catch {
+    // بوّابةٌ لا تُجيب أصلاً: الصفحةُ تقول ذلك ولا تسقط.
+    return { ok: false, failure: "unavailable" };
+  }
+}
+
+export type DocumentKind = "ownership_proof" | "national_id_front" | "national_id_back";
+
+/** رموزٌ مُعدَّدة تُصيِّرها الصفحةُ بنصّها — لا نصَّ من الشبكة في الصفحة. */
+export type UploadFailure =
+  | "signed_out"
+  | "too_large"
+  | "bad_type"
+  | "empty"
+  | "unavailable";
+
+export type UploadResult =
+  | { ok: true; documentId: string; kind: string }
+  | { ok: false; failure: UploadFailure };
+
+/**
+ * يرفع مستندَ إثباتٍ لصاحب الجلسة. **والمالكُ من الرمز لا من النموذج**
+ * (تذكرة #244): لا حقلَ `owner_id` يُرسَل، فلا يُرفع مستندٌ باسم غيره.
+ */
+export async function uploadEvidenceDocument(
+  token: string,
+  kind: DocumentKind,
+  file: Blob,
+  fileName: string,
+): Promise<UploadResult> {
+  try {
+    const { data, response } = await createGatewayClient().POST(
+      "/api/v1/evidence/documents",
+      {
+        headers: bearer(token),
+        // العقدُ يصف `file` نصّاً ثنائياً؛ والجسمُ الحقيقيُّ `FormData` يُبنى هنا.
+        body: { kind, file: "" },
+        bodySerializer: () => {
+          const form = new FormData();
+          form.set("kind", kind);
+          form.set("file", file, fileName);
+          return form;
+        },
+      },
+    );
+    if (data) return { ok: true, documentId: data.document_id, kind: data.kind };
+    switch (response?.status) {
+      case 401:
+        return { ok: false, failure: "signed_out" };
+      case 413:
+        return { ok: false, failure: "too_large" };
+      case 415:
+        return { ok: false, failure: "bad_type" };
+      // **و400 ليست «لم يصل ملف»**: الملفُّ الفارغ يُرَدّ في المُعالِج قبل الشبكة،
+      // فـ400 من البوّابة رفضُ جارةٍ خلفها — وقد كانت فعلاً سياسةَ احتفاظٍ غيرَ
+      // مُدخَلة. ونصٌّ يلوم المستخدمَ على عطبٍ عندنا يجعله يعيد بلا نهاية.
+      default:
+        return { ok: false, failure: "unavailable" };
+    }
+  } catch {
+    return { ok: false, failure: "unavailable" };
+  }
 }

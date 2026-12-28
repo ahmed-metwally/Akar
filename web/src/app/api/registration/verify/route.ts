@@ -1,21 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { verifyRegistration } from "@/lib/api/client";
+import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 
 /**
  * إتمامُ التسجيل — الخادمُ وحدَه (تذكرة #252 · #65).
  *
- * **ورمزُ الوصول لا يصل المتصفحَ قطّ**: يُوضَع في كعكةٍ `httpOnly`، فلا يقرؤه
- * سكربتٌ في الصفحة. **و`localStorage` كان سيُسرِّبه بأولِ ثغرةِ حقنٍ في أيِّ
- * مكوّن** — وهي ثغرةٌ واحدةٌ تكفي لانتحال كلِّ من سجّل.
- *
- * **وهذا أقلُّ ما يُغلق الفجوة لا تصميمُ جلساتٍ نهائي**: MELK-0042 يُحيل
- * الجلساتِ إلى Keycloak (#195–#200)، فتُستبدل هذه الكعكةُ كلُّها.
+ * **ورمزُ الوصول لا يصل المتصفحَ قطّ**: يُوضَع في كعكةٍ `httpOnly` (`lib/session.ts`).
  */
-const SESSION_COOKIE = "melk_session";
-
-/** يُطابق عمرَ الرمز الافتراضيَّ في `_shared/session_token.py` (٩٠٠ ثانية). */
-const SESSION_MAX_AGE = 900;
 
 const TYPES = new Set(["owner", "developer"]);
 
@@ -52,12 +44,6 @@ export async function POST(request: NextRequest) {
   }
 
   const response = NextResponse.redirect(new URL("/account", request.url), 303);
-  response.cookies.set(SESSION_COOKIE, result.accessToken, {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: SESSION_MAX_AGE,
-  });
+  response.cookies.set(SESSION_COOKIE, result.accessToken, sessionCookieOptions);
   return response;
 }

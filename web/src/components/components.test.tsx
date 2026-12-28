@@ -458,6 +458,10 @@ describe("RegisterForm", () => {
     expect(ACCOUNT_TYPES).toHaveLength(2);
   });
 
+  it("والقيمةُ `owner` تُسمّى «فرد» — يسجّل بها الباحثُ ومن يعرض عقارَه", () => {
+    expect(ACCOUNT_TYPES[0]).toMatchObject({ value: "owner", label: "فرد" });
+  });
+
   it("يحمل التحدّي معه، فلا حالةَ في المتصفح", () => {
     const { container } = render(<CodeStep challengeId="c-42" />);
     const hidden = container.querySelector<HTMLInputElement>(
