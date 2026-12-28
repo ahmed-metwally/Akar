@@ -32,3 +32,23 @@ def account_status(account_id: str) -> dict:
         GET /internal/accounts/<id>/status -> {"is_blocked": bool}
     """
     return _client().get_json(f"/internal/accounts/{quote(account_id, safe='')}/status")
+
+
+def registration_start(payload: dict) -> dict:
+    """يبدأ التسجيل: رقمٌ وبصمةُ جهازٍ ⟵ تحدٍّ ومدّةُ صلاحيته.
+
+        POST /registration/start -> {"challenge_id", "expires_in"}
+
+    **وتُمرَّر حالاتُ الحدّ والتعطُّل كما هي** (تذكرة #252): الجارةُ تُفرِّق حدَّ
+    الرقم عن حدِّ الجهاز بـ`scope`، وتعطُّلَ المزوّد بـ`reason`. وإعادةُ صياغتها
+    هنا تجعل الرسالةَ أعمَّ من رسالة من يعرف.
+    """
+    return _client().post_json("/registration/start", payload)
+
+
+def registration_verify(payload: dict) -> dict:
+    """يُتمّ التسجيل: تحدٍّ ورمزٌ والاسمُ الرباعيُّ والنوع ⟵ حسابٌ ورمزُ وصول.
+
+        POST /registration/verify -> {"account_id", "access_token", "created"}
+    """
+    return _client().post_json("/registration/verify", payload)
