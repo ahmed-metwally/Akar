@@ -238,6 +238,29 @@ print("\n=== 6. والنشرُ يُمنع — ورسالتان لأن العلا
 PROP_AREA = scalar("select id from catalog.admin_area where level = 2"
                    " order by id limit 1")
 
+# **واسمُ الحساب يُكتب بالشكل القائم، لا بشكلٍ مُفترَض.** الأجزاءُ الأربعةُ
+# تأتي مع #190، وقبله يحمل `app_user` عمودَ `display_name` وحدَه. **وجلساتٌ
+# متوازيةٌ تُنزل الفرعين بترتيبٍ لا يعرفه هذا الملف** (AGENTS.md)، فحالةٌ
+# تفترض أحدَ الشكلين تحمرُّ على ترتيبِ الدمج لا على سلوكٍ تفحصه.
+QUAD_NAME = scalar(
+    "select count(*) = 4 from information_schema.columns"
+    " where table_schema='identity' and table_name='app_user'"
+    "   and column_name in ('given_name','father_name','grandfather_name',"
+    "                       'family_name')")
+
+
+def make_owner(c, phone_):
+    c.execute("select set_config('app.service','auth',false)")
+    if QUAD_NAME:
+        c.execute("insert into identity.app_user (phone, given_name, father_name,"
+                  " grandfather_name, family_name)"
+                  " values (%s,'أ','ب','ج','د') returning id", (phone_,))
+    else:
+        c.execute("insert into identity.app_user (phone, display_name)"
+                  " values (%s,'أ ب ج د') returning id", (phone_,))
+    return c.fetchone()[0]
+
+
 
 def try_publish(listing_id):
     """ينشر ويُرجع نصَّ الخطأ، أو None عند النجاح.
@@ -260,11 +283,7 @@ def try_publish(listing_id):
 conn.autocommit = False
 try:
     with conn.cursor() as c:
-        c.execute("select set_config('app.service','auth',false)")
-        c.execute("insert into identity.app_user (phone, given_name, father_name,"
-                  " grandfather_name, family_name) values"
-                  " ('+201000009210','أ','ب','ج','د') returning id")
-        owner = c.fetchone()[0]
+        owner = make_owner(c, '+201000009210')
         c.execute("select set_config('app.service','catalog',false)")
         c.execute(
             "insert into catalog.property (owner_id, type, markaz, area_id,"
@@ -288,9 +307,11 @@ try:
     check("  وتسمّي المحمِّلَ والفحص",
           env_msg and "load_boundaries.py" in env_msg
           and "recheck_boundary_readiness" in env_msg, repr(env_msg)[:160])
-    conn.rollback()
 finally:
-    conn.autocommit = True
+    try:
+        conn.rollback()
+    finally:
+        conn.autocommit = True
 
 conn.autocommit = False
 try:
@@ -320,11 +341,7 @@ try:
         c.execute("select is_ready from catalog.recheck_boundary_readiness()")
         assert c.fetchone()[0] is True
 
-        c.execute("select set_config('app.service','auth',false)")
-        c.execute("insert into identity.app_user (phone, given_name, father_name,"
-                  " grandfather_name, family_name) values"
-                  " ('+201000009211','أ','ب','ج','د') returning id")
-        owner = c.fetchone()[0]
+        owner = make_owner(c, '+201000009211')
         c.execute("select set_config('app.service','catalog',false)")
         c.execute(
             "insert into catalog.property (owner_id, type, markaz, area_id,"
