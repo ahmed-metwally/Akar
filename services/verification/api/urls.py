@@ -10,6 +10,7 @@
     POST     /console/logout                -> خروج
     GET      /console/queue                 -> الصفُّ، صفحةً صفحة
     GET/POST /console/evidence/<uuid>       -> الشاشةُ الواحدة والقرار
+    GET      /console/document/<uuid>       -> ورقةٌ واحدة، بإذنٍ لمرةٍ وسجلِّ وصول
 
 **واللوحةُ تُصيَّر هنا لا في تطبيق الويب** (MELK-0025 · تذكرة 11/04): المستنداتُ
 ومفاتيحُها مملوكةٌ لهذه الخدمة، وخدمةُ واجهةٍ ثانية تحتاج منفذاً ثانياً إلى
@@ -39,6 +40,8 @@ urlpatterns = [
     path("console/queue", console_views.queue, name="console-queue"),
     path("console/evidence/<uuid:evidence_id>", console_views.evidence,
          name="console-evidence"),
+    path("console/document/<uuid:document_id>", console_views.document,
+         name="console-document"),
 
     path("internal/evidence", EvidenceSubmitView.as_view(), name="evidence-submit"),
     path("review/queue", ReviewQueueView.as_view(), name="review-queue"),
