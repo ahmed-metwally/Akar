@@ -86,6 +86,10 @@ PYTHONPATH="$PWD:$PWD/analytics" python tests/test_visit_capture.py || failed+=(
 PYTHONPATH="$PWD:$PWD/gateway" python tests/test_gateway.py || failed+=("test_gateway")
 # The interface contract: fails on any difference that was not deposited.
 PYTHONPATH="$PWD:$PWD/gateway" python tests/test_contract.py || failed+=("test_contract")
+# مسارُ رفع المالك (#244). **كان خارجَ الطقم**، فلم يُشغَّل قطّ في `dev.sh`. وهو
+# يقرأ النصَّ ولا يُنادي: النداءُ الحقيقيُّ للدالّتين في `test_document_retention`
+# — وهو ما أمسك `level = 'identity'` الذي مرّ من هذا (verification/0011).
+python tests/test_owner_upload.py || failed+=("test_owner_upload")
 
 # ═══════════════════════════════════════════════════════════════════
 echo

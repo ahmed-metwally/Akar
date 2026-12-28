@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# يُشغّل المنصةَ محلياً: الخدماتُ الثلاثُ خلف البوّابة، ثم البوّابة.
+# يُشغّل المنصةَ محلياً: الخدماتُ الأربعُ خلف البوّابة، ثم البوّابة.
 #
 #   ./run-platform.sh        يُشغّل ويبقى — Ctrl+C يُنهي الجميع
 #
@@ -31,9 +31,11 @@ port_of() {  # المنفذُ من عنوانِ الجار في .env، فلا ر
 IDENTITY_PORT="$(port_of "${IDENTITY_BASE_URL:-http://127.0.0.1:8001}")"
 CATALOG_PORT="$(port_of "${CATALOG_LISTINGS_BASE_URL:-http://127.0.0.1:8002}")"
 ANALYTICS_PORT="$(port_of "${ANALYTICS_BASE_URL:-http://127.0.0.1:8005}")"
+VERIFICATION_PORT="$(port_of "${VERIFICATION_BASE_URL:-http://127.0.0.1:8102}")"
 GATEWAY_PORT="$(port_of "${GATEWAY_BASE_URL:-http://127.0.0.1:8000}")"
 
-for name in IDENTITY_BASE_URL CATALOG_LISTINGS_BASE_URL ANALYTICS_BASE_URL; do
+for name in IDENTITY_BASE_URL CATALOG_LISTINGS_BASE_URL ANALYTICS_BASE_URL \
+            VERIFICATION_BASE_URL; do
   value="${!name:-}"
   case "$value" in
     http://127.0.0.1:*|http://localhost:*) ;;
@@ -47,7 +49,9 @@ done
 # يعمل، وهي تنادي عنواناً صحّحناه في `.env` منذ دقائق. وما يَظهر حينها أن
 # التصحيحَ لم ينفع — **وهو نفَع، لكنّ من يقرؤه لم يُعَد تشغيله**.
 busy=""
-for pair in "identity:$IDENTITY_PORT" "catalog_listings:$CATALOG_PORT"             "analytics:$ANALYTICS_PORT" "gateway:$GATEWAY_PORT"; do
+for pair in "identity:$IDENTITY_PORT" "catalog_listings:$CATALOG_PORT" \
+            "analytics:$ANALYTICS_PORT" "verification:$VERIFICATION_PORT" \
+            "gateway:$GATEWAY_PORT"; do
   if curl -fsS --max-time 1 "http://127.0.0.1:${pair##*:}/healthz" >/dev/null 2>&1; then
     busy="$busy  · ${pair%%:*} على ${pair##*:}\n"
   fi
@@ -56,7 +60,7 @@ if [ -n "$busy" ]; then
   printf "⚠ منافذُ مشغولةٌ بخدماتٍ قائمةٍ بالفعل:\n%b" "$busy"
   echo "  وهي تعمل ببيئتها وقتَ تشغيلها، لا بـ.env الآن."
   echo "  أوقِفها أولاً (Ctrl+C في طرفها، أو):"
-  echo "      netstat -ano | grep -E ':(8000|8001|8002|8005)\s.*LISTENING'"
+  echo "      netstat -ano | grep -E ':(8000|8001|8002|8005|8102)\s.*LISTENING'"
   echo "      taskkill //PID <الرقم> //F"
   echo
   read -r -p "  أُكمل على ما بقي من منافذَ حرّة؟ [y/N] " answer
@@ -88,12 +92,20 @@ wait_ready() {  # wait_ready <name> <port>
   return 1
 }
 
+# **ورفعُ المستند يحتاج نسخةَ سياسةِ احتفاظٍ سارية**، ولا هجرةَ تُدخلها: قاعدةٌ
+# أُعيد بناؤها كان يسقط فيها كلُّ رفع. فنسخةُ تطويرٍ تُدخَل إن لم تكن نسخة —
+# ونسخةٌ حقيقيةٌ لا تُمَسّ. وفشلُها يُقال ولا يوقف المنصة: القراءةُ لا تحتاجها.
+python db/fixtures/dev_retention_policy.py \
+  || echo "   ⚠ لم تُضبط سياسةُ الاحتفاظ — رفعُ المستند سيسقط حتى تُضبط."
+
 start identity "$IDENTITY_PORT"
 start catalog_listings "$CATALOG_PORT"
 start analytics "$ANALYTICS_PORT"
+start verification "$VERIFICATION_PORT"
 wait_ready identity "$IDENTITY_PORT"
 wait_ready catalog_listings "$CATALOG_PORT"
 wait_ready analytics "$ANALYTICS_PORT"
+wait_ready verification "$VERIFICATION_PORT"
 
 start gateway "$GATEWAY_PORT"
 wait_ready gateway "$GATEWAY_PORT"
