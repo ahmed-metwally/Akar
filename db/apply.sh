@@ -24,10 +24,24 @@ export PGCLIENTENCODING="${PGCLIENTENCODING:-UTF8}"
 : "${MIGRATION_DB_USER:=postgres}"
 PSQL="psql -h $DB_HOST -p $DB_PORT -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
 
+# **الأداةُ قبل القاعدة، وحالتان لا واحدة.** حلقةُ الانتظار كانت تنادي `psql`
+# مجرَّداً، فإن لم يكن على PATH فشلت ثلاثين مرةً وقالت «هل docker شغّال؟» —
+# **ترسل القارئَ إلى حاويةٍ سليمة**. فيُفحص وجودُ الأداة أولاً، وتُفرَّق
+# رسالتُه عن رسالة قاعدةٍ لا تستجيب (تذكرة #250).
+. "$(dirname "$0")/_find_psql.sh"
+find_psql || {
+  echo "psql غير موجود على PATH — والقاعدةُ قد تكون سليمة."
+  echo "ثبّت عميل PostgreSQL، أو طبّق داخل الحاوية:"
+  echo "    docker exec -i akar-db psql -U ${MIGRATION_DB_USER} -d ${DB_NAME}"
+  exit 1; }
+
 echo "في انتظار قاعدة البيانات…"
 for i in $(seq 1 30); do
   psql -h "$DB_HOST" -p "$DB_PORT" -U "$MIGRATION_DB_USER" -d "$DB_NAME" -c 'select 1' >/dev/null 2>&1 && break
-  [ "$i" = 30 ] && { echo "القاعدة لم تستجب. هل docker compose up شغّال؟"; exit 1; }
+  [ "$i" = 30 ] && {
+    echo "القاعدةُ لم تستجب على $DB_HOST:$DB_PORT رغم أن psql موجود."
+    echo "هل docker compose up شغّال؟"
+    exit 1; }
   sleep 2
 done
 
