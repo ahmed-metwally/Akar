@@ -275,3 +275,24 @@ a:hover { color: var(--color-brand-lift); }
   --pf-v5-c-button--m-control--after--BorderBottomColor: var(--color-edge);
 }
 .pf-v5-c-input-group .pf-v5-c-button.pf-m-control:hover { color: var(--color-brand); }
+/* إطارُ الزرّ في PatternFly يُرسم بـ::after بزوايا خاصة — بدونه تبقى الزوايا حادّة. */
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after { border-radius: 10px; }
+
+/* ── زرُّ Google: بعرضِ زرّ الدخول وارتفاعه، والشعارُ في بداية السطر ── */
+#kc-social-providers ul { padding-bottom: 0; }
+#kc-social-providers li + li { padding-top: 4px; }
+#kc-social-providers .pf-v5-c-button {
+  min-height: 48px;
+  border-radius: 10px;
+  justify-content: center !important;
+  gap: 10px;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink);
+  --pf-v5-c-button--after--BorderColor: var(--color-edge);
+  --pf-v5-c-button--hover--after--BorderColor: var(--color-brand);
+}
+#kc-social-providers .pf-v5-c-button::after { border-radius: 10px; }
+#kc-social-providers .pf-v5-c-button span { margin: 0 !important; }
+#kc-social-providers .pf-v5-c-button img { width: 20px; height: 20px; }

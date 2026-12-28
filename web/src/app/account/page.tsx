@@ -6,6 +6,7 @@ import { btnClass } from "@/components/Btn";
 import { PageShell } from "@/components/PageShell";
 import { ACCOUNT_TYPE_LABEL, AUTH_OUTCOME_TEXT } from "@/lib/account-text";
 import { getCurrentAccount } from "@/lib/api/client";
+import { enabledSocialProviders, type SocialProvider } from "@/lib/auth";
 import { SESSION_COOKIE } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -100,6 +101,7 @@ function SignedOut({
     >
       {expired ? <Notice tone="info">انتهت جلستك. ادخل ثانيةً.</Notice> : null}
       {outcome ? <Notice tone={outcome.ok ? "info" : "error"}>{outcome.text}</Notice> : null}
+      <SocialButtons providers={enabledSocialProviders()} />
       <div className="mt-[22px] grid gap-[18px] md:grid-cols-2">
         <article className="card p-5">
           <h2 className="m-0 text-[17px] font-bold text-title">لك حسابٌ من قبل؟</h2>
@@ -127,6 +129,34 @@ function SignedOut({
         </article>
       </div>
     </PageShell>
+  );
+}
+
+const SOCIAL_LABEL: Record<SocialProvider, string> = {
+  google: "متابعة بحساب Google",
+};
+
+/**
+ * الدخولُ والتسجيلُ بحسابٍ خارجيّ — زرٌّ واحدٌ للحالتين: أولُ دخولٍ يُنشئ الحساب، ويطلب
+ * Keycloak يومها ما نقص من الاسم الرباعيّ والموبايل ونوع الحساب.
+ */
+function SocialButtons({ providers }: { providers: SocialProvider[] }) {
+  if (providers.length === 0) return null;
+  return (
+    <section className="card mt-[22px] p-5">
+      <h2 className="m-0 text-[17px] font-bold text-title">أسرعُ طريق</h2>
+      <p className="mt-2 text-[14px] text-muted">
+        ادخل أو أنشئ حسابك بحساب Google. وفي أول مرةٍ نسألك عمّا ينقص فقط: اسمُك الرباعيّ
+        وموبايلك ونوعُ حسابك.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {providers.map((p) => (
+          <a key={p} className={btnClass("outline", "md")} href={`/login?idp=${p}`}>
+            {SOCIAL_LABEL[p]}
+          </a>
+        ))}
+      </div>
+    </section>
   );
 }
 
