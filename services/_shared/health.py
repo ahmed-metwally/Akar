@@ -58,6 +58,29 @@ def _readiness(service: str, owns_schema: bool = True, schemas=None) -> HttpResp
             return _json({"status": "not-ready", "database": "unreachable"}, 503)
         if not schema_present:
             return _json({"status": "not-ready", "schema": schema}, 503)
+
+        # ═══ جاهزيةُ الحدود الجغرافية — قراءةٌ رخيصةٌ واحدة (MELK-0045 §4) ═══
+        #
+        # **ولوحدةِ `catalog` وحدَها**: الجاهزيةُ شرطٌ على مَن يُنشئ الإعلاناتِ
+        # ويشتقُّ المنطقة. **ولا تُعلَّق خدمةٌ لا تلمس الجغرافيا** بفشلٍ في
+        # بياناتٍ لا تستعملها — `identity` و`verification` و`gateway` لا تتأثر،
+        # **وفحصُ جاهزيةِ خدمةٍ لا يفحص جارتَها** (MELK-0014).
+        #
+        # **ولا تُعيد الفحص**: `ST_IsValid` على أربع مئة مضلّعٍ كلَّ بضع ثوانٍ
+        # يجعل النبضةَ حملاً على القاعدة، وهو بعينه ما بُنيت هذه الوحدةُ لتمنعه.
+        # فالنتيجةُ تُحسَب مرةً في التهيئة وتُقرأ هنا بصفٍّ واحد.
+        if schema == "catalog":
+            try:
+                with connections[alias].cursor() as cursor:
+                    cursor.execute("select catalog.boundary_ready(),"
+                                   " catalog.boundary_failure()")
+                    ready, failure = cursor.fetchone()
+            except Exception:
+                return _json({"status": "not-ready", "database": "unreachable"}, 503)
+            if not ready:
+                # والسببُ يُقال: مشغِّلٌ يرى «غيرُ جاهزة» بلا سببٍ يُعيد
+                # التحميلَ عشواً. ولا يُستقبَل طلبُ نشرٍ على هذه الحال.
+                return _json({"status": "not-ready", "boundaries": failure}, 503)
     return _json({"status": "ready", "service": service})
 
 
