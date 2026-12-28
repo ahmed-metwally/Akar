@@ -17,7 +17,10 @@ OPEN_STATES = ("pending", "escalated")
 
 DOC_LABEL = {
     "registered_deed": "سندٌ مسجّل",
-    "validity_judgment": "حكمُ صحةٍ ونفاذ أو صحةِ توقيع",
+    # **و«أو» في تسميةٍ واحدةٍ كانت العلامة**: قيمةٌ تُغطّي ورقتين تُخفي عن
+    # المراجِع أيَّهما بين يديه (#68 · `verification/0009`).
+    "validity_judgment": "حكمُ صحةٍ ونفاذ",
+    "signature_authentication": "تصديقٌ على صحةِ التوقيع",
     "inheritance_deed": "إعلامُ وراثة",
     "unregistered_contract": "عقدٌ عرفي",
     "property_poa": "توكيلٌ رسميٌّ خاصٌّ بالعقار",

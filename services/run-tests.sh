@@ -64,6 +64,10 @@ PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_areas.py ||
 # أيَّهما**: بلا هندسةٍ يفحص البنيةَ وحدَها، فالمضلّعاتُ ليست في الهجرات
 # (٧٫٢ مليون نقطة) بل يملؤها db/reference/load_boundaries.py.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_boundaries.py || failed+=("test_boundaries")
+# أدلةُ الملكية: الورقةُ تُعرَف، والقبولُ يُنشر. ويحتاج مشروعَ `verification`
+# لقراءة الطابور وتسمياتِه.
+PYTHONPATH="$PWD" python tests/test_ownership_evidence.py \
+  || failed+=("test_ownership_evidence")
 # The inter-service client needs neither a database nor a service project.
 python tests/test_service_client.py || failed+=("test_service_client")
 # Runtime tests need the service project on the path and no database.
