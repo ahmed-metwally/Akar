@@ -148,3 +148,15 @@ class IsReviewerOrInternal(BasePermission):
             request.reviewer = reviewer
             return True
         return internal_token_ok(request)
+
+
+class IsInternal(BasePermission):
+    """رمزُ الخدمة الداخليِّ وحدَه — **ولا جلسةُ لوحةٍ تُغني عنه**.
+
+    نقطةُ رفعِ المستند تُنادى من البوّابة لا من متصفّحٍ، والبوّابةُ هي التي
+    تُصادق المالك. وقبولُ جلسةِ لوحةٍ هنا يجعل المراجِعَ قادراً على رفع مستندٍ
+    **باسم مالكٍ آخر** — وهو ما يُفسد الأثرَ الذي وُجدت المراجعةُ لتحميه.
+    """
+
+    def has_permission(self, request, view):
+        return internal_token_ok(request)

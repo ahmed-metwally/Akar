@@ -65,7 +65,18 @@ class DownstreamMalformed(DownstreamError):
 class ServiceClient:
     """Calls one neighbouring service. One instance per dependency."""
 
-    def __init__(self, service: str, base_url: str, timeout: float):
+    def __init__(
+        self,
+        service: str,
+        base_url: str,
+        timeout: float,
+        extra_headers: dict[str, str] | None = None,
+    ):
+        # **ترويسةٌ ثابتةٌ على كل نداءٍ لهذه الجارة**، لا على كل نداءٍ في النظام:
+        # رمزُ خدمةٍ داخليٌّ يخصّ جارةً بعينها، وتمريرُه في كل نداءٍ يُسرّبه إلى
+        # من لا يحتاجه. وتُضبط هنا مرةً فلا يَنسى مُنادٍ واحدٌ وضعَها — ونسيانُها
+        # يظهر رفضاً بـ403 لا عطباً صامتاً.
+        self.extra_headers = dict(extra_headers or {})
         self.service = service
         # No rstrip("/"): urllib normalises "host//path" to "/path" before it
         # reaches the wire, so a trailing slash here is already harmless. Test
@@ -124,7 +135,7 @@ class ServiceClient:
     def _json(self, path: str, method: str, payload: dict | None) -> dict:
         deadline = time.monotonic() + self.timeout
         body_bytes = None
-        headers = {}
+        headers = dict(self.extra_headers)
         if payload is not None:
             body_bytes = json.dumps(payload).encode("utf-8")
             headers["Content-Type"] = "application/json"

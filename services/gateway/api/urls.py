@@ -11,6 +11,7 @@ from api.views import (
     VisitEventView,
     RegistrationStartView,
     RegistrationVerifyView,
+    EvidenceDocumentView,
 )
 
 urlpatterns = [
@@ -33,4 +34,7 @@ urlpatterns = [
          name="registration-start"),
     path("registration/verify", RegistrationVerifyView.as_view(),
          name="registration-verify"),
+    # رفعُ مستندِ إثبات — **مُصادَقٌ**، والهويةُ من الرمز لا من الجسم (#244).
+    path("evidence/documents", EvidenceDocumentView.as_view(),
+         name="evidence-document"),
 ]

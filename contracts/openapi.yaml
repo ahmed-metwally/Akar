@@ -134,6 +134,52 @@ paths:
         '503':
           description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
             بدلاً منها شيءٌ مصنوع.
+  /api/v1/evidence/documents:
+    post:
+      operationId: uploadEvidenceDocument
+      description: |-
+        يرفع مستندَ إثباتٍ للمالك الذي تحمله الجلسة.
+
+        **والهويةُ من الرمز لا من الجسم** (تذكرة #244): حقلُ `owner_id` في جسمٍ يرسله
+        المتصفّح يعني رفعَ مستندٍ باسم غيره. فالمالكُ هو `request.user.account_id`،
+        ولا يُقرأ من الطلب شيءٌ سواه.
+
+        **والسقفُ يُفحص قبل القراءة**: `UploadedFile.size` معلومٌ من ترويسة الجزء، فلا
+        تُقرأ بايتةٌ واحدةٌ من ملفٍّ فوق الحدّ — وقراءتُه لتقيسه هي بعينها ما يُغرق
+        الذاكرة.
+
+        **والتحقق من الهوية (بطاقةٌ وتحقُّقٌ حيّ) ليس هنا**: هذه نقطةُ رفعٍ لا منظومةُ
+        تحقّق. والحكمُ على الدليل مسارٌ آخر (MELK-0043).
+      summary: يرفع مستندَ إثباتِ ملكيةٍ أو هويةٍ للحساب الحالي
+      tags:
+      - evidence
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EvidenceDocumentUploadRequest'
+        required: true
+      security:
+      - sessionToken: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EvidenceDocumentAck'
+          description: ''
+        '400':
+          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
+            بدلاً منها شيءٌ مصنوع.
+        '401':
+          description: لا رمزَ أو رمزٌ منتهٍ.
+        '413':
+          description: الملفُّ أكبرُ من الحدّ المسموح.
+        '415':
+          description: نوعُ الملف غيرُ مقبول.
+        '503':
+          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
+            بدلاً منها شيءٌ مصنوع.
   /api/v1/listings:
     get:
       operationId: listPublishedListings
@@ -588,6 +634,41 @@ components:
       required:
       - children
       - node
+    DocumentKindEnum:
+      enum:
+      - national_id_front
+      - national_id_back
+      - ownership_proof
+      type: string
+      description: |-
+        * `national_id_front` - national_id_front
+        * `national_id_back` - national_id_back
+        * `ownership_proof` - ownership_proof
+    EvidenceDocumentAck:
+      type: object
+      properties:
+        document_id:
+          type: string
+          format: uuid
+        kind:
+          type: string
+        byte_size:
+          type: integer
+      required:
+      - byte_size
+      - document_id
+      - kind
+    EvidenceDocumentUploadRequest:
+      type: object
+      properties:
+        kind:
+          $ref: '#/components/schemas/DocumentKindEnum'
+        file:
+          type: string
+          format: binary
+      required:
+      - file
+      - kind
     KindEnum:
       enum:
       - page_view

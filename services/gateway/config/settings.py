@@ -114,7 +114,45 @@ SPECTACULAR_SETTINGS = {
     "SERVE_INCLUDE_SCHEMA": False,
     "SORT_OPERATIONS": True,
     "COMPONENT_SPLIT_REQUEST": True,
+    # **تثبيتُ أسماء الأنواع المُعدَّدة.** المولّدُ يسمّيها باسم الحقل، فحقلُ
+    # `kind` في سطحين يجعله يُعيد تسميةَ القديم (`KindEnum` ← `VisitEventRequestKindEnum`)
+    # — **فرقٌ في العقد يمسّ نقطةً لم تتغيّر**، ويكسر عميلاً مولّداً بلا سببٍ في
+    # سلوكها. فيُثبَّت لكلٍّ اسمُه هنا.
+    "ENUM_NAME_OVERRIDES": {
+        "KindEnum": "api.serializers.VISIT_EVENT_KINDS",
+        "DocumentKindEnum": "api.serializers.DOCUMENT_KINDS",
+    },
 }
 
 ROOT_URLCONF = "config.urls"
 WSGI_APPLICATION = "config.wsgi.application"
+
+# خدمةُ التحقق: نقاطُها **داخليةٌ** لا تمرّ بها قراءةٌ عامة (MELK-0014 · MELK-0025).
+# **ومهلتُها الأطول**: رفعُ مستندٍ يحمل بايتاتٍ ويكتب في القاعدة ثلاثَ مرات
+# (موافقة · سجلُّ تحقّق · قيدُ المستند)، فمهلةُ قراءةٍ تجعل رفعاً ناجحاً يبدو
+# ساقطاً — والمالكُ يُعيد الرفع فيُخلِّف ملفاً يتيماً في كل مرة.
+VERIFICATION_BASE_URL = os.environ.get(
+    "VERIFICATION_BASE_URL", "http://verification:8000"
+)
+VERIFICATION_TIMEOUT_SECONDS = float(
+    os.environ.get("VERIFICATION_TIMEOUT_SECONDS", "10.0")
+)
+
+# نفسُ علّة `IDENTITY_BASE_URL`: عنوانٌ بلا مخطَّطٍ يمرّ البدءَ ويسقط وقتَ النداء.
+if not VERIFICATION_BASE_URL.startswith(("http://", "https://")):
+    raise ImproperlyConfigured(
+        "VERIFICATION_BASE_URL must start with http:// or https://, "
+        f"got {VERIFICATION_BASE_URL!r}"
+    )
+
+# **والرمزُ لا قيمةَ افتراضيةَ له.** قيمةٌ افتراضيةٌ في الكود تصير سرَّ الإنتاج
+# في أولِ نشرٍ ينسى ضبطَها — ويُقبل بها كلُّ نداءٍ من الشبكة. وغيابُه يجعل
+# البوّابةَ تنادي بلا ترويسة، فتردّ الخدمةُ 403: عطبٌ ظاهرٌ لا صامت.
+VERIFICATION_INTERNAL_TOKEN = os.environ.get("VERIFICATION_INTERNAL_TOKEN", "")
+
+# سقفُ ما تقبله البوّابةُ من المتصفح، **ويُفحص قبل القراءة لا بعدها**: قراءةُ
+# ملفٍّ لتقيسه هي بعينها ما يُغرق الذاكرة. والسقفُ هنا والسقفُ في `verification`
+# قيمتان مستقلّتان بقصد (MELK-0023)، والأضيقُ يحكم.
+GATEWAY_DOCUMENT_MAX_BYTES = int(
+    os.environ.get("GATEWAY_DOCUMENT_MAX_BYTES", 8 * 1024 * 1024)
+)
