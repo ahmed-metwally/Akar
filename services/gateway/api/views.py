@@ -510,9 +510,11 @@ class RegistrationVerifyView(_RegistrationView):
     def post(self, request):
         form = RegistrationVerifyRequestSerializer(data=request.data)
         form.is_valid(raise_exception=True)
-        relayed, answer = self._relay(
-            identity.registration_verify, dict(form.validated_data)
-        )
+        # `UUIDField` يُرجع كائنَ `UUID`، والعميلُ يُرسل JSON — فيُنصَّص هنا
+        # وإلا سقط النداءُ بـ`TypeError` قبل أن يغادر البوّابة.
+        payload = dict(form.validated_data)
+        payload["challenge_id"] = str(payload["challenge_id"])
+        relayed, answer = self._relay(identity.registration_verify, payload)
         if relayed is not None:
             return relayed
         return Response(answer, status=201 if answer.get("created") else 200)
