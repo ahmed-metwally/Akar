@@ -27,6 +27,10 @@ python tests/test_village_lexicon.py || failed+=("test_village_lexicon")
 python tests/test_tabi_normalization.py || failed+=("test_tabi_normalization")
 # مسارُ قراءة الإعلانات: يحتاج القاعدةَ ومشروعَ الوحدة على المسار.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_read.py || failed+=("test_listing_read")
+
+# **كيانُ المبنى**: بغيره لا توجد الشاشةُ التي يقع فيها فعلُ إزالة التكرار —
+# وهو الأصلُ البيانيُّ الأول (#34 · MELK-0015 §2).
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_building_entity.py || failed+=("test_building_entity")
 # الإدخالُ الإداري: أثرٌ لا يُفلت، وبوّابةُ ملكيةٍ لا تُتجاوز.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry.py || failed+=("test_admin_entry")
 # بوّابةُ النشر: حدٌّ نافذٌ في القاعدة لا نيّةٌ في طبقة خدمة. ويحتاج
