@@ -276,13 +276,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description The account behind the current session. */
+        /**
+         * @description The account behind the current session.
+         *
+         *     **ولا درجةَ اكتمالٍ ولا وسمَ ثقة** (MELK-0016 §4): الاسمُ ونوعُ الحساب كما
+         *     خُزِّنا، لا حكمٌ عليهما. **والباحثُ ليس نوعاً** (MELK-0012): من لا يعرض
+         *     شيئاً حسابُه `owner`، ودورُه يُعرف من فعله.
+         */
         Account: {
             /**
              * Format: uuid
              * @description The account this access token belongs to.
              */
             account_id: string;
+            /** @description الاسمُ الرباعيُّ للعرض، مُشتقٌّ في القاعدة من الأجزاء الأربعة. */
+            display_name: string;
+            name: components["schemas"]["AccountName"];
+            account_type: components["schemas"]["AccountTypeEnum"];
+        };
+        /** @description الاسمُ الرباعيُّ مفصولاً كما يُخزَّن (identity/0003). */
+        AccountName: {
+            given: string;
+            father: string;
+            grandfather: string;
+            family: string;
         };
         /**
          * @description * `owner` - owner

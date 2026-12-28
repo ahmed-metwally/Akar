@@ -33,6 +33,21 @@ class _Identity(BaseHTTPRequestHandler):
         # Only the contracted path. A stand-in that answers anything lets a
         # wrong URL in the client module pass every test and fail in
         # production, where the real service 404s.
+        detail = re.fullmatch(r"/internal/accounts/([^/]+)", self.path)
+        if detail:
+            # الاسمُ والنوعُ لـ`/me` (صفحةُ الحساب). **و`detail_down` يُسقطه وحدَه**:
+            # الحظرُ يُجاب فيُقبَل الرمز، ثم يسقط ما بعده — وهذا ما يُختبر.
+            if identity_state.get("detail_down"):
+                self._body(500, b'{"detail": "boom"}')
+                return
+            self._body(200, json.dumps({
+                "account_id": detail.group(1),
+                "name": {"given": "سلمى", "father": "محمود",
+                         "grandfather": "فؤاد", "family": "الشربيني"},
+                "display_name": "سلمى محمود فؤاد الشربيني",
+                "account_type": "owner",
+            }).encode())
+            return
         if not re.fullmatch(r"/internal/accounts/[^/]+/status", self.path):
             self._body(404, b'{"detail": "no such path"}')
             return
@@ -257,6 +272,16 @@ check("a valid token is served, not refused",
 check("the answer names the account the token carries",
       response.json().get("account_id") == "11111111-1111-1111-1111-111111111111",
       repr(response.content[:120]))
+check("ومعه الاسمُ الرباعيُّ ونوعُ الحساب من identity",
+      response.json().get("display_name") == "سلمى محمود فؤاد الشربيني"
+      and response.json().get("name", {}).get("family") == "الشربيني"
+      and response.json().get("account_type") == "owner",
+      repr(response.content[:200]))
+identity_state["detail_down"] = True
+response_down = client.get("/api/v1/me", headers={"authorization": f"Bearer {token}"})
+identity_state["detail_down"] = False
+check("وقراءةُ الحساب الساقطة ⇒ 503 معلنةٌ لا 500",
+      response_down.status_code == 503, f"got {response_down.status_code}")
 # Kept for case 12: the contract is measured against this, the actual bytes the
 # server produced, and never against an example written by hand.
 served_body = response.json()
@@ -538,8 +563,11 @@ try:
     # format_checker, or `format: uuid` in the contract is an annotation the
     # validator ignores — and the snapshot check would not see the one breach
     # a generated client cannot survive.
+    # **و`components` معه** كي تنحلّ `$ref` (الاسمُ ونوعُ الحساب) على العقد
+    # نفسه، لا أن يسقط التحقُّق على مرجعٍ لا يجده.
     jsonschema.validate(
-        served_body, account_schema, format_checker=jsonschema.FormatChecker()
+        served_body, {**account_schema, "components": CONTRACT["components"]},
+        format_checker=jsonschema.FormatChecker(),
     )
 except jsonschema.ValidationError as exc:
     schema_error = exc

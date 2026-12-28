@@ -8,12 +8,38 @@ check in tests/test_contract.py fails rather than warns.
 from rest_framework import serializers
 
 
+# **ونوعُ الحساب قيمتان لا ثلاث**: `owner` و`developer`. **والباحثُ ليس نوعاً
+# ثالثاً** — يتصفّح بلا حساب (MELK-0011)، ومن سجّل ليحفظ بحثَه فحسابُه `owner`،
+# ودورُه يُعرف من فعله (MELK-0012). فالشاشةُ تسمّي القيمةَ «فرد» لا «مالك»:
+# الاسمُ للإنسان، والقيمةُ للقاعدة.
+ACCOUNT_TYPES = ("owner", "developer")
+
+
+class AccountNameSerializer(serializers.Serializer):
+    """الاسمُ الرباعيُّ مفصولاً كما يُخزَّن (identity/0003)."""
+
+    given = serializers.CharField()
+    father = serializers.CharField()
+    grandfather = serializers.CharField()
+    family = serializers.CharField()
+
+
 class AccountSerializer(serializers.Serializer):
-    """The account behind the current session."""
+    """The account behind the current session.
+
+    **ولا درجةَ اكتمالٍ ولا وسمَ ثقة** (MELK-0016 §4): الاسمُ ونوعُ الحساب كما
+    خُزِّنا، لا حكمٌ عليهما. **والباحثُ ليس نوعاً** (MELK-0012): من لا يعرض
+    شيئاً حسابُه `owner`، ودورُه يُعرف من فعله.
+    """
 
     account_id = serializers.UUIDField(
         help_text="The account this access token belongs to.",
     )
+    display_name = serializers.CharField(
+        help_text="الاسمُ الرباعيُّ للعرض، مُشتقٌّ في القاعدة من الأجزاء الأربعة.",
+    )
+    name = AccountNameSerializer()
+    account_type = serializers.ChoiceField(choices=ACCOUNT_TYPES)
 
 
 class LocationSerializer(serializers.Serializer):
@@ -218,11 +244,6 @@ class VisitAckSerializer(serializers.Serializer):
 
 
 # ═══ التسجيل (تذكرة #252 · #65) ═══
-#
-# **ونوعُ الحساب قيمتان لا ثلاث**: `owner` و`developer`. **والباحثُ ليس نوعاً
-# ثالثاً** — يتصفّح بلا حساب (MELK-0011)، فخيارٌ ثالثٌ في الشاشة يَعِد بما لا
-# يقابله صفٌّ في القاعدة.
-ACCOUNT_TYPES = ("owner", "developer")
 
 #: أجزاءُ الاسم أربعةٌ بقرار: `display_name` عمودٌ مولَّدٌ في القاعدة، فاسمٌ
 #: كاملٌ يُرسَل نصّاً واحداً يسقط عند الإدخال لا عند العرض.

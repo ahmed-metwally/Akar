@@ -66,7 +66,18 @@ class MeView(APIView):
         },
     )
     def get(self, request):
-        payload = AccountSerializer({"account_id": request.user.account_id})
+        # **الاسمُ والنوعُ من identity، والمعرّفُ من الرمز.** معرّفٌ يرجع من
+        # الجارة غيرَ ما في الرمز يعني خطأً هناك، لا حساباً آخر يُعرض هنا.
+        try:
+            account = identity.account_detail(str(request.user.account_id))
+        except DownstreamError as exc:
+            return Response({"detail": str(exc.reason)}, status=503)
+        payload = AccountSerializer({
+            "account_id": request.user.account_id,
+            "display_name": account.get("display_name"),
+            "name": account.get("name"),
+            "account_type": account.get("account_type"),
+        })
         return Response(payload.data)
 
 

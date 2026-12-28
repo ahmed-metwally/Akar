@@ -34,6 +34,16 @@ def account_status(account_id: str) -> dict:
     return _client().get_json(f"/internal/accounts/{quote(account_id, safe='')}/status")
 
 
+def account_detail(account_id: str) -> dict:
+    """The account's four name parts and its type, as identity stores them.
+
+        GET /internal/accounts/<id> ->
+            {"account_id", "name": {given, father, grandfather, family},
+             "display_name", "account_type"}
+    """
+    return _client().get_json(f"/internal/accounts/{quote(account_id, safe='')}")
+
+
 def registration_start(payload: dict) -> dict:
     """يبدأ التسجيل: رقمٌ وبصمةُ جهازٍ ⟵ تحدٍّ ومدّةُ صلاحيته.
 

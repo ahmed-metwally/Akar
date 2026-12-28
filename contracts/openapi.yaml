@@ -504,14 +504,46 @@ components:
   schemas:
     Account:
       type: object
-      description: The account behind the current session.
+      description: |-
+        The account behind the current session.
+
+        **ولا درجةَ اكتمالٍ ولا وسمَ ثقة** (MELK-0016 §4): الاسمُ ونوعُ الحساب كما
+        خُزِّنا، لا حكمٌ عليهما. **والباحثُ ليس نوعاً** (MELK-0012): من لا يعرض
+        شيئاً حسابُه `owner`، ودورُه يُعرف من فعله.
       properties:
         account_id:
           type: string
           format: uuid
           description: The account this access token belongs to.
+        display_name:
+          type: string
+          description: الاسمُ الرباعيُّ للعرض، مُشتقٌّ في القاعدة من الأجزاء الأربعة.
+        name:
+          $ref: '#/components/schemas/AccountName'
+        account_type:
+          $ref: '#/components/schemas/AccountTypeEnum'
       required:
       - account_id
+      - account_type
+      - display_name
+      - name
+    AccountName:
+      type: object
+      description: الاسمُ الرباعيُّ مفصولاً كما يُخزَّن (identity/0003).
+      properties:
+        given:
+          type: string
+        father:
+          type: string
+        grandfather:
+          type: string
+        family:
+          type: string
+      required:
+      - family
+      - father
+      - given
+      - grandfather
     AccountTypeEnum:
       enum:
       - owner
