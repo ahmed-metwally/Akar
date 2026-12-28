@@ -141,6 +141,11 @@ check(
 )
 
 # ٥ · ولا عمودَ يصف موضعاً جارياً — وهو شكلُ التتبُّع اللحظي في مخطط
+#
+# **و`last_seen_at` ليس منه، وقد أطلق هذا الفحصُ إنذاراً كاذباً عليه أولَ تشغيل**:
+# `identity.device_binding.last_seen_at` و`analytics.visitor.last_seen_at` طابعان
+# زمنيّان يقولان **متى** لا **أين**. والنمطُ ضُيِّق إلى ما يحمل موضعاً باسمه،
+# فحارسٌ يُحمِّر على الصواب يُدرَّب الناسُ على تجاهله.
 live = q(
     """
   select n.nspname || '.' || c.relname || '.' || a.attname
@@ -151,8 +156,13 @@ live = q(
     and n.nspname not in ('pg_catalog', 'information_schema', 'topology', 'tiger')
     and n.nspname not like 'pg\\_%'
     and (a.attname like 'last\\_%location%' or a.attname like 'current\\_location%'
-         or a.attname like 'device\\_location%' or a.attname like '%last\\_seen%'
-         or a.attname like '%\\_track%')
+         or a.attname like 'device\\_location%' or a.attname like '%\\_track%')
+    -- **وتُستثنى علاقاتُ الامتدادات**: `geography_columns` و`geometry_columns`
+    -- منظورا PostGIS نفسِه، ولا يملكهما المستودع. وهو نفسُ استثناء فاحص
+    -- الحدود في `db/migrations/0006`.
+    and not exists (
+      select 1 from pg_depend dep
+      where dep.objid = c.oid and dep.deptype = 'e')
 """
 )
 check("لا عمودَ موضعٍ جارٍ ولا تتبُّعٍ لحظيّ", not live, f"دخيل: {[r[0] for r in live]}")
