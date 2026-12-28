@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 [ -f .env ] || { echo "لا يوجد .env — انسخ .env.example إليه أولاً"; exit 1; }
-set -a; . ./.env; set +a
+. ./db/load_env.sh; load_env ./.env   # ما يمرّره المستدعي يغلب .env
 
 : "${DB_PORT:=5433}"; : "${DB_HOST:=localhost}"; : "${DB_NAME:=akar}"
 : "${APP_DB_USER:=akar_app}"

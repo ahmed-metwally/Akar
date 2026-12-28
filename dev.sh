@@ -14,7 +14,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 
 [ -f .env ] || { echo "لا يوجد .env في جذر المستودع — انسخ .env.example إليه أولاً"; exit 1; }
-set -a; . ./.env; set +a
+# DB_HOST/DB_PORT/DB_NAME passed by the caller win over .env — see db/load_env.sh.
+. ./db/load_env.sh; load_env ./.env
 
 # The migrations carry Arabic comments in UTF-8. psql on Windows otherwise reads
 # them in the console codepage and stops at the first one it cannot map.
@@ -63,7 +64,7 @@ psql -h "$DB_HOST" -p "$DB_PORT" -U "$MIGRATION_DB_USER" -d postgres -q -c "sele
   exit 1; }
 
 reset_db() {
-  echo "── قاعدة نظيفة"
+  echo "── قاعدة نظيفة: $DB_NAME على $DB_HOST:$DB_PORT"
   psql -h "$DB_HOST" -p "$DB_PORT" -U "$MIGRATION_DB_USER" -d postgres -q \
     -c "drop database if exists $DB_NAME with (force);" \
     -c "create database $DB_NAME;"

@@ -8,7 +8,7 @@ set -uo pipefail
 failed=()
 cd "$(dirname "$0")"
 [ -f ../.env ] || { echo "لا يوجد .env في جذر المستودع"; exit 1; }
-set -a; . ../.env; set +a
+. ../db/load_env.sh; load_env ../.env   # ما يمرّره المستدعي يغلب .env
 export PYTHONPATH="$PWD:$PWD/tests"
 # **ترميزُ المخرَج مركزياً، لا في كل اختبارٍ على حدة.** على وِندوز تُشتقّ
 # `stdout` من صفحة ترميز الكونسول (cp1252)، فأيُّ اختبارٍ أو أمرٍ فرعيٍّ يطبع
