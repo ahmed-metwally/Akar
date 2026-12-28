@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import {
   AuthMisconfigured,
   authorizeUrl,
+  enabledSocialProviders,
+  isSocialProvider,
   callbackUrl,
   logoutUrl,
   newState,
@@ -70,5 +72,24 @@ describe("الدخولُ والتسجيلُ بـKeycloak (MELK-0042)", () => {
     expect(withHint.searchParams.get("post_logout_redirect_uri")).toBe(`${ORIGIN}/account`);
     const without = new URL(logoutUrl({ origin: ORIGIN, env }));
     expect(without.searchParams.get("client_id")).toBe("melk-web");
+  });
+
+  it("Google: kc_idp_hint يذهب مباشرةً إلى المزوّد", () => {
+    const url = new URL(
+      authorizeUrl("login", { origin: ORIGIN, state: "s", challenge: "c", idp: "google", env }),
+    );
+    expect(url.searchParams.get("kc_idp_hint")).toBe("google");
+    const plain = new URL(authorizeUrl("login", { origin: ORIGIN, state: "s", challenge: "c", env }));
+    expect(plain.searchParams.has("kc_idp_hint")).toBe(false);
+  });
+
+  it("ولا زرَّ إلا لمزوّدٍ مُفعَّل، ومن القائمة المغلقة وحدَها", () => {
+    expect(enabledSocialProviders({})).toEqual([]);
+    expect(enabledSocialProviders({ SOCIAL_PROVIDERS: " google " })).toEqual(["google"]);
+    // Facebook سُحب (قرارُ ٢٨ ديسمبر): ضبطُه في البيئة لا يُظهر زرّاً.
+    expect(enabledSocialProviders({ SOCIAL_PROVIDERS: "facebook" })).toEqual([]);
+    expect(enabledSocialProviders({ SOCIAL_PROVIDERS: "google,twitter" })).toEqual(["google"]);
+    expect(isSocialProvider("twitter")).toBe(false);
+    expect(isSocialProvider(null)).toBe(false);
   });
 });

@@ -46,10 +46,27 @@ export function newState(): string {
 
 export type AuthKind = "login" | "register";
 
+/**
+ * الدخولُ بحسابٍ خارجيّ (Google): قائمةٌ مغلقةٌ هنا، والمُفعَّلُ منها من بيئة
+ * الخادم (`SOCIAL_PROVIDERS`) — فلا زرَّ لمزوّدٍ لم تُضبط مفاتيحُه في Keycloak فيسقط
+ * عند النقر. وتُضبط بـ`infra/keycloak/identity_providers.py`.
+ */
+export const SOCIAL_PROVIDERS = ["google"] as const;
+export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number];
+
+export function enabledSocialProviders(env: Env = process.env): SocialProvider[] {
+  const wanted = (env.SOCIAL_PROVIDERS ?? "").split(",").map((s) => s.trim());
+  return SOCIAL_PROVIDERS.filter((p) => wanted.includes(p));
+}
+
+export function isSocialProvider(value: string | null | undefined): value is SocialProvider {
+  return (SOCIAL_PROVIDERS as readonly string[]).includes(value ?? "");
+}
+
 /** صفحةُ الدخول أو التسجيل في Keycloak — بالعربية، وتعود إلى `callback`. */
 export function authorizeUrl(
   kind: AuthKind,
-  opts: { origin: string; state: string; challenge: string; env?: Env },
+  opts: { origin: string; state: string; challenge: string; idp?: SocialProvider; env?: Env },
 ): string {
   const endpoint = kind === "register" ? "registrations" : "auth";
   const params = new URLSearchParams({
@@ -62,6 +79,8 @@ export function authorizeUrl(
     code_challenge_method: "S256",
     ui_locales: "ar",
   });
+  // **مباشرةً إلى Google** بلا المرور بصفحة Keycloak: الزائرُ اختار من قبل.
+  if (opts.idp) params.set("kc_idp_hint", opts.idp);
   return `${issuer(opts.env)}/protocol/openid-connect/${endpoint}?${params}`;
 }
 
