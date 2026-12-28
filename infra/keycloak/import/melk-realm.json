@@ -13,6 +13,58 @@
   "editUsernameAllowed": false,
   "bruteForceProtected": true,
   "passwordPolicy": "length(8) and notEmail",
+  "registrationFlow": "melk registration",
+  "authenticationFlows": [
+    {
+      "alias": "melk registration",
+      "description": "تسجيلُ melk: كلمةُ المرور في نموذج التسجيل نفسه، لا بعد تأكيد البريد (MELK-0042).",
+      "providerId": "basic-flow",
+      "topLevel": true,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "registration-page-form",
+          "authenticatorFlow": true,
+          "flowAlias": "melk registration form",
+          "requirement": "REQUIRED",
+          "priority": 10,
+          "userSetupAllowed": false
+        }
+      ]
+    },
+    {
+      "alias": "melk registration form",
+      "description": "حقولُ ملف المستخدم وكلمةُ المرور.",
+      "providerId": "form-flow",
+      "topLevel": false,
+      "builtIn": false,
+      "authenticationExecutions": [
+        {
+          "authenticator": "registration-user-creation",
+          "authenticatorFlow": false,
+          "requirement": "REQUIRED",
+          "priority": 20,
+          "userSetupAllowed": false
+        },
+        {
+          "authenticator": "registration-password-action",
+          "authenticatorFlow": false,
+          "authenticatorConfig": "melk-always-set-password",
+          "requirement": "REQUIRED",
+          "priority": 50,
+          "userSetupAllowed": false
+        }
+      ]
+    }
+  ],
+  "authenticatorConfig": [
+    {
+      "alias": "melk-always-set-password",
+      "config": {
+        "always_set_password_on_register_form": "true"
+      }
+    }
+  ],
   "internationalizationEnabled": true,
   "supportedLocales": [
     "ar"
