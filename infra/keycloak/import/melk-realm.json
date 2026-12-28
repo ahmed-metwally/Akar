@@ -2,6 +2,7 @@
   "realm": "melk",
   "enabled": true,
   "displayName": "مِلْك",
+  "loginTheme": "melk",
   "registrationAllowed": true,
   "registrationEmailAsUsername": true,
   "loginWithEmailAllowed": true,
@@ -32,6 +33,8 @@
     {
       "clientId": "melk-web",
       "name": "مِلْك — الويب",
+      "rootUrl": "${MELK_WEB_ORIGIN:http://localhost:3000}",
+      "baseUrl": "${MELK_WEB_ORIGIN:http://localhost:3000}/",
       "enabled": true,
       "protocol": "openid-connect",
       "publicClient": false,
