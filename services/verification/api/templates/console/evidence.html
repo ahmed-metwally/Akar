@@ -21,6 +21,33 @@
 
 {% comment %} **إشاراتٌ تُعرض ولا تحكم** (MELK-0020 · تذكرة 11/01): قاعداتٌ كُتبت في حالاتٍ
    مشابهة. ولا تُرتَّب بدرجةٍ ولا تُقدَّم كتوصيةٍ بقرار — المراجِعُ يقرأ ويقرّر. {% endcomment %}
+{% comment %}
+  **الورقةُ تُعرض في `<img>` لا داخل الصفحة.** المستندُ ملفٌّ رفعه مستخدم، وSVG
+  يحمل سكربتاً — وإدراجُه في مستند اللوحة يُشغِّله على نطاقها، بجلسة المراجِع
+  ومستنداتِ الناس. وسياقُ الصورة يُبطل ذلك، ومعه `default-src 'none'` على الرد.
+{% endcomment %}
+{% if docs %}
+<div class="card">
+  <h2 style="margin:0 0 .5rem;font-size:1rem;color:var(--title)">الأوراقُ المرفوعة</h2>
+  <p class="k" style="margin:0 0 .8rem">كلُّ فتحٍ يُسجَّل في سجلِّ الوصول، وبإذنٍ لمرةٍ واحدة.</p>
+  {% for d in docs %}
+  <details style="margin-bottom:.6rem">
+    <summary style="cursor:pointer;font-weight:600;color:var(--deep)">
+      {{ d.kind_label }}
+      <span class="k" style="font-weight:400">· {{ d.byte_size }} بايت · {{ d.uploaded_at|slice:":10" }}</span>
+      {% if d.is_dev %}<span class="pill">نموذجُ اختبار</span>{% endif %}
+    </summary>
+    <img src="{% url 'console-document' d.document_id %}" alt="{{ d.kind_label }}"
+         style="margin-top:.7rem;max-width:100%;border:1px solid var(--hair);border-radius:10px">
+  </details>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card">
+  <p class="k" style="margin:0">لا ورقةَ مرفوعةً لهذا المُعلِن. <b>والحكمُ حينئذٍ على حقولٍ كتبها بنفسه</b>.</p>
+</div>
+{% endif %}
+
 {% if notes %}
 <div class="card">
   <h2 style="margin:0 0 .5rem;font-size:1rem;color:var(--title)">قواعدُ كُتبت في حالاتٍ مشابهة</h2>
