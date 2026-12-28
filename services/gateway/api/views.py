@@ -19,10 +19,14 @@ from api.serializers import (
     ListingPageSerializer,
     VisitAckSerializer,
     VisitEventRequestSerializer,
+    RegistrationStartRequestSerializer,
+    RegistrationStartSerializer,
+    RegistrationVerifyRequestSerializer,
+    RegistrationVerifySerializer,
 )
 from django.conf import settings
 
-from clients import analytics, catalog_listings
+from clients import analytics, catalog_listings, identity
 
 
 class MeView(APIView):
@@ -408,3 +412,100 @@ class VisitEventView(APIView):
         body["ip"] = _client_ip(request)
         payload, failure = _from_unit(analytics.record_visit_event, body)
         return failure or Response(payload, status=201)
+
+
+class _RegistrationView(APIView):
+    """ما يشترك فيه طرفا التسجيل.
+
+    **غيرُ مُصادَقٍ بقصد**: التسجيلُ يسبق الحساب، فلا رمزَ يُطلب فيه. وهما —
+    مع قياس الزيارة — النقاطُ العامّةُ الوحيدة على هذا السطح.
+
+    **وحالاتُ الجارة تُمرَّر كما هي.** `identity` تُفرِّق حدَّ الرقم عن حدِّ
+    الجهاز بـ`scope`، وتعطُّلَ مزوّد الرسائل بـ`reason` — **وإعادةُ صياغتها هنا
+    تجعل الرسالةَ أعمَّ من رسالة من يعرف**، فيقرأ المُسجِّلُ «تعذّر» ولا يعرف
+    أيَنتظر دقيقةً أم أن التسجيلَ موقوفٌ أصلاً.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    #: ما يُمرَّر بجسمه. وما عداه يصير 503: عطبٌ لا يَعرف المُسجِّلُ منه شيئاً.
+    PASS_THROUGH = (400, 409, 429, 503)
+
+    def _relay(self, call, payload):
+        try:
+            return None, call(payload)
+        except DownstreamUnavailable as exc:
+            status = getattr(exc, "status", None)
+            if status in self.PASS_THROUGH:
+                body = getattr(exc, "payload", None) or {
+                    "detail": "تعذّر إتمامُ الطلب."
+                }
+                return Response(body, status=status), None
+            raise
+
+
+class RegistrationStartView(_RegistrationView):
+    """يبدأ التسجيل: رقمٌ وبصمةُ جهازٍ ⟵ تحدٍّ."""
+
+    serializer_class = RegistrationStartSerializer
+
+    @extend_schema(
+        operation_id="startRegistration",
+        summary="يبدأ التسجيل برقم موبايل، ويُرسل رمزاً لمرة واحدة",
+        request=RegistrationStartRequestSerializer,
+        responses={
+            201: RegistrationStartSerializer,
+            400: OpenApiResponse(description="رقمٌ غيرُ صالح أو بصمةُ جهازٍ ناقصة."),
+            429: OpenApiResponse(
+                description="تجاوزُ الحدّ. و`scope` يقول: الرقمُ أم الجهاز."
+            ),
+            503: OpenApiResponse(
+                description="تعطُّلُ مزوّد الرسائل — **ولا تسجيلَ جديد**. "
+                            "و`reason` يسمّي السبب."
+            ),
+        },
+    )
+    def post(self, request):
+        form = RegistrationStartRequestSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        relayed, answer = self._relay(
+            identity.registration_start, dict(form.validated_data)
+        )
+        if relayed is not None:
+            return relayed
+        return Response(answer, status=201)
+
+
+class RegistrationVerifyView(_RegistrationView):
+    """يُتمّ التسجيل: رمزٌ واسمٌ رباعيٌّ ونوعُ حساب ⟵ حسابٌ ورمزُ وصول.
+
+    **ورسالةُ الرمز واحدةٌ للخاطئ والمنتهي والمُستهلَك** في الجارة بقصد، ولا
+    تُفصَّل هنا: تفريقُها يقول للمحاوِل أيَّ طرفٍ أصاب.
+    """
+
+    serializer_class = RegistrationVerifySerializer
+
+    @extend_schema(
+        operation_id="verifyRegistration",
+        summary="يتحقق من الرمز ويُنشئ الحساب بالاسم الرباعي ونوعه",
+        request=RegistrationVerifyRequestSerializer,
+        responses={
+            200: RegistrationVerifySerializer,
+            201: RegistrationVerifySerializer,
+            400: OpenApiResponse(
+                description="رمزٌ غيرُ صالح أو منتهٍ، أو حقلٌ ناقص. "
+                            "**ورسالةٌ واحدةٌ للثلاثة بقصد.**"
+            ),
+            503: _DOWNSTREAM,
+        },
+    )
+    def post(self, request):
+        form = RegistrationVerifyRequestSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        relayed, answer = self._relay(
+            identity.registration_verify, dict(form.validated_data)
+        )
+        if relayed is not None:
+            return relayed
+        return Response(answer, status=201 if answer.get("created") else 200)

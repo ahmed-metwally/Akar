@@ -854,3 +854,29 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 }
 
 }
+
+/* ═══ نماذجُ الإجراء: التسجيل (تذكرة #252) ═══
+   عرضٌ محصورٌ لأن النموذجَ يُملأ حقلاً حقلاً، وسطرٌ بعرض الشاشة يُفقد المكانَ
+   بين تسمية الحقل وحقلِه. */
+.form__wrap { max-width: 440px; margin-inline: auto; margin-top: 22px; }
+.form { display: flex; flex-direction: column; gap: 6px; }
+.form + .form { margin-top: 18px; }
+.form--inline { flex-direction: row; align-items: center; gap: 10px;
+  border-top: 1px solid var(--hair); padding-top: 14px; }
+.form__label { font-size: 12.5px; color: var(--muted); margin-top: 8px; }
+.form__input { width: 100%; padding: 11px 13px; font: inherit; color: var(--ink);
+  background: var(--paper); border: 1px solid var(--hair); border-radius: 12px; }
+.form__input:focus-visible { outline: 2px solid var(--brand); outline-offset: 1px; }
+.form__hint { font-size: 12px; color: var(--muted); margin: 2px 0 0; }
+.form__set { border: 1px solid var(--hair); border-radius: 14px; padding: 12px 14px;
+  margin-top: 14px; display: grid; gap: 4px; }
+.form__legend { font-size: 12.5px; color: var(--brand-deep); font-weight: 700;
+  padding-inline: 6px; }
+.form__cell { display: block; }
+.form__radio { display: grid; grid-template-columns: auto auto 1fr; gap: 8px;
+  align-items: baseline; padding: 7px 2px; cursor: pointer; }
+/* **والخطأُ يُقرأ قبل الحقل لا بعده**: من يُعيد المحاولةَ يقرأ أولَ الصفحة. */
+.form__error { background: #fef3f2; border: 1px solid #fecdca; color: #b42318;
+  border-radius: 10px; padding: 9px 12px; font-size: 13px; margin: 0 0 6px; }
+.form button[type="submit"] { margin-top: 16px; }
+.form--inline button[type="submit"] { margin-top: 0; }

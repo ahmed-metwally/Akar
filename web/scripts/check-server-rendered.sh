@@ -43,7 +43,7 @@ FIXTURE_ID="$(node -e 'import("./scripts/stub-gateway.mjs").then(m=>process.stdo
 # **وعرضُ الخريطة منها** (`?view=map`): القسمُ الذي اختفى يومَ `89b279e` لم يكن
 # في هذه القائمة أصلاً، فلم يكن ليُمسَك هنا بحال. والوضعُ في العنوان قصداً كي
 # تُفهرَس الخريطةُ وتُشارَك — فهو مسارٌ يُراد فهرستُه كغيره.
-ROUTES=("/" "/listings" "/listings?purpose=rent" "/listings?view=map" "/listings/${FIXTURE_ID}" "/saved" "/about" "/contact" "/intelligence")
+ROUTES=("/" "/listings" "/listings?purpose=rent" "/listings?view=map" "/listings/${FIXTURE_ID}" "/saved" "/about" "/contact" "/intelligence" "/register" "/register?step=code&challenge=11111111-1111-1111-1111-111111111111")
 
 # قيمةُ عنوان الـ Gateway تُقرأ من الصدفة، وإلا من ملفات البيئة التي يقرؤها Next
 # وقتَ البناء — فتشغيلُ المطوّر المكتوب في README يضعها في .env.local لا في

@@ -204,3 +204,43 @@ class VisitAckSerializer(serializers.Serializer):
     visitor_id = serializers.UUIDField()
     visit_id = serializers.UUIDField()
     session_gap_minutes = serializers.IntegerField()
+
+
+# ═══ التسجيل (تذكرة #252 · #65) ═══
+#
+# **ونوعُ الحساب قيمتان لا ثلاث**: `owner` و`developer`. **والباحثُ ليس نوعاً
+# ثالثاً** — يتصفّح بلا حساب (MELK-0011)، فخيارٌ ثالثٌ في الشاشة يَعِد بما لا
+# يقابله صفٌّ في القاعدة.
+ACCOUNT_TYPES = ("owner", "developer")
+
+#: أجزاءُ الاسم أربعةٌ بقرار: `display_name` عمودٌ مولَّدٌ في القاعدة، فاسمٌ
+#: كاملٌ يُرسَل نصّاً واحداً يسقط عند الإدخال لا عند العرض.
+NAME_PARTS = ("given_name", "father_name", "grandfather_name", "family_name")
+
+
+class RegistrationStartRequestSerializer(serializers.Serializer):
+    phone = serializers.CharField(max_length=32)
+    # بصمةُ الجهاز معرّفٌ معتِمٌ لهذا المتصفّح، لا بصمةُ عتادٍ ولا تتبُّع:
+    # حدُّ المعدّل «لكل رقم ولكل جهاز» شرطٌ أمنيٌّ في `ARCHITECTURE.md` §8.
+    device_hash = serializers.CharField(max_length=128)
+
+
+class RegistrationStartSerializer(serializers.Serializer):
+    challenge_id = serializers.UUIDField()
+    expires_in = serializers.IntegerField()
+
+
+class RegistrationVerifyRequestSerializer(serializers.Serializer):
+    challenge_id = serializers.UUIDField()
+    code = serializers.CharField(max_length=16)
+    given_name = serializers.CharField(max_length=64)
+    father_name = serializers.CharField(max_length=64)
+    grandfather_name = serializers.CharField(max_length=64)
+    family_name = serializers.CharField(max_length=64)
+    account_type = serializers.ChoiceField(choices=ACCOUNT_TYPES)
+
+
+class RegistrationVerifySerializer(serializers.Serializer):
+    account_id = serializers.UUIDField()
+    access_token = serializers.CharField()
+    created = serializers.BooleanField()

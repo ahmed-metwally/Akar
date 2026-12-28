@@ -9,6 +9,8 @@ from api.views import (
     ListingSearchView,
     MeView,
     VisitEventView,
+    RegistrationStartView,
+    RegistrationVerifyView,
 )
 
 urlpatterns = [
@@ -25,4 +27,10 @@ urlpatterns = [
     path("areas/shapes", AreaShapesView.as_view(), name="area-shapes"),
     # قياسُ الزيارة (MELK-0051). عامّةٌ لأن أكثرَ ما يُقاس زيارةُ من لم يسجّل.
     path("visits", VisitEventView.as_view(), name="visit-event"),
+
+    # **التسجيل: النقطتان العامّتان الوحيدتان مع القياس** (#252 · #65).
+    path("registration/start", RegistrationStartView.as_view(),
+         name="registration-start"),
+    path("registration/verify", RegistrationVerifyView.as_view(),
+         name="registration-verify"),
 ]

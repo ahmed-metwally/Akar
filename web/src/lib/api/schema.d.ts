@@ -171,6 +171,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/registration/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * يبدأ التسجيل برقم موبايل، ويُرسل رمزاً لمرة واحدة
+         * @description يبدأ التسجيل: رقمٌ وبصمةُ جهازٍ ⟵ تحدٍّ.
+         */
+        post: operations["startRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/registration/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * يتحقق من الرمز ويُنشئ الحساب بالاسم الرباعي ونوعه
+         * @description يُتمّ التسجيل: رمزٌ واسمٌ رباعيٌّ ونوعُ حساب ⟵ حسابٌ ورمزُ وصول.
+         *
+         *     **ورسالةُ الرمز واحدةٌ للخاطئ والمنتهي والمُستهلَك** في الجارة بقصد، ولا
+         *     تُفصَّل هنا: تفريقُها يقول للمحاوِل أيَّ طرفٍ أصاب.
+         */
+        post: operations["verifyRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/visits": {
         parameters: {
             query?: never;
@@ -210,6 +253,12 @@ export interface components {
              */
             account_id: string;
         };
+        /**
+         * @description * `owner` - owner
+         *     * `developer` - developer
+         * @enum {string}
+         */
+        AccountTypeEnum: "owner" | "developer";
         /**
          * @description عقدةٌ ومعها عددُ ما تحمله من إعلاناتٍ منشورة.
          *
@@ -434,6 +483,31 @@ export interface components {
             finishing: string | null;
             /** @description الطابق. */
             floor: number | null;
+        };
+        RegistrationStart: {
+            /** Format: uuid */
+            challenge_id: string;
+            expires_in: number;
+        };
+        RegistrationStartRequestRequest: {
+            phone: string;
+            device_hash: string;
+        };
+        RegistrationVerify: {
+            /** Format: uuid */
+            account_id: string;
+            access_token: string;
+            created: boolean;
+        };
+        RegistrationVerifyRequestRequest: {
+            /** Format: uuid */
+            challenge_id: string;
+            code: string;
+            given_name: string;
+            father_name: string;
+            grandfather_name: string;
+            family_name: string;
+            account_type: components["schemas"]["AccountTypeEnum"];
         };
         /**
          * @description ما يُرجَع للعميل ليحفظه ويُرسله في التالي.
@@ -764,6 +838,95 @@ export interface operations {
                 content?: never;
             };
             /** @description A service behind the Gateway could not be reached, so the request could not be authorised. Nobody is let through. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationStartRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationStart"];
+                };
+            };
+            /** @description رقمٌ غيرُ صالح أو بصمةُ جهازٍ ناقصة. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description تجاوزُ الحدّ. و`scope` يقول: الرقمُ أم الجهاز. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description تعطُّلُ مزوّد الرسائل — **ولا تسجيلَ جديد**. و`reason` يسمّي السبب. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verifyRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationVerifyRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationVerify"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationVerify"];
+                };
+            };
+            /** @description رمزٌ غيرُ صالح أو منتهٍ، أو حقلٌ ناقص. **ورسالةٌ واحدةٌ للثلاثة بقصد.** */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
             503: {
                 headers: {
                     [name: string]: unknown;

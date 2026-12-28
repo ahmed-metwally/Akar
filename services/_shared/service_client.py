@@ -32,12 +32,25 @@ class DownstreamError(Exception):
     """A call out of this service did not produce a usable answer."""
 
     def __init__(
-        self, service: str, reason: str, detail: str = "", status: int | None = None
+        self,
+        service: str,
+        reason: str,
+        detail: str = "",
+        status: int | None = None,
+        payload: dict | None = None,
     ):
         self.service = service
         self.reason = reason
         self.detail = detail
         self.status = status
+        # **جسمُ الجارة حين تردّ بحالةٍ دالّة.** كان يُغلَق قبل قراءته، فيصل
+        # الرمزُ بلا سببه: حدُّ معدّلٍ بلا `scope` يقول أرقمٌ هو أم جهاز،
+        # وتعطُّلُ مزوّدٍ بلا `reason`. **فالبوّابةُ كانت تُعيد صياغةَ ما لا
+        # تعرفه**، وتُصبح رسالتُها أعمَّ من رسالة من يعرف (تذكرة #252).
+        #
+        # **ولا يُقرأ لكل حالة**: `None` حيث لا جسمَ أو لا يُفهَم، فمن يقرؤه
+        # يفحص وجودَه ولا يفترضه.
+        self.payload = payload
         super().__init__(f"{service}: {reason}" + (f" — {detail}" if detail else ""))
 
 
@@ -122,11 +135,28 @@ class ServiceClient:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
                 body = self._read_within(response, deadline)
         except urllib.error.HTTPError as exc:
+            # **ويُقرأ الجسمُ قبل الإغلاق**: `exc` هو الردُّ نفسُه، وإغلاقُه
+            # يُفقد ما فيه. والقراءةُ محدودةٌ بنفس المهلة والسقف، فجارةٌ
+            # تُرسل خطأً لا ينتهي لا تُعلِّق هذا الطرف.
+            payload = None
+            try:
+                raw = self._read_within(exc, deadline)
+                if raw:
+                    parsed = json.loads(raw.decode("utf-8"))
+                    if isinstance(parsed, dict):
+                        payload = parsed
+            except Exception:  # noqa: BLE001
+                # جسمُ خطأٍ مشوَّهٌ لا يُحوِّل حالةً معروفةً إلى عطبٍ آخر.
+                payload = None
             # HTTPError *is* the response object, and `from exc` keeps it
             # alive on __cause__, so closing it here is what frees the socket.
             exc.close()
             raise DownstreamUnavailable(
-                self.service, "status", exc.reason or "", status=exc.code
+                self.service,
+                "status",
+                exc.reason or "",
+                status=exc.code,
+                payload=payload,
             ) from exc
         except TimeoutError as exc:
             raise DownstreamUnavailable(self.service, "timeout", str(exc)) from exc
