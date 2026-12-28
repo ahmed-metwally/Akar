@@ -68,11 +68,11 @@ PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_areas.py ||
 # أيَّهما**: بلا هندسةٍ يفحص البنيةَ وحدَها، فالمضلّعاتُ ليست في الهجرات
 # (٧٫٢ مليون نقطة) بل يملؤها db/reference/load_boundaries.py.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_boundaries.py || failed+=("test_boundaries")
-# مسارُ التسجيل: يحتاج القاعدةَ ومشروعَ `identity` ومفتاحَ توقيعِ رمزِ الوصول
-# — فهذا السطحُ يُصدره والبوابةُ تتحقّق منه (#65).
+# الحسابُ عند أول دخولٍ بـKeycloak (MELK-0042 · تذكرة 04): يحتاج القاعدةَ ومشروعَ
+# `identity`. **ومسارُ الرمز سقط معه `test_registration`**: القرارُ ألغى الـOTP.
 SESSION_TOKEN_KEY="${SESSION_TOKEN_KEY:-test-signing-key}" \
-  PYTHONPATH="$PWD:$PWD/identity" python tests/test_registration.py \
-  || failed+=("test_registration")
+  PYTHONPATH="$PWD:$PWD/identity" python tests/test_account_provisioning.py \
+  || failed+=("test_account_provisioning")
 # The inter-service client needs neither a database nor a service project.
 python tests/test_service_client.py || failed+=("test_service_client")
 # Runtime tests need the service project on the path and no database.

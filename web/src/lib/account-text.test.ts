@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import type { UploadFailure } from "./api/client";
-import { ACCOUNT_TYPE_LABEL, DOCUMENT_KINDS, UPLOAD_TEXT } from "./account-text";
+import { ACCOUNT_TYPE_LABEL, AUTH_OUTCOME_TEXT } from "./account-text";
 
 describe("نصوصُ صفحة الحساب", () => {
   it("`owner` يُعرض «فرد» — الباحثُ ليس نوعاً، فلا يُقال له «مالك»", () => {
@@ -9,29 +8,16 @@ describe("نصوصُ صفحة الحساب", () => {
     expect(ACCOUNT_TYPE_LABEL.developer).toBe("مطوّر");
   });
 
-  it("لكلِّ رمزِ رفضٍ من العميل نصٌّ — فلا يُعرض رمزٌ خامٌ ولا نصٌّ من الشبكة", () => {
-    const failures: UploadFailure[] = [
-      "signed_out",
-      "too_large",
-      "bad_type",
-      "empty",
-      "unavailable",
-    ];
-    for (const code of failures) {
-      expect(UPLOAD_TEXT[code]?.ok).toBe(false);
+  it("لكلِّ نتيجةِ عودةٍ من Keycloak نصٌّ — فلا يُعرض رمزٌ خامٌ ولا نصٌّ من الشبكة", () => {
+    for (const code of ["cancelled", "expired", "unavailable"]) {
+      expect(AUTH_OUTCOME_TEXT[code]?.text).toBeTruthy();
     }
-    // وما يرفضه المُعالِجُ قبل الشبكة.
-    for (const code of ["no_consent", "bad_kind"]) {
-      expect(UPLOAD_TEXT[code]?.ok).toBe(false);
-    }
-    expect(UPLOAD_TEXT.ok?.ok).toBe(true);
+    expect(AUTH_OUTCOME_TEXT.expired?.ok).toBe(false);
+    expect(AUTH_OUTCOME_TEXT.unavailable?.ok).toBe(false);
   });
 
-  it("أنواعُ المستند هي أنواعُ العقد الثلاثة، لا أكثر", () => {
-    expect(DOCUMENT_KINDS.map((k) => k.value)).toEqual([
-      "ownership_proof",
-      "national_id_front",
-      "national_id_back",
-    ]);
+  it("ولا نصَّ عن رمزٍ لمرة ولا رسالةٍ نصّية — MELK-0042 ألغى الـOTP", () => {
+    const all = Object.values(AUTH_OUTCOME_TEXT).map((t) => t.text).join(" ");
+    for (const word of ["رمز", "رسالة", "SMS"]) expect(all).not.toContain(word);
   });
 });

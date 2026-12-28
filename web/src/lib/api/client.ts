@@ -88,95 +88,43 @@ export async function postVisitEvent(body: VisitEventBody): Promise<VisitAck | n
   }
 }
 
-// ═════════════ التسجيل (تذكرة #252 · #65) ═════════════
+// ═════════════ الجلسة: رمزُ تفويضٍ من Keycloak ← رمزُ وصول (MELK-0042) ═════════════
 //
-// **نداءا خادمٍ لا متصفّح**: الصفحةُ تُرسل نموذجاً إلى مُعالِجٍ على أصلِنا،
-// والمُعالِجُ ينادي البوّابةَ بالعميل المولَّد. فالرمزُ لا يمرّ بالمتصفح، ولا
-// يُحقَن عنوانُ البوّابة في حزمته.
-//
-// **ولا يُعاد نصُّ الجارة إلى الصفحة**: الحالةُ تُترجَم إلى رمزٍ مُعدَّد
-// (`RegistrationFailure`) تُصيِّره الشاشةُ بنصِّها. ونصٌّ يأتي من الشبكة ويُكتب
-// في الصفحة بابُ حقنٍ، **والتفريقُ الذي تطلبه التذكرة يبقى**: حدُّ الرقم غيرُ
-// حدِّ الجهاز، وتعطُّلُ المزوّد غيرُ الرمزِ الخاطئ.
+// **التسجيلُ والدخولُ صفحاتُ Keycloak** — لا نموذجَ هنا ولا رمزَ لمرة. يعود المتصفحُ
+// إلى `/api/auth/callback` برمز تفويض، والمُعالِجُ يُبادله **عبر البوّابة وحدَها**:
+// سرُّ العميل عندها، والويبُ لا يكلّم خادماً غيرَها (`web/AGENTS.md`).
 
-export type RegistrationFailure =
-  | "bad_phone"
-  | "rate_phone"
-  | "rate_device"
-  | "provider_down"
-  | "invalid_code"
-  | "unavailable";
+export type SessionResult =
+  | { ok: true; accessToken: string; expiresIn: number; idToken?: string }
+  | { ok: false; failure: "rejected" | "unavailable" };
 
-export type StartResult =
-  | { ok: true; challengeId: string; expiresIn: number }
-  | { ok: false; failure: RegistrationFailure };
-
-export type VerifyResult =
-  | { ok: true; accountId: string; accessToken: string; created: boolean }
-  | { ok: false; failure: RegistrationFailure };
-
-/** ما تُرجعه البوّابةُ عند الرفض: `detail` دائماً، و`scope`/`reason` بحسبها. */
-type Problem = { detail?: string; scope?: string; reason?: string };
-
-export async function startRegistration(
-  phone: string,
-  deviceHash: string,
-): Promise<StartResult> {
-  const { data, error, response } = await createGatewayClient().POST(
-    "/api/v1/registration/start",
-    { body: { phone, device_hash: deviceHash } },
-  );
-  if (data) {
-    return { ok: true, challengeId: data.challenge_id, expiresIn: data.expires_in };
-  }
-  const problem = (error ?? {}) as Problem;
-  if (response?.status === 429) {
-    // **و`scope` هو الفرق**: «جرّب بعد قليل» على الرقم غيرُها على الجهاز —
-    // والثانيةُ تعني أن الجهازَ نفسَه بلغ الحدَّ بأرقامٍ عدة.
-    return { ok: false, failure: problem.scope === "device" ? "rate_device" : "rate_phone" };
-  }
-  if (response?.status === 503) return { ok: false, failure: "provider_down" };
-  if (response?.status === 400) return { ok: false, failure: "bad_phone" };
-  return { ok: false, failure: "unavailable" };
-}
-
-export type VerifyInput = {
-  challengeId: string;
+export async function createSession(input: {
   code: string;
-  givenName: string;
-  fatherName: string;
-  grandfatherName: string;
-  familyName: string;
-  accountType: "owner" | "developer";
-};
-
-export async function verifyRegistration(input: VerifyInput): Promise<VerifyResult> {
-  const { data, response } = await createGatewayClient().POST(
-    "/api/v1/registration/verify",
-    {
+  codeVerifier: string;
+  redirectUri: string;
+}): Promise<SessionResult> {
+  try {
+    const { data, response } = await createGatewayClient().POST("/api/v1/session", {
       body: {
-        challenge_id: input.challengeId,
         code: input.code,
-        given_name: input.givenName,
-        father_name: input.fatherName,
-        grandfather_name: input.grandfatherName,
-        family_name: input.familyName,
-        account_type: input.accountType,
+        code_verifier: input.codeVerifier,
+        redirect_uri: input.redirectUri,
       },
-    },
-  );
-  if (data) {
-    return {
-      ok: true,
-      accountId: data.account_id,
-      accessToken: data.access_token,
-      created: data.created,
-    };
+    });
+    if (data) {
+      return {
+        ok: true,
+        accessToken: data.access_token,
+        expiresIn: data.expires_in,
+        idToken: data.id_token,
+      };
+    }
+    // **رمزٌ خاطئٌ ومُستعمَلٌ ومنتهٍ واحد**: البوّابةُ لا تُفرّقها بقصد.
+    if (response?.status === 400) return { ok: false, failure: "rejected" };
+    return { ok: false, failure: "unavailable" };
+  } catch {
+    return { ok: false, failure: "unavailable" };
   }
-  // **ورمزٌ خاطئٌ ومنتهٍ ومُستهلَكٌ واحد**: الجارةُ لا تُفرّقها بقصد، فلا
-  // تُفرَّق هنا — وتفريقُها يقول للمحاوِل أيَّ طرفٍ أصاب.
-  if (response?.status === 400) return { ok: false, failure: "invalid_code" };
-  return { ok: false, failure: "unavailable" };
 }
 
 // ═════════════ الحساب (صفحةُ `/account`) ═════════════
@@ -223,64 +171,6 @@ export async function getCurrentAccount(token: string): Promise<AccountResult> {
     return { ok: false, failure: "unavailable" };
   } catch {
     // بوّابةٌ لا تُجيب أصلاً: الصفحةُ تقول ذلك ولا تسقط.
-    return { ok: false, failure: "unavailable" };
-  }
-}
-
-export type DocumentKind = "ownership_proof" | "national_id_front" | "national_id_back";
-
-/** رموزٌ مُعدَّدة تُصيِّرها الصفحةُ بنصّها — لا نصَّ من الشبكة في الصفحة. */
-export type UploadFailure =
-  | "signed_out"
-  | "too_large"
-  | "bad_type"
-  | "empty"
-  | "unavailable";
-
-export type UploadResult =
-  | { ok: true; documentId: string; kind: string }
-  | { ok: false; failure: UploadFailure };
-
-/**
- * يرفع مستندَ إثباتٍ لصاحب الجلسة. **والمالكُ من الرمز لا من النموذج**
- * (تذكرة #244): لا حقلَ `owner_id` يُرسَل، فلا يُرفع مستندٌ باسم غيره.
- */
-export async function uploadEvidenceDocument(
-  token: string,
-  kind: DocumentKind,
-  file: Blob,
-  fileName: string,
-): Promise<UploadResult> {
-  try {
-    const { data, response } = await createGatewayClient().POST(
-      "/api/v1/evidence/documents",
-      {
-        headers: bearer(token),
-        // العقدُ يصف `file` نصّاً ثنائياً؛ والجسمُ الحقيقيُّ `FormData` يُبنى هنا.
-        body: { kind, file: "" },
-        bodySerializer: () => {
-          const form = new FormData();
-          form.set("kind", kind);
-          form.set("file", file, fileName);
-          return form;
-        },
-      },
-    );
-    if (data) return { ok: true, documentId: data.document_id, kind: data.kind };
-    switch (response?.status) {
-      case 401:
-        return { ok: false, failure: "signed_out" };
-      case 413:
-        return { ok: false, failure: "too_large" };
-      case 415:
-        return { ok: false, failure: "bad_type" };
-      // **و400 ليست «لم يصل ملف»**: الملفُّ الفارغ يُرَدّ في المُعالِج قبل الشبكة،
-      // فـ400 من البوّابة رفضُ جارةٍ خلفها — وقد كانت فعلاً سياسةَ احتفاظٍ غيرَ
-      // مُدخَلة. ونصٌّ يلوم المستخدمَ على عطبٍ عندنا يجعله يعيد بلا نهاية.
-      default:
-        return { ok: false, failure: "unavailable" };
-    }
-  } catch {
     return { ok: false, failure: "unavailable" };
   }
 }

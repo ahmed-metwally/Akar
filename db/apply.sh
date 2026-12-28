@@ -84,10 +84,8 @@ POST_SERVICE_SERIES=(
   # و0013 محجوزٌ لـ#162 في فرعٍ لم يُدمج بعد.
   db/migrations/0012_outbox_and_consumed.sql
 
-  # وبعدها: قيمُ حدِّ معدّل التسجيل (#65) — identity.setting يُنشَأ في 0008.
-  # **وكانت 0012 كذلك** — ملفان برقمٍ واحد؛ والأحدثُ انتقل (AGENTS.md). و0014
-  # تسمّيه المواصفةُ 03 (`0014_write_policies`)، فرقمُها 0015.
-  db/migrations/0015_registration_limit_settings.sql
+  # **و`0015_registration_limit_settings` سقطت مع مسار الرمز** (MELK-0042: OTP غيرُ
+  # مستخدم). لم تدخل `main`، فلا قاعدةَ مشتركةٌ تحملها.
 )
 
 # الحدود التسع (MELK-0014). وحداتُ النشر قد تكون أقل، والمخططات تسعةٌ بلا نقصان

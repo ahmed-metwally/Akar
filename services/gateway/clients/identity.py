@@ -44,21 +44,9 @@ def account_detail(account_id: str) -> dict:
     return _client().get_json(f"/internal/accounts/{quote(account_id, safe='')}")
 
 
-def registration_start(payload: dict) -> dict:
-    """يبدأ التسجيل: رقمٌ وبصمةُ جهازٍ ⟵ تحدٍّ ومدّةُ صلاحيته.
+def provision_account(payload: dict) -> dict:
+    """صفُّ الحساب بمعرّف Keycloak عند أول دخول (MELK-0042 · تذكرة 04).
 
-        POST /internal/registration/start -> {"challenge_id", "expires_in"}
-
-    **وتُمرَّر حالاتُ الحدّ والتعطُّل كما هي** (تذكرة #252): الجارةُ تُفرِّق حدَّ
-    الرقم عن حدِّ الجهاز بـ`scope`، وتعطُّلَ المزوّد بـ`reason`. وإعادةُ صياغتها
-    هنا تجعل الرسالةَ أعمَّ من رسالة من يعرف.
+        POST /internal/accounts -> {"account_id", "created"}   201 | 200
     """
-    return _client().post_json("/internal/registration/start", payload)
-
-
-def registration_verify(payload: dict) -> dict:
-    """يُتمّ التسجيل: تحدٍّ ورمزٌ والاسمُ الرباعيُّ والنوع ⟵ حسابٌ ورمزُ وصول.
-
-        POST /internal/registration/verify -> {"account_id", "access_token", "created"}
-    """
-    return _client().post_json("/internal/registration/verify", payload)
+    return _client().post_json("/internal/accounts", payload)

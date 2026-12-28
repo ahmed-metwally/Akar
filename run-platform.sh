@@ -98,6 +98,15 @@ wait_ready() {  # wait_ready <name> <port>
 python db/fixtures/dev_retention_policy.py \
   || echo "   ⚠ لم تُضبط سياسةُ الاحتفاظ — رفعُ المستند سيسقط حتى تُضبط."
 
+# **Keycloak وMailpit حاويتان لا خدمتان من التسع** (MELK-0042): يُشغّلهما
+# `docker compose up -d`. وغيابُهما لا يوقف المنصة — التصفُّحُ لا يحتاج حساباً —
+# لكنه يُقال: الدخولُ والتسجيلُ يسقطان حتى يعودا، والبوّابةُ تردّ 503 على كل طلبٍ
+# مُصادَقٍ ومفاتيحُه غيرُ مُخزَّنة.
+if ! curl -fsS --max-time 2 "${KEYCLOAK_ISSUER:-http://localhost:8080/realms/melk}/.well-known/openid-configuration" >/dev/null 2>&1; then
+  echo "   ⚠ Keycloak لا يُجيب على ${KEYCLOAK_ISSUER:-http://localhost:8080/realms/melk}"
+  echo "     الدخولُ والتسجيلُ معطَّلان حتى:   docker compose up -d keycloak mailpit"
+fi
+
 start identity "$IDENTITY_PORT"
 start catalog_listings "$CATALOG_PORT"
 start analytics "$ANALYTICS_PORT"
@@ -116,6 +125,9 @@ echo "════════════════════════�
 # المسارات — وهو جوابٌ صحيحٌ يُقرأ عطباً. فيُطبع ما يُفتح فعلاً.
 echo "البوّابةُ حيّة:   http://127.0.0.1:$GATEWAY_PORT/readyz"
 echo "وأولُ قراءةٍ:     http://127.0.0.1:$GATEWAY_PORT/api/v1/areas/shapes?level=1"
+echo
+echo "  الدخولُ والتسجيل:   ${KEYCLOAK_ISSUER:-http://localhost:8080/realms/melk}"
+echo "  بريدُ التطوير:      http://localhost:${MAILPIT_UI_PORT:-8025}   (رابطُ تأكيد البريد هنا)"
 echo
 echo "  وللويب في طرفٍ آخر:   cd web && npm run dev"
 echo "  وGATEWAY_BASE_URL في web/.env.local يجب أن يكون:"

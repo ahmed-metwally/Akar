@@ -1,19 +1,17 @@
 """مسارات `identity` الداخلية.
 
-Registration, one-time code and account creation (#65), and the account read
-surface (#32): the four name parts and the account type are stored, so
-something must be able to read them back.
+The account read surface (#32), and the account row created at first sign-in
+from a Keycloak token (MELK-0042, `.scratch/23-identity-keycloak/` ticket 04).
+Registration itself is Keycloak's: no form and no one-time code here.
 """
 from django.urls import path
 
-from identity.api.registration import RegistrationStartView, RegistrationVerifyView
+from identity.api.provisioning import AccountProvisionView
 from identity.api.views import AccountDetailView, AccountStatusView
 
 urlpatterns = [
-    # **مسارُ التسجيل** (#65): رقم ← رمزٌ لمرة واحدة ← حساب. وهو ما تنتظره
-    # شاشاتُ `10/01` — فالجداولُ وحدَها لا تُسجِّل أحداً.
-    path("registration/start", RegistrationStartView.as_view(), name="registration-start"),
-    path("registration/verify", RegistrationVerifyView.as_view(), name="registration-verify"),
+    # **الإنشاءُ عند أول دخول** — تناديه البوّابةُ بادّعاءاتِ رمزٍ تحقّقت منه.
+    path("accounts", AccountProvisionView.as_view(), name="internal-account-provision"),
     path("accounts/<uuid:user_id>", AccountDetailView.as_view(), name="internal-account"),
     path("accounts/<uuid:user_id>/status", AccountStatusView.as_view(),
          name="internal-account-status"),

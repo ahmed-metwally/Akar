@@ -7,7 +7,6 @@ import { ResultsToolbar } from "./ResultsToolbar";
 import { AreaPicker } from "./AreaPicker";
 import { DoorGrid } from "./DoorGrid";
 import { FilterBar } from "./FilterBar";
-import { ACCOUNT_TYPES, CodeStep, FAILURE_TEXT, PhoneStep } from "./RegisterForm";
 import { Sidebar } from "./Sidebar";
 import { SiteFooterView } from "./SiteFooter";
 import { TopBar } from "./TopBar";
@@ -424,83 +423,5 @@ describe("DoorGrid", () => {
       expect(text).not.toContain(gone);
     }
     expect(container.querySelector('a[href="/contracting"]')).toBeNull();
-  });
-});
-
-describe("RegisterForm", () => {
-  it("خطوةُ الرقم تُرسَل إلى مُعالِجنا، فتعمل بلا جافاسكربت", () => {
-    const { container } = render(<PhoneStep />);
-    const form = container.querySelector("form")!;
-    expect(form.getAttribute("method")).toBe("post");
-    expect(form.getAttribute("action")).toBe("/api/registration/start");
-    expect(container.querySelectorAll('input[name="phone"]')).toHaveLength(1);
-  });
-
-  it("ولا تسأل عن نوع الحساب قبل أن يصل الرمز", () => {
-    const { container } = render(<PhoneStep />);
-    expect(container.querySelectorAll('[name="account_type"]')).toHaveLength(0);
-  });
-
-  it("الاسمُ أربعةُ حقولٍ لا حقلٌ واحد — `display_name` مولَّدٌ في القاعدة", () => {
-    const { container } = render(<CodeStep challengeId="c-1" />);
-    for (const name of ["given_name", "father_name", "grandfather_name", "family_name"]) {
-      expect(container.querySelectorAll(`input[name="${name}"]`)).toHaveLength(1);
-    }
-    expect(container.querySelectorAll('input[name="full_name"]')).toHaveLength(0);
-  });
-
-  it("ونوعُ الحساب قيمتان لا ثلاث — والباحثُ ليس نوعاً ثالثاً", () => {
-    const { container } = render(<CodeStep challengeId="c-1" />);
-    const values = Array.from(
-      container.querySelectorAll<HTMLInputElement>('input[name="account_type"]'),
-    ).map((input) => input.value);
-    expect(values).toEqual(["owner", "developer"]);
-    expect(ACCOUNT_TYPES).toHaveLength(2);
-  });
-
-  it("والقيمةُ `owner` تُسمّى «فرد» — يسجّل بها الباحثُ ومن يعرض عقارَه", () => {
-    expect(ACCOUNT_TYPES[0]).toMatchObject({ value: "owner", label: "فرد" });
-  });
-
-  it("يحمل التحدّي معه، فلا حالةَ في المتصفح", () => {
-    const { container } = render(<CodeStep challengeId="c-42" />);
-    const hidden = container.querySelector<HTMLInputElement>(
-      'input[name="challenge_id"]',
-    )!;
-    expect(hidden.value).toBe("c-42");
-  });
-
-  it("وإعادةُ الإرسال تنادي الخطوةَ الأولى — وهي تُبطِل التحدّيَ السابق", () => {
-    const { container } = render(<CodeStep challengeId="c-1" />);
-    const actions = Array.from(container.querySelectorAll("form")).map((f) =>
-      f.getAttribute("action"),
-    );
-    expect(actions).toContain("/api/registration/verify");
-    expect(actions).toContain("/api/registration/start");
-  });
-
-  it("يعرض سببَ الرفض لمن يُعيد المحاولة", () => {
-    const { getByRole } = render(<PhoneStep error="rate_device" />);
-    expect(getByRole("alert").textContent).toBe(FAILURE_TEXT.rate_device);
-  });
-
-  it("وحدُّ الرقم غيرُ حدِّ الجهاز — فلا تُجمعان في رسالةٍ واحدة", () => {
-    expect(FAILURE_TEXT.rate_phone).not.toBe(FAILURE_TEXT.rate_device);
-  });
-
-  it("وتعطُّلُ المزوّد يقول إنه ليس خطأَ المستخدم", () => {
-    expect(FAILURE_TEXT.provider_down).toContain("وليس في رقمك خطأ");
-  });
-
-  it("ورسالةُ الرمز واحدةٌ لا تكشف أيَّ الثلاثة وقع", () => {
-    const text = FAILURE_TEXT.invalid_code!;
-    for (const leak of ["منته", "مستهلك", "مُستهلَك", "استُعمل"]) {
-      expect(text).not.toContain(leak);
-    }
-  });
-
-  it("ورمزٌ مجهولٌ لا يُسقط الشاشةَ بل يُعرض عامّاً", () => {
-    const { getByRole } = render(<PhoneStep error="شيءٌ لا نعرفه" />);
-    expect(getByRole("alert").textContent).toBe(FAILURE_TEXT.unavailable);
   });
 });

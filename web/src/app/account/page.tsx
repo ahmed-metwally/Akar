@@ -4,7 +4,7 @@ import { cookies } from "next/headers";
 
 import { btnClass } from "@/components/Btn";
 import { PageShell } from "@/components/PageShell";
-import { ACCOUNT_TYPE_LABEL, DOCUMENT_KINDS, UPLOAD_TEXT } from "@/lib/account-text";
+import { ACCOUNT_TYPE_LABEL, AUTH_OUTCOME_TEXT } from "@/lib/account-text";
 import { getCurrentAccount } from "@/lib/api/client";
 import { SESSION_COOKIE } from "@/lib/session";
 
@@ -24,7 +24,11 @@ function one(value: string | string[] | undefined) {
  * حسابي: من أنا، وما أفعله بحسابي — البحثُ لكل حساب، والعرضُ لمن يعرض.
  *
  * **مُصيَّرةٌ من الخادم بلا جافاسكربت**: الرمزُ في كعكةٍ `httpOnly` يقرؤها
- * الخادم، والنماذجُ تُرسَل إلى مُعالِجاتٍ على أصلنا. فلا رمزَ في المتصفح.
+ * الخادم. والدخولُ والتسجيلُ صفحاتُ Keycloak (MELK-0042).
+ *
+ * **ولا رفعَ مستندٍ هنا**: التسجيلُ مرحلةٌ لا علاقةَ لها بالإعلان ولا بالمستندات
+ * (MELK-0042، القيدُ الأول). مستندُ الملكية يُرفع مع الإعلان — لكل عقارٍ للفرد
+ * (MELK-0004) ولكل مشروعٍ للمطوّر (MELK-0012).
  */
 export default async function AccountPage({
   searchParams,
@@ -34,7 +38,7 @@ export default async function AccountPage({
   const params = await searchParams;
   const token = (await cookies()).get(SESSION_COOKIE)?.value;
 
-  if (!token) return <SignedOut />;
+  if (!token) return <SignedOut outcome={AUTH_OUTCOME_TEXT[one(params.auth) ?? ""]} />;
 
   const result = await getCurrentAccount(token);
   if (!result.ok) {
@@ -51,7 +55,6 @@ export default async function AccountPage({
   }
 
   const { account } = result;
-  const upload = UPLOAD_TEXT[one(params.upload) ?? ""];
 
   return (
     <PageShell current="/account" title="حسابي">
@@ -73,7 +76,7 @@ export default async function AccountPage({
       <div className="mt-[18px] grid gap-[18px] md:grid-cols-2">
         <SeekerCard />
         {account.accountType === "owner" ? (
-          <OwnerCard upload={upload} />
+          <OwnerCard />
         ) : (
           <DeveloperCard />
         )}
@@ -82,33 +85,45 @@ export default async function AccountPage({
   );
 }
 
-function SignedOut({ expired = false }: { expired?: boolean }) {
+function SignedOut({
+  expired = false,
+  outcome,
+}: {
+  expired?: boolean;
+  outcome?: { ok: boolean; text: string };
+}) {
   return (
     <PageShell
       current="/account"
       title="الدخول والتسجيل"
-      lead="برقمِ موبايلك ورمزٍ يصلك في رسالة. ورقمٌ سجّل من قبل يدخل بالرمز نفسه."
+      lead="بريدُك وكلمةُ مرور. والتسجيلُ مرةً: اسمُك الرباعيّ وموبايلك وبريدك، ثم رابطٌ يصل بريدَك."
     >
-      {expired ? <Notice tone="info">انتهت جلستك. ادخل ثانيةً برقمك.</Notice> : null}
+      {expired ? <Notice tone="info">انتهت جلستك. ادخل ثانيةً.</Notice> : null}
+      {outcome ? <Notice tone={outcome.ok ? "info" : "error"}>{outcome.text}</Notice> : null}
       <div className="mt-[22px] grid gap-[18px] md:grid-cols-2">
         <article className="card p-5">
-          <h2 className="m-0 text-[17px] font-bold text-title">تبحث عن عقار؟</h2>
+          <h2 className="m-0 text-[17px] font-bold text-title">لك حسابٌ من قبل؟</h2>
           <p className="mt-2 text-[14px] text-muted">
-            التصفُّحُ لا يحتاج حساباً. والحسابُ لمن يريد أن يحفظ بحثَه ويُخبَر بأول
-            إعلانٍ يطابقه.
+            ادخل ببريدك وكلمة مرورك. ونسيتَها؟ يصلك رابطٌ على بريدك.
           </p>
-          <a className={btnClass("outline", "md")} href="/listings">
-            تصفَّح الإعلانات
+          <a className={btnClass("accent", "md")} href="/login">
+            ادخل
           </a>
         </article>
         <article className="card p-5">
-          <h2 className="m-0 text-[17px] font-bold text-title">تعرض عقاراً تملكه؟</h2>
+          <h2 className="m-0 text-[17px] font-bold text-title">حسابٌ جديد</h2>
           <p className="mt-2 text-[14px] text-muted">
-            تُنشئ حسابك، ثم تُثبت هويتك مرةً وملكيةَ عقارك. والمراجعةُ مجانية.
+            لمن يبحث فيحفظ بحثَه، ولمن يعرض عقاراً يملكه، وللمطوّر العقاري. والتصفُّحُ
+            لا يحتاج حساباً أصلاً.
           </p>
-          <a className={btnClass("accent", "md")} href="/register">
-            ادخل أو أنشئ حساباً
-          </a>
+          <div className="flex flex-wrap gap-2">
+            <a className={btnClass("outline", "md")} href="/register">
+              أنشئ حساباً
+            </a>
+            <a className={btnClass("outline", "md")} href="/listings">
+              تصفَّح الإعلانات
+            </a>
+          </div>
         </article>
       </div>
     </PageShell>
@@ -137,63 +152,15 @@ function SeekerCard() {
   );
 }
 
-function OwnerCard({ upload }: { upload?: { ok: boolean; text: string } }) {
+function OwnerCard() {
   return (
     <article className="card p-5">
       <h2 className="m-0 text-[17px] font-bold text-title">عرضُ عقارك</h2>
       <p className="mt-2 text-[14px] text-muted">
-        ارفع مستنداتك ليراجعها إنسان: البطاقةُ مرةً للحساب كلِّه، ومستندُ ملكيةٍ
-        لكل عقار. ولا رفضَ آليّ.
+        تُضيف إعلانَك، ومعه مستندُ ملكيةِ العقار ليراجعه إنسان قبل النشر. ولا رفضَ آليّ،
+        والمراجعةُ مجانية.
       </p>
-      {upload ? <Notice tone={upload.ok ? "ok" : "error"}>{upload.text}</Notice> : null}
-      {/*
-        **ولا معرّفَ مالكٍ في النموذج** (تذكرة #244): البوّابةُ تأخذه من الرمز،
-        فلا يُرفع مستندٌ باسم غيرك.
-      */}
-      <form
-        method="post"
-        action="/api/evidence"
-        encType="multipart/form-data"
-        className="form"
-      >
-        <fieldset className="form__set">
-          <legend className="form__legend">نوعُ المستند</legend>
-          {DOCUMENT_KINDS.map((kind, index) => (
-            <label key={kind.value} className="form__radio">
-              <input
-                type="radio"
-                name="kind"
-                value={kind.value}
-                defaultChecked={index === 0}
-                required
-              />
-              <b>{kind.label}</b>
-              <span className="form__hint">{kind.hint}</span>
-            </label>
-          ))}
-        </fieldset>
-        <label className="form__label" htmlFor="file">
-          الملفّ — صورة JPG أو PNG، أو PDF، حتى ٨ ميجابايت
-        </label>
-        <input
-          id="file"
-          name="file"
-          type="file"
-          accept="image/jpeg,image/png,application/pdf"
-          required
-          className="form__input"
-        />
-        <label className="form__radio">
-          <input type="checkbox" name="consent" value="yes" required />
-          <span className="col-span-2 text-[13px]">
-            أوافق على حفظ هذا المستند مشفّراً لمراجعة ملكيتي. لا يراه إلا المراجِع،
-            وكلُّ قراءةٍ له تُسجَّل.
-          </span>
-        </label>
-        <button type="submit" className={btnClass("accent", "md")}>
-          ارفع المستند
-        </button>
-      </form>
+      <span className="badge-muted">إضافةُ الإعلان قيدَ الإعداد</span>
     </article>
   );
 }
