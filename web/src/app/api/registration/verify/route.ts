@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 
 import { verifyRegistration } from "@/lib/api/client";
-import { SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
+import {
+  PENDING_PHONE_COOKIE,
+  SESSION_COOKIE,
+  sessionCookieOptions,
+} from "@/lib/session";
 
 /**
  * إتمامُ التسجيل — الخادمُ وحدَه (تذكرة #252 · #65).
@@ -45,5 +49,7 @@ export async function POST(request: NextRequest) {
 
   const response = NextResponse.redirect(new URL("/account", request.url), 303);
   response.cookies.set(SESSION_COOKIE, result.accessToken, sessionCookieOptions);
+  // الرقمُ المنتظِرُ لا يبقى بعد الإتمام: لا رمزَ يُعاد إرسالُه لحسابٍ قائم.
+  response.cookies.set(PENDING_PHONE_COOKIE, "", { path: "/api/registration", maxAge: 0 });
   return response;
 }

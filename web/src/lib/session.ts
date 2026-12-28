@@ -20,3 +20,11 @@ export const sessionCookieOptions = {
   path: "/",
   maxAge: SESSION_MAX_AGE,
 };
+
+/**
+ * **الرقمُ المنتظِرُ رمزَه — لإعادة الإرسال.** زرُّ «أرسِل رمزاً جديداً» نموذجٌ في
+ * خطوة الرمز، والرقمُ لا يظهر فيها؛ فكان النموذجُ يصل بلا رقمٍ ويُرَدّ
+ * `bad_phone`. **وكعكةٌ لا رابط**: الرقمُ في الرابط يُحفظ في سجلّ المتصفح وسجلّات
+ * الخادم. وعمرُها عمرُ التحدّي، وتُمسح عند الإتمام (`api/registration/verify`).
+ */
+export const PENDING_PHONE_COOKIE = "melk_pending_phone";

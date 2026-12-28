@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
 
 import { startRegistration } from "@/lib/api/client";
+import { PENDING_PHONE_COOKIE } from "@/lib/session";
 
 /**
  * بدءُ التسجيل — الخادمُ وحدَه (تذكرة #252 · #65).
@@ -21,7 +22,10 @@ const DEVICE_COOKIE = "melk_device";
 
 export async function POST(request: NextRequest) {
   const form = await request.formData();
-  const phone = String(form.get("phone") ?? "").trim();
+  // **والنموذجُ أولاً**: رقمٌ جديدٌ يُكتب يغلب ما بقي من محاولةٍ سابقة.
+  const phone =
+    String(form.get("phone") ?? "").trim() ||
+    (request.cookies.get(PENDING_PHONE_COOKIE)?.value ?? "");
 
   let device = request.cookies.get(DEVICE_COOKIE)?.value ?? "";
   let fresh = false;
@@ -41,6 +45,15 @@ export async function POST(request: NextRequest) {
   }
 
   const response = NextResponse.redirect(url, 303);
+  if (result.ok) {
+    response.cookies.set(PENDING_PHONE_COOKIE, phone, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: process.env.NODE_ENV === "production",
+      path: "/api/registration",
+      maxAge: result.expiresIn,
+    });
+  }
   if (fresh) {
     response.cookies.set(DEVICE_COOKIE, device, {
       httpOnly: true,
