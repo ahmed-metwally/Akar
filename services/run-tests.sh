@@ -76,7 +76,11 @@ SESSION_TOKEN_KEY="${SESSION_TOKEN_KEY:-test-signing-key}" \
 # The inter-service client needs neither a database nor a service project.
 python tests/test_service_client.py || failed+=("test_service_client")
 # Runtime tests need the service project on the path and no database.
-PYTHONPATH="$PWD:$PWD/identity" python tests/test_service_runtime.py || failed+=("test_service_runtime")
+# ومفتاحُ التوقيع هنا كذلك: `identity` يمتنع عن الإقلاع بغيره منذ #65، وهذا
+# الفحصُ يُقلعه ليقرأ إعداداته.
+SESSION_TOKEN_KEY="${SESSION_TOKEN_KEY:-test-signing-key}" \
+  PYTHONPATH="$PWD:$PWD/identity" python tests/test_service_runtime.py \
+  || failed+=("test_service_runtime")
 # The Gateway owns no schema, so its tests must never reach Postgres.
 PYTHONPATH="$PWD:$PWD/analytics" python tests/test_visit_capture.py || failed+=("test_visit_capture")
 PYTHONPATH="$PWD:$PWD/gateway" python tests/test_gateway.py || failed+=("test_gateway")
