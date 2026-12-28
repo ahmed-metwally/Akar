@@ -7,7 +7,7 @@ something must be able to read them back.
 from django.urls import path
 
 from identity.api.registration import RegistrationStartView, RegistrationVerifyView
-from identity.api.views import AccountDetailView
+from identity.api.views import AccountDetailView, AccountStatusView
 
 urlpatterns = [
     # **مسارُ التسجيل** (#65): رقم ← رمزٌ لمرة واحدة ← حساب. وهو ما تنتظره
@@ -15,4 +15,6 @@ urlpatterns = [
     path("registration/start", RegistrationStartView.as_view(), name="registration-start"),
     path("registration/verify", RegistrationVerifyView.as_view(), name="registration-verify"),
     path("accounts/<uuid:user_id>", AccountDetailView.as_view(), name="internal-account"),
+    path("accounts/<uuid:user_id>/status", AccountStatusView.as_view(),
+         name="internal-account-status"),
 ]
