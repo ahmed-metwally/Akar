@@ -66,8 +66,9 @@ PIN_FAR = (31.5230, 30.5870)
 
 with conn.cursor() as c:
     c.execute(
-        "insert into identity.app_user (id, phone, display_name)"
-        " values (%s,%s,'مالك'),(%s,%s,'آخر')",
+        "insert into identity.app_user (id, phone, given_name, father_name,"
+        " grandfather_name, family_name) values"
+        " (%s,%s,'مالك','أحمد','علي','متولي'),(%s,%s,'آخر','سعيد','فهمي','رزق')",
         (str(OWNER), f"+2018{SUF[:7]}", str(OTHER), f"+2019{SUF[:7]}"),
     )
     for bid, addr, pin in ((B_NILE, "برج النيل", PIN),
@@ -84,11 +85,13 @@ def add_property(building=None, floor=None, unit=None, owner=OWNER):
     pid = uuid.uuid4()
     with conn.cursor() as c:
         try:
+            # و`area_id` عقدةٌ حقيقيةٌ من الشجرة لا نصٌّ حر (MELK-0031): صار
+            # إلزامياً بـMELK-0044. و`EG007003` هي الزقازيق.
             c.execute(
-                "insert into catalog.property (id, owner_id, type, markaz, area_size,"
-                " area_unit, location, approx_radius_m, attributes, public_listing_count,"
-                " building_id, floor_number, unit_number)"
-                " values (%s,%s,'apartment','الزقازيق',120,'sqm',"
+                "insert into catalog.property (id, owner_id, type, markaz, area_id,"
+                " area_size, area_unit, location, approx_radius_m, attributes,"
+                " public_listing_count, building_id, floor_number, unit_number)"
+                " values (%s,%s,'apartment','الزقازيق','EG007003',120,'sqm',"
                 " st_point(%s,%s)::geography, 500, '{}'::jsonb, 0, %s,%s,%s)",
                 (str(pid), str(owner), PIN[0], PIN[1],
                  str(building) if building else None, floor, unit),

@@ -37,18 +37,18 @@ def account_status(account_id: str) -> dict:
 def registration_start(payload: dict) -> dict:
     """يبدأ التسجيل: رقمٌ وبصمةُ جهازٍ ⟵ تحدٍّ ومدّةُ صلاحيته.
 
-        POST /registration/start -> {"challenge_id", "expires_in"}
+        POST /internal/registration/start -> {"challenge_id", "expires_in"}
 
     **وتُمرَّر حالاتُ الحدّ والتعطُّل كما هي** (تذكرة #252): الجارةُ تُفرِّق حدَّ
     الرقم عن حدِّ الجهاز بـ`scope`، وتعطُّلَ المزوّد بـ`reason`. وإعادةُ صياغتها
     هنا تجعل الرسالةَ أعمَّ من رسالة من يعرف.
     """
-    return _client().post_json("/registration/start", payload)
+    return _client().post_json("/internal/registration/start", payload)
 
 
 def registration_verify(payload: dict) -> dict:
     """يُتمّ التسجيل: تحدٍّ ورمزٌ والاسمُ الرباعيُّ والنوع ⟵ حسابٌ ورمزُ وصول.
 
-        POST /registration/verify -> {"account_id", "access_token", "created"}
+        POST /internal/registration/verify -> {"account_id", "access_token", "created"}
     """
-    return _client().post_json("/registration/verify", payload)
+    return _client().post_json("/internal/registration/verify", payload)

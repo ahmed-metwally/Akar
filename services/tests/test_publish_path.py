@@ -68,9 +68,12 @@ with conn.cursor() as c:
     # غيره هو بعينه ما تفعله الإدارةُ حين يتغيّر المراجِع.
     c.execute("update identity.app_user set is_reviewer = false where is_reviewer")
     c.execute(
-        "insert into identity.app_user (id, phone, display_name, is_reviewer, is_admin) values"
-        " (%s,%s,'المراجِع',true,false),(%s,%s,'مُعلِن',false,false),"
-        " (%s,%s,'غريب',false,false),(%s,%s,'إدارة',false,true)",
+        "insert into identity.app_user (id, phone, given_name, father_name,"
+        " grandfather_name, family_name, is_reviewer, is_admin) values"
+        " (%s,%s,'المراجِع','أحمد','علي','متولي',true,false),"
+        " (%s,%s,'مُعلِن','أحمد','علي','متولي',false,false),"
+        " (%s,%s,'غريب','سعيد','فهمي','رزق',false,false),"
+        " (%s,%s,'إدارة','أحمد','علي','متولي',false,true)",
         (str(REVIEWER), f"+2015{SUF[:7]}", str(LISTER), f"+2016{SUF[:7]}",
          str(STRANGER), f"+2017{SUF[:7]}", str(ADMIN), f"+2018{SUF[:7]}"),
     )

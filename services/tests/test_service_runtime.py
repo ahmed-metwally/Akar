@@ -64,9 +64,21 @@ check("DRF denies by default",
 # `identity` will issue tokens (#65), so it is a holder of the key — but it must
 # receive it from its own settings module, not from the shared factory. What is
 # asserted here is the factory, not this service's entitlement.
+#
+# **والمصنعُ يُسأل وحدَه، لا الإعداداتُ المدموجة.** كان هذا الفحصُ يقرأ
+# `settings.SESSION_TOKEN_KEY` — وهي حصيلةُ المصنعِ ووحدةِ الخدمةِ معاً، فلا
+# تفرّق أيَّهما سلّم المفتاح. فلمّا صار `identity` يُصدر الرمزَ فعلاً (#65)
+# ويقرأ المفتاحَ في وحدته، احمرَّ الفحصُ على ما كان تعليقُه يُجيزه بالنصّ.
+# فيُستدعى المصنعُ مباشرةً: هذه هي المسألةُ التي أراد قياسَها.
+from _shared.settings_base import base_settings  # noqa: E402
+
+_factory = base_settings(service="identity", installed_apps=["identity.api"])
 check("the shared settings factory does not hand out the signing key",
-      not getattr(settings, "SESSION_TOKEN_KEY", ""),
+      not _factory.get("SESSION_TOKEN_KEY"),
       "set in base_settings, so every service built on it holds it")
+check("  and `identity` holds it from its own module (#65)",
+      bool(getattr(settings, "SESSION_TOKEN_KEY", "")),
+      "identity issues access tokens, so a blank key here means a forged token verifies")
 check("the identity layer runs after the health layer",
       settings.MIDDLEWARE.index("_shared.health.HealthMiddleware")
       < settings.MIDDLEWARE.index("_shared.db_identity.DbIdentityMiddleware"))

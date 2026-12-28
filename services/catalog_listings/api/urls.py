@@ -6,9 +6,17 @@
     GET /internal/areas               -> عقدةٌ وأبناؤها من شجرة مصر الإدارية
     GET /internal/areas/with-listings -> ما يحمل إعلاناً منشوراً، وعددُه
     GET /internal/areas/shapes        -> حدودُ الأبناء GeoJSON للخريطة
+
+وسطحٌ إداريٌّ لصنفي الشغل اللذين لا مسارَ HTTP طبيعياً لهما (#74 · §ت-5):
+
+    POST /internal/admin/jobs/<name>        -> مهمةٌ دورية
+    POST /internal/admin/events/<contract>  -> مستهلكُ حدثٍ يقبل الحِمل
+
+**ولا سيمَ ثالث**: التسجيلُ في `JOBS` و`CONSUMERS` لا بفتح مسار.
 """
 from django.urls import path
 
+from catalog_listings.api.admin_surface import EventView, JobView
 from catalog_listings.api.views import (
     AreaShapesView,
     AreasWithListingsView,
@@ -28,4 +36,6 @@ urlpatterns = [
     path("areas/with-listings", AreasWithListingsView.as_view(),
          name="internal-areas-with-listings"),
     path("areas/shapes", AreaShapesView.as_view(), name="internal-areas-shapes"),
+    path("admin/jobs/<str:name>", JobView.as_view(), name="internal-admin-job"),
+    path("admin/events/<str:name>", EventView.as_view(), name="internal-admin-event"),
 ]
