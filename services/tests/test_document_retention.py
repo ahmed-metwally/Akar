@@ -275,6 +275,23 @@ check("ولا على store_verification_document",
            psycopg2.Binary(b"w"), "kms/key-1", 1)), sqlstate=DENIED))
 app.rollback()
 
+print("\n— مسارُ الرفع: الموافقةُ ثم سجلُّ تحقّقِ الهوية —")
+# **يُنادى لا يُقرأ نصُّه**: `test_owner_upload` يفحص أن الدالّتين في الكود، و
+# PL/pgSQL لا يفحص قيمَ الأنواع عند الإنشاء — فكان `level = 'identity'` يسقط
+# عند أول رفعٍ حقيقيّ ولا يُمسكه شيء (verification/0011).
+cur = as_user(U_OTHER)
+cur.execute("select verification.grant_document_retention_consent()")
+consent_a = cur.fetchone()[0]
+cur.execute("select verification.grant_document_retention_consent()")
+check("منحُ الموافقة صالحٌ لإعادة النداء: نفسُ المعرّف",
+      cur.fetchone()[0] == consent_a)
+cur.execute("select verification.open_identity_verification(%s)", (f"hash-id-{SUF}",))
+ver_a = cur.fetchone()[0]
+check("سجلُّ تحقّقِ الهوية يُفتح بمستوى «هوية»", ver_a is not None)
+cur.execute("select verification.open_identity_verification(%s)", (f"hash-id2-{SUF}",))
+check("وثاني مستندٍ يعود إلى السجلِّ المعلَّق نفسه", cur.fetchone()[0] == ver_a)
+svc.commit()
+
 cur = as_app(U_OWNER)
 cur.execute("select problem from rls_enforcement_problems()")
 problems = [r[0] for r in cur.fetchall()]

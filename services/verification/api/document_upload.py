@@ -118,9 +118,12 @@ class DocumentUploadView(APIView):
                         [meta["content_hash"]],
                     )
                     verification_id = cur.fetchone()[0]
+                    # **`public.` صريحة**: الاتصالُ بـ`search_path=pg_catalog`
+                    # بقصد (`_shared/settings_base.py`)، فـ`::document_kind`
+                    # وحدَها لا تُوجد — وكان كلُّ رفعٍ يسقط هنا.
                     cur.execute(
                         "select verification.store_verification_document("
-                        "%s, %s::document_kind, %s, %s, %s, %s, %s)",
+                        "%s, %s::public.document_kind, %s, %s, %s, %s, %s)",
                         [
                             str(verification_id),
                             kind,
