@@ -57,24 +57,29 @@ jobs:
         # أسرارٌ للتشغيل في عنقودٍ يُرمى بعد الوظيفة. ولا سرَّ حقيقيٌّ هنا بحال:
         # ما يُكتب في ملف workflow مقروءٌ لكل من يقرأ المستودع.
         run: |
-          cat > .env <<'ENV'
-          DB_HOST=localhost
-          DB_PORT=5433
-          DB_NAME=akar
-          POSTGRES_PASSWORD=ci-owner-password
-          APP_DB_USER=akar_app
-          APP_DB_PASSWORD=ci-app-password
-          SERVICE_DB_PASSWORD=ci-service-password
-          DJANGO_SECRET_KEY=ci-only-not-a-secret
-          DJANGO_ALLOWED_HOSTS=testserver,localhost
-          SESSION_TOKEN_KEY=ci-only-not-a-secret
-          IDENTITY_BASE_URL=http://127.0.0.1:59999
-          IDENTITY_TIMEOUT_SECONDS=2.0
-          ANALYTICS_IP_SALT=ci-only-not-a-secret-16
-          KEYCLOAK_ISSUER=http://localhost:8080/realms/melk
-          KEYCLOAK_AUDIENCE=melk-gateway
-          KEYCLOAK_CLIENT_ID=melk-web
-          ENV
+          cp .env.example .env
+          # **ولا يُكرَّر مفتاحٌ بالإلحاق**: قارئا `.env` يختلفان في أيِّ تكرارٍ
+          # يغلب — `bash` بـ`set -a` يأخذ الأخير، و`run-service.ps1` يأخذ الأول
+          # (`if (-not (Test-Path "Env:$k"))`). فمفتاحٌ مكرَّرٌ يُنتج بيئتين من
+          # ملفٍ واحدٍ بحسب من قرأه. فالاستبدالُ في الموضع.
+          for kv in \
+            POSTGRES_PASSWORD=ci-owner-password \
+            APP_DB_PASSWORD=ci-app-password \
+            SERVICE_DB_PASSWORD=ci-service-password \
+            DJANGO_SECRET_KEY=ci-only-not-a-secret \
+            SESSION_TOKEN_KEY=ci-only-not-a-secret \
+            ANALYTICS_IP_SALT=ci-only-not-a-secret-16 \
+            IDENTITY_BASE_URL=http://127.0.0.1:59999
+          do
+            k="${kv%%=*}"
+            # **ويُفشَل إن غاب المفتاح** لا يُمضى بقيمة المثال صامتاً: إعادةُ
+            # تسميةٍ في `.env.example` تستبدل عطباً ظاهراً بعطبٍ خفيّ.
+            grep -q "^$k=" .env || {
+              echo "مفتاحٌ تنتظره CI وليس في .env.example: $k"; exit 1; }
+            sed -i "s#^$k=.*#$kv#" .env
+          done
+          # ليس في `.env.example` أصلاً، فلا تكرارَ في إلحاقه.
+          printf 'DJANGO_ALLOWED_HOSTS=testserver,localhost\n' >> .env
 
       - name: الهجرات، ثم التحقّق أن الحدّ نافذ
         run: ./db/apply.sh
