@@ -372,6 +372,8 @@ export interface components {
             area_unit: string;
             attributes: components["schemas"]["PropertyAttributes"];
             location: components["schemas"]["Location"] | null;
+            /** @description مسارُ صورةِ الغلاف — أولى صور الإعلان، أو null إن لم تكن له صورة. */
+            cover_photo: string | null;
             /** @description مساراتُ صور الإعلان بترتيب عرضها. */
             photos: string[];
             price_history: components["schemas"]["PricePoint"][];
@@ -433,6 +435,8 @@ export interface components {
             area_unit: string;
             attributes: components["schemas"]["PropertyAttributes"];
             location: components["schemas"]["Location"] | null;
+            /** @description مسارُ صورةِ الغلاف — أولى صور الإعلان، أو null إن لم تكن له صورة. */
+            cover_photo: string | null;
         };
         /**
          * @description الموضعُ الدقيق للعقار — **نقطةُ المبنى**، يقع عليها الدبوس.

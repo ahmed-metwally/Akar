@@ -121,7 +121,16 @@ class ServiceClient:
         """
         return self._json(path, "POST", payload)
 
-    def _json(self, path: str, method: str, payload: dict | None) -> dict:
+    def get_bytes(self, path: str) -> tuple[str, bytes]:
+        """الجسمُ كما هو، ونوعُ محتواه. للوسائط: صورةٌ لا تُحلَّل JSON.
+
+        **ونقلٌ واحدٌ للمسارين.** سلسلةُ الأخطاء أعلاه (مهلة · عنوانٌ معطوب ·
+        جارٌ لا يردّ · خطأُ حالةٍ يُقرأ جسمُه قبل الإغلاق) صارت في `_fetch`،
+        فلا تُكتب مرتين — ونسخةٌ ثانيةٌ منها تُصلَح في أحدهما وتبقى في الآخر.
+        """
+        return self._fetch(path, "GET", None)
+
+    def _fetch(self, path: str, method: str, payload: dict | None) -> tuple[str, bytes]:
         deadline = time.monotonic() + self.timeout
         body_bytes = None
         headers = {}
@@ -133,6 +142,7 @@ class ServiceClient:
                 self.base_url + path, method=method, data=body_bytes, headers=headers
             )
             with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                content_type = response.headers.get("Content-Type", "")
                 body = self._read_within(response, deadline)
         except urllib.error.HTTPError as exc:
             # **ويُقرأ الجسمُ قبل الإغلاق**: `exc` هو الردُّ نفسُه، وإغلاقُه
@@ -176,6 +186,10 @@ class ServiceClient:
             raise DownstreamUnavailable(
                 self.service, "unreachable", str(exc.reason)
             ) from exc
+        return content_type, body
+
+    def _json(self, path: str, method: str, payload: dict | None) -> dict:
+        _content_type, body = self._fetch(path, method, payload)
         try:
             parsed = json.loads(body)
         except ValueError as exc:

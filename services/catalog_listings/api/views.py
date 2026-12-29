@@ -8,7 +8,9 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from catalog_listings.api import areas, publish, read
+from django.http import HttpResponse
+
+from catalog_listings.api import areas, media, publish, read
 
 
 class ListingFeedView(APIView):
@@ -165,3 +167,22 @@ class AreaShapesView(APIView):
             parent_id=request.query_params.get("parent_id"),
             level=int(level) if level and level.isdigit() else None,
         ))
+
+
+class ListingPhotoView(APIView):
+    """بايتاتُ صورةٍ واحدة. والصلاحيةُ في سياسة القاعدة لا هنا (انظر `media`)."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, listing_id, photo_id):
+        found = media.photo_bytes(str(listing_id), str(photo_id))
+        if found is None:
+            return Response({"detail": "not found"}, status=404)
+        content_type, body = found
+        response = HttpResponse(body, content_type=content_type)
+        # **والصورةُ لا تُستبدَل تحت معرّفها**: معرّفُ الصورة يُولَّد مع الصف،
+        # فبايتاتُه ثابتةٌ ما دام موجوداً. فالتخزينُ الطويلُ أمينٌ هنا، بخلاف
+        # مسارٍ يحمل رقماً ترتيبياً يتغيّر محتواه عند حذف صورةٍ قبله.
+        response["Cache-Control"] = "public, max-age=31536000, immutable"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response

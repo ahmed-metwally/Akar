@@ -67,6 +67,13 @@ class ListingSummarySerializer(serializers.Serializer):
     area_unit = serializers.CharField(help_text="وحدةُ المساحة.")
     attributes = PropertyAttributesSerializer()
     location = LocationSerializer(allow_null=True)
+    # **غلافٌ واحدٌ في الملخّص، وبقيةُ الصور في التفصيل.** البطاقةُ في الفهرس
+    # تعرض صورةً واحدة، فمصفوفةٌ كاملةٌ لكلِّ بطاقةٍ حمولةٌ تُرسَل ولا تُعرض.
+    # و`null` حين لا صورة: الغيابُ حالةٌ تُرسَم (إطارٌ بلا صورة) لا سلسلةٌ فارغة.
+    cover_photo = serializers.CharField(
+        allow_null=True,
+        help_text="مسارُ صورةِ الغلاف — أولى صور الإعلان، أو null إن لم تكن له صورة.",
+    )
 
 
 class ListingPageSerializer(serializers.Serializer):
