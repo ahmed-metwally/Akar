@@ -951,3 +951,20 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 .lcard__cta { background: var(--panel, #f4f5f7); color: var(--title, #1b2430); }
 .lcard__cta:hover { background: var(--shell, #16314f); color: var(--on-dark, #fff);
   text-decoration: none; }
+/* ═══ شبكةُ المناطق (تذكرة 257) ═══ */
+.arearail { display: grid; gap: 14px; padding: 0; margin: 0; list-style: none;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+.arearail__card { display: flex; flex-direction: column; gap: 5px;
+  background: var(--card, #fff); border: 1px solid var(--hair, #e8e8ea);
+  border-radius: 16px; padding: 18px 16px; min-height: 92px;
+  justify-content: center; transition: border-color .15s, box-shadow .15s; }
+.arearail__card:hover { border-color: var(--brand, #2b7fd4);
+  box-shadow: 0 6px 20px rgb(0 0 0 / .06); text-decoration: none; }
+.arearail__name { font-size: 15.5px; font-weight: 700; color: var(--title, #1b2430); }
+.arearail__count { font-size: 13px; color: var(--muted, #667385);
+  font-variant-numeric: tabular-nums; }
+.arearail__more { display: inline-flex; align-items: center; min-height: 44px;
+  padding: 0 24px; border: 1px solid var(--edge, #d7dbe2); border-radius: 12px;
+  font-size: 15px; font-weight: 600; color: var(--title, #1b2430); }
+.arearail__more:hover { background: var(--shell, #16314f); border-color: var(--shell, #16314f);
+  color: var(--on-dark, #fff); text-decoration: none; }

@@ -82,6 +82,20 @@ const SECOND = {
   contact_whatsapp: false,
 };
 
+const AREA_COUNTS = [
+  {
+    id: "EG007", level: 1, parent_id: null, name_ar: "الشرقية",
+    name_en: "Sharqia", slug: "sharqia", listing_count: 12,
+    level_name: "محافظة",
+  },
+  {
+    // **وواحدةٌ بصفر**: الشبكةُ تُسقطها، فالجولةُ تُثبت الإسقاطَ لا تدّعيه.
+    id: "EG099", level: 1, parent_id: null, name_ar: "مطروح",
+    name_en: "Matrouh", slug: "matrouh", listing_count: 0,
+    level_name: "محافظة",
+  },
+];
+
 const DETAIL = { ...SUMMARY, photos: [], price_history: PRICE_HISTORY };
 
 function send(res, status, body) {
@@ -107,6 +121,12 @@ export function startStubGateway(port = 0) {
       const purpose = url.searchParams.get("purpose");
       const items = purpose ? [SUMMARY, SECOND].filter((i) => i.purpose === purpose) : [SUMMARY, SECOND];
       return send(res, 200, { page: 1, page_size: 20, has_next: false, items });
+    }
+
+    // **شجرةُ المناطق بعددها**: الرئيسيةُ تبني منها شبكتَها، وبغيرها يسقط
+    // القسمُ من المُسلَّم فيمرّ حارسُه على صفحةٍ لا قسمَ فيها (تذكرة 257).
+    if (url.pathname === "/api/v1/areas/with-listings") {
+      return send(res, 200, { items: AREA_COUNTS });
     }
 
     const one = url.pathname.match(/^\/api\/v1\/listings\/([^/]+)$/);

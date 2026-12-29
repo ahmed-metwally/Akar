@@ -5,6 +5,7 @@ import { ListingCard, type ListingCardView } from "./ListingCard";
 import { ListingGrid } from "./ListingGrid";
 import { ResultsToolbar } from "./ResultsToolbar";
 import { AreaPicker } from "./AreaPicker";
+import { AreaRail } from "./AreaRail";
 import { DoorGrid } from "./DoorGrid";
 import { FilterBar } from "./FilterBar";
 import { ACCOUNT_TYPES, CodeStep, FAILURE_TEXT, PhoneStep } from "./RegisterForm";
@@ -596,5 +597,36 @@ describe("ListingCard — الصورةُ والشرائطُ والسعر", () =>
       "عقارات مشابهة في نفس المركز",
       "مشاركة الإعلان",
     ]);
+  });
+});
+
+describe("AreaRail — شبكةُ المناطق", () => {
+  const areas = [
+    { id: "EG007", name_ar: "الشرقية", listing_count: 12 },
+    { id: "EG001", name_ar: "القاهرة", listing_count: 40 },
+    { id: "EG099", name_ar: "مطروح", listing_count: 0 },
+  ] as never;
+
+  it("تُسقط العقدةَ بلا إعلان — بابٌ إلى صفحةٍ خاوية أسوأُ من بابٍ غيرِ معروض", () => {
+    const { container } = render(<AreaRail areas={areas} />);
+    const names = Array.from(container.querySelectorAll(".arearail__name"))
+      .map((n) => n.textContent);
+    expect(names).not.toContain("مطروح");
+  });
+
+  it("وتُرتِّب بالأكثر عرضاً، وتربط بالمعرّف لا بالاسم (MELK-0038)", () => {
+    const { container } = render(<AreaRail areas={areas} />);
+    const names = Array.from(container.querySelectorAll(".arearail__name"))
+      .map((n) => n.textContent);
+    expect(names).toEqual(["القاهرة", "الشرقية"]);
+    expect(container.querySelector("a")!.getAttribute("href"))
+      .toBe("/listings?area_id=EG001");
+  });
+
+  it("وبلا منطقةٍ واحدةٍ عليها إعلان لا تُرسَم أصلاً", () => {
+    const { container } = render(
+      <AreaRail areas={[{ id: "EG099", name_ar: "مطروح", listing_count: 0 }] as never} />,
+    );
+    expect(container.querySelector(".arearail")).toBeNull();
   });
 });
