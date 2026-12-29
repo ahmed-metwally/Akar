@@ -93,8 +93,12 @@ print("\n=== 2. والسياساتُ نافذةٌ على ذلك الاتصال �
 suffix = uuid.uuid4().hex[:8]
 with owner.cursor() as c:
     c.execute("select set_config('app.service','auth',false)")
-    c.execute("insert into identity.app_user (phone, display_name) values"
-              " (%s,'غريب') returning id", (f"+2012{suffix[:7]}",))
+    # **والاسمُ أربعةُ أعمدة منذ #190**: `display_name` صار مولَّداً، فإدراجُه
+    # يسقط بـ`GeneratedAlways` — وهو ما أوقع هذا الملفَّ عند دمج `main`.
+    c.execute("insert into identity.app_user (phone, given_name, father_name,"
+              " grandfather_name, family_name)"
+              " values (%s,'غريب','ب','ج','د') returning id",
+              (f"+2012{suffix[:7]}",))
     stranger = c.fetchone()[0]
     c.execute(
         "insert into verification.ownership_evidence"
