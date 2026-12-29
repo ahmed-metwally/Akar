@@ -54,6 +54,9 @@ const SUMMARY = {
   attributes: { rooms: 3, bathrooms: 2, finishing: "finished", floor: 4 },
   // الموضعُ الدقيق: `location` منذ قرارِ ٢٤ ديسمبر ٢٠٢٦، ولا `approx_radius_m`.
   location: { lat: 30.5877, lon: 31.5021 },
+  // **معرّفُ غلافٍ لا مسارُ ملفّ** (تذكرة 255): البطاقةُ تبني منه عنوانَ
+  // `/api/v1/listings/{id}/photos/{photo_id}`.
+  cover_photo: "2b7c1f4e-0000-4000-8000-0000000c0ver",
 };
 
 const SECOND = {
@@ -69,6 +72,9 @@ const SECOND = {
   // المشروعةُ التي يجب أن يصمت عليها `toMapView`. فالجولةُ الحيّةُ تُثبت
   // الفرعين معاً: دبوسٌ لهذا الإعلان ولا دبوسَ لذاك، والقسمُ معروضٌ في الحالين.
   location: null,
+  // **و`cover_photo: null` قصداً**: إعلانٌ بلا صورة حالةٌ مشروعة، والبطاقةُ
+  // ترسم إطاراً بلا صورة. فالجولةُ تُثبت الفرعين: بطاقةٌ بغلافٍ وأخرى بغيره.
+  cover_photo: null,
 };
 
 const DETAIL = { ...SUMMARY, photos: [], price_history: PRICE_HISTORY };
