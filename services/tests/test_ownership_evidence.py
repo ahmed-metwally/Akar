@@ -84,8 +84,11 @@ import uuid  # noqa: E402
 suffix = uuid.uuid4().hex[:8]
 with conn.cursor() as c:
     c.execute("select set_config('app.service','auth',false)")
-    c.execute("insert into identity.app_user (phone, display_name) values"
-              " (%s,'أ ب ج د') returning id", (f"+2010{suffix[:7]}",))
+    # **والاسمُ أربعةُ أعمدة منذ #190**: `display_name` مولَّدٌ، فإدراجُه يسقط.
+    c.execute("insert into identity.app_user (phone, given_name, father_name,"
+              " grandfather_name, family_name)"
+              " values (%s,'أ','ب','ج','د') returning id",
+              (f"+2010{suffix[:7]}",))
     lister = c.fetchone()[0]
     # **ويُقدَّم الأضعفُ سنداً أولاً بقصد**: لو رُتِّب الطابورُ بالقوة لتقدّم
     # السندُ المسجّلُ عليه — فالترتيبُ الزمنيُّ هو ما يُفحص لا العكس.
@@ -114,8 +117,9 @@ with conn.cursor() as c:
     if found:
         reviewer = found[0]
     else:
-        c.execute("insert into identity.app_user (phone, display_name, is_reviewer)"
-                  " values (%s,'مراجِع',true) returning id",
+        c.execute("insert into identity.app_user (phone, given_name, father_name,"
+                  " grandfather_name, family_name, is_reviewer)"
+                  " values (%s,'مراجِع','ب','ج','د',true) returning id",
                   (f"+2011{suffix[:7]}",))
         reviewer = c.fetchone()[0]
 
