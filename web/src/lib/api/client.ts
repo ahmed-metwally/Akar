@@ -99,6 +99,80 @@ export type VerifyResult =
 /** ما تُرجعه البوّابةُ عند الرفض: `detail` دائماً، و`scope`/`reason` بحسبها. */
 type Problem = { detail?: string; scope?: string; reason?: string };
 
+/**
+ * بايتاتُ صورةِ إعلانٍ ونوعُها، أو `null` حين لا صورةَ بهذا المعرّف.
+ *
+ * **ولمَ لا يطلبها المتصفحُ من البوّابة مباشرةً؟** `GATEWAY_BASE_URL` بلا
+ * بادئة `NEXT_PUBLIC_` **عمداً**: عنوانُ البوّابة لا يصل حزمةَ المتصفح ولا
+ * HTML ولا RSC — و`check-server-rendered.sh` يفحص ذلك في كلِّ جولة. فالصورةُ
+ * تمرّ بمسارٍ في الويب كما مرّ التسجيل.
+ *
+ * **و`openapi-fetch` لا يُستعمل هنا**: هو يُحلِّل JSON، والجسمُ هنا بايتات.
+ * فالنداءُ بـ`fetch` مكشوفاً — داخل هذا الملف وحدَه، حيث يسمح حارسُ البوّابة
+ * الواحدة.
+ */
+/**
+ * رقمُ واتساب للإعلان، أو `null` حين لم يأذن المالكُ أو لا إعلانَ بهذا
+ * المعرّف — **ولا يُفرَّق الحالان** (MELK-0008: الفرقُ نفسُه معلومة).
+ */
+/**
+ * كشفُ واتساب من المتصفح — **داخل حدِّ العميل** حيث يُسمح بالنداء الشبكيّ.
+ *
+ * ولا يكلّم البوّابةَ مباشرةً: يكلّم مسارَ الويب الذي يحمل كعكةَ الجلسة
+ * `httpOnly` عنه، فالرمزُ لا يصل حزمةَ المتصفح.
+ */
+export type Reveal =
+  | { ok: true; url: string }
+  | { ok: false; reason: "unauthenticated" | "unavailable" };
+
+/** مقصدٌ يفتحه إنسان، لا مقصدُ نداءٍ من العميل إلى خادمه. */
+const WHATSAPP = "https://wa.me/";
+
+export async function revealWhatsApp(listingId: string): Promise<Reveal> {
+  const response = await fetch(
+    `/api/listings/${encodeURIComponent(listingId)}/contact`,
+  );
+  if (response.status === 401) return { ok: false, reason: "unauthenticated" };
+  if (!response.ok) return { ok: false, reason: "unavailable" };
+  const data = (await response.json()) as { phone?: string };
+  // **الأرقامُ وحدها**: `wa.me` يرفض المسافاتِ والشرطات، و«+» تُكتب فيه ضمناً.
+  const digits = (data.phone ?? "").replace(/\D/g, "");
+  if (!digits) return { ok: false, reason: "unavailable" };
+  return { ok: true, url: `${WHATSAPP}${digits}` };
+}
+
+export async function fetchListingContact(
+  listingId: string,
+  token: string,
+): Promise<{ phone: string } | null> {
+  const { data } = await createGatewayClient().GET(
+    "/api/v1/listings/{listing_id}/contact",
+    {
+      params: { path: { listing_id: listingId } },
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  return data ? { phone: data.phone } : null;
+}
+
+export async function fetchListingPhoto(
+  listingId: string,
+  photoId: string,
+): Promise<{ contentType: string; body: ArrayBuffer } | null> {
+  const response = await fetch(
+    `${gatewayBaseUrl()}/api/v1/listings/${encodeURIComponent(listingId)}` +
+      `/photos/${encodeURIComponent(photoId)}`,
+    { cache: "no-store" },
+  );
+  if (!response.ok) return null;
+  const contentType = response.headers.get("content-type") ?? "";
+  // **والنوعُ يُقصر هنا أيضاً.** البوّابةُ تقصره، وهذا الطرفُ يقصره ثانيةً:
+  // الطبقتان تحرسان شيئين مختلفين — تلك تحرس ما يخرج من الخدمة، وهذه تحرس ما
+  // يُخدَم من **أصل الموقع**، حيث `text/html` يصير صفحةً تعمل.
+  if (!/^image\/(jpeg|png|webp)\b/.test(contentType)) return null;
+  return { contentType, body: await response.arrayBuffer() };
+}
+
 export async function startRegistration(
   phone: string,
   deviceHash: string,

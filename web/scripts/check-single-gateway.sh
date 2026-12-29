@@ -52,7 +52,15 @@ fi
 #
 # و`s2maps.eu` إسنادُ صور `Sentinel-2 cloudless` **الواجبُ بـCC BY 4.0** (انظر صدر
 # `src/components/EgyptMap.tsx`): حذفُه مخالفةُ رخصة، فلا يُقدَّم عليه حارس.
-EXTERNAL_LINK_HOSTS='s2maps\.eu'
+# و`wa.me` مقصدُ الباحث حين يضغط «واتساب» (تذكرة 263): **يفتحه إنسانٌ في
+# تطبيقٍ ليس بوّابتَنا**، فهو من صنف الوصلة الخارجية لا من صنف النداء. وهو
+# مكتوبٌ في `client.ts` ثابتاً لا في `href=`، فيُنزَع بالمضيف لا بالصيغة.
+#
+# **والنزعُ يشترط أن ينتهي المضيفُ عنده**: `/` ثم اقتباسٌ أو شرطةٌ مائلةٌ
+# خلفية. ومحاولةٌ أولى نزعت المضيفَ أينما ورد، **فابتلعت `s2maps.eu` من داخل
+# `s2maps.eu.evil.com`** فصار ما بقي بلا `https://` ومرّ — وأمسكها اختبارُ
+# هذا الحارس نفسِه. فمضيفٌ يبدأ بالمعلَن ويزيد عليه يبقى مرصوداً.
+EXTERNAL_LINK_HOSTS='s2maps\.eu|wa\.me'
 
 CONFIG_FILES=()
 for candidate in next.config.ts next.config.mjs next.config.js \
@@ -66,6 +74,7 @@ hardcoded="$(grep -rnE 'https?://' src "${CONFIG_FILES[@]}" \
   | grep -vE '\.test\.(ts|tsx):' \
   | sed -E 's#(xmlns(:xlink)?|xlink:href)="https?://[^"]*"##g' \
   | sed -E "s#href=\"https?://($EXTERNAL_LINK_HOSTS)(/[^\"]*)?\"##g" \
+  | sed -E "s#https?://($EXTERNAL_LINK_HOSTS)/([\"'\`])#\2#g" \
   | grep -E 'https?://' || true)"
 
 if [ -n "$hardcoded" ]; then

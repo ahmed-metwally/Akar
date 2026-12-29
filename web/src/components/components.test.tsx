@@ -22,7 +22,10 @@ const listing: ListingCardView = {
   purpose: "sale",
   price: 1450000,
   rooms: 3,
+  bathrooms: 2,
   areaSize: 120, areaUnit: "م²",
+  coverPhoto: "9f1c0d2e-0000-4000-8000-00000000c0ve",
+  whatsapp: true,
 };
 
 describe("TopBar", () => {
@@ -238,12 +241,12 @@ describe("ListingCard", () => {
     render(<ListingCard listing={listing} />);
     const text = document.body.textContent ?? "";
     expect(text).toContain("1,450,000");
-    expect(text).toContain("الزقازيق");
-    // **البطاقةُ صارت جدولاً مصغَّراً**: عنوانُ العمود فوق القيمة، لا
-    // «3 غرف» في سلسلةٍ واحدة — كي تُقرأ الشبكةُ رأسياً فتُقارَن القيم.
-    expect(text).toContain("الغرف");
-    expect(text).toContain("المساحة");
+    // **والجدولُ المصغَّرُ صار شرائطَ** (قرارُ مالك المنتج، ٢٩ ديسمبر). وكان
+    // معلَّلاً بأن عنواناً ثابتاً فوق كلِّ قيمةٍ يجعل الشبكةَ تُقرأ رأسياً.
+    // **والشريطةُ تحمل وحدتَها معها** («3 غرف» · «120 م²»)، فالقيمةُ لا تُقرأ
+    // بلا اسمها ولو تنقّل موضعُها — وهو أكثرُ ما كان الجدولُ يحفظه.
     expect(text).toContain("120 م²");
+    expect(text).toContain("الزقازيق");
     expect(text).toContain("للبيع");
   });
 
@@ -498,5 +501,100 @@ describe("RegisterForm", () => {
   it("ورمزٌ مجهولٌ لا يُسقط الشاشةَ بل يُعرض عامّاً", () => {
     const { getByRole } = render(<PhoneStep error="شيءٌ لا نعرفه" />);
     expect(getByRole("alert").textContent).toBe(FAILURE_TEXT.unavailable);
+  });
+});
+
+describe("ListingCard — الصورةُ والشرائطُ والسعر", () => {
+  it("يبني عنوانَ الصورة من معرّف الغلاف، ولا يكتب عنوانَ البوّابة", () => {
+    const { container } = render(<ListingCard listing={listing} />);
+    const img = container.querySelector("img.lcard__photo")!;
+    expect(img.getAttribute("src")).toBe(
+      `/api/listings/${listing.id}/photo/${listing.coverPhoto}`,
+    );
+    // عنوانُ البوّابة لا يصل المتصفحَ (بلا بادئة NEXT_PUBLIC_ عمداً).
+    expect(container.innerHTML).not.toContain("127.0.0.1:8000");
+  });
+
+  it("وبلا غلافٍ يرسم إطاراً معلَناً لا صورةً مكسورة", () => {
+    const { container } = render(
+      <ListingCard listing={{ ...listing, coverPhoto: null }} />,
+    );
+    expect(container.querySelector("img")).toBeNull();
+    expect(container.querySelector(".lcard__nophoto")!.textContent).toBe("بلا صورة");
+  });
+
+  it("ثلاثُ شرائطَ بلا بيانات المطوّر، وأربعٌ حين يصل التسليم", () => {
+    const { container } = render(<ListingCard listing={listing} />);
+    expect(container.querySelectorAll(".lcard__chip")).toHaveLength(3);
+    const withDelivery = render(
+      <ListingCard listing={{ ...listing, deliveryLabel: "التسليم في 2030" }} />,
+    );
+    expect(withDelivery.container.querySelectorAll(".lcard__chip")).toHaveLength(4);
+  });
+
+  it("وما لا بياناتِ له لا يُرسَم إطاراً فارغاً — الكمبوندُ وشعارُ المطوّر", () => {
+    const { container } = render(<ListingCard listing={listing} />);
+    expect(container.querySelector(".lcard__compound")).toBeNull();
+    expect(container.querySelector(".lcard__dev")).toBeNull();
+    expect(container.querySelector(".lcard__plan")).toBeNull();
+  });
+
+  it("ويظهر الكمبوندُ والقسطُ حين يصلان، والسعرُ يصير «الابتدائي»", () => {
+    const { container } = render(
+      <ListingCard
+        listing={{
+          ...listing,
+          compound: "ذا ليكس سوديك ايست",
+          plan: { perPeriod: 119943, period: "ربع سنوي", years: 10 },
+        }}
+      />,
+    );
+    expect(container.querySelector(".lcard__compound")!.textContent)
+      .toBe("ذا ليكس سوديك ايست");
+    expect(container.querySelector(".lcard__price-label")!.textContent)
+      .toBe("السعر الابتدائي");
+    expect(container.querySelector(".lcard__plan")!.textContent)
+      .toContain("119,943");
+  });
+
+  it("وزرُّ واتساب لا يحمل الرقمَ قطّ — ولا `wa.me` في المُسلَّم", () => {
+    const { container } = render(<ListingCard listing={listing} />);
+    expect(container.querySelector(".lcard__wa")).not.toBeNull();
+    expect(container.innerHTML).not.toContain("wa.me");
+    expect(container.innerHTML).not.toMatch(/\+?20\d{8,}/);
+  });
+
+  it("وبلا إذنٍ من المالك لا زرَّ واتساب، ولا وعدَ بمراسلةٍ غيرِ مبنيّة", () => {
+    const { container } = render(
+      <ListingCard listing={{ ...listing, whatsapp: false }} />,
+    );
+    expect(container.querySelector(".lcard__wa")).toBeNull();
+    expect(container.querySelector(".lcard__cta")!.textContent).toBe("التفاصيل");
+  });
+
+  it("والخاصيةُ الغائبةُ تُكتب ولا تُحذف — الاكتمالُ يُعرض (MELK-0016)", () => {
+    const { container } = render(
+      <ListingCard listing={{ ...listing, bathrooms: null, rooms: null }} />,
+    );
+    expect(container.querySelectorAll(".lcard__chip")).toHaveLength(3);
+  });
+
+  it("والسعرُ في كتلةٍ موسومة، والإيجارُ يقول «الإيجار» لا «السعر»", () => {
+    const { container } = render(
+      <ListingCard listing={{ ...listing, purpose: "rent", price: 7500 }} />,
+    );
+    expect(container.querySelector(".lcard__price-label")!.textContent).toBe("الإيجار");
+    expect(container.querySelector(".lcard__price-unit")!.textContent).toBe("جنيه / شهر");
+  });
+
+  it("وثلاثُ أدواتٍ فوق الصورة: حفظٌ ومشابهٌ ومشاركة", () => {
+    const { container } = render(<ListingCard listing={listing} />);
+    const labels = Array.from(container.querySelectorAll(".lcard__tool"))
+      .map((b) => b.getAttribute("aria-label"));
+    expect(labels).toEqual([
+      "حفظ في هذا المتصفح",
+      "عقارات مشابهة في نفس المركز",
+      "مشاركة الإعلان",
+    ]);
   });
 });

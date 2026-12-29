@@ -186,3 +186,15 @@ class ListingPhotoView(APIView):
         response["Cache-Control"] = "public, max-age=31536000, immutable"
         response["X-Content-Type-Options"] = "nosniff"
         return response
+
+
+class ListingContactView(APIView):
+    """موافقةُ التواصل. بلا رقم — انظر `read.contact`."""
+
+    permission_classes = [AllowAny]
+
+    def get(self, request, listing_id):
+        found = read.contact(str(listing_id))
+        if found is None:
+            return Response({"detail": "not found"}, status=404)
+        return Response(found)

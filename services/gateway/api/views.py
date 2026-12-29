@@ -16,6 +16,7 @@ from api.serializers import (
     AreaShapesSerializer,
     AreaTreeSerializer,
     AccountSerializer,
+    ListingContactSerializer,
     ListingDetailSerializer,
     ListingPageSerializer,
     VisitAckSerializer,
@@ -287,6 +288,51 @@ class ListingPhotoView(APIView):
         response["Cache-Control"] = "public, max-age=31536000, immutable"
         response["X-Content-Type-Options"] = "nosniff"
         return response
+
+
+class ListingContactView(APIView):
+    """رقمُ واتساب للإعلان — **خلف المصادقة** (قرارُ مالك المنتج، ٢٩ ديسمبر).
+
+    MELK-0008 يسمح بواتساب صراحةً ويشترط شيئاً واحداً: **«أن لا يُعرض الرقمُ
+    افتراضياً — فالآليةُ رضاً لا حَجر»**. فالموافقةُ على الإعلان، والكشفُ هنا.
+
+    **ولمَ مسجَّلٌ وحدَه**: القرارُ يحفظ «أن لا يتصل بالمالك ستون غريباً في
+    منتصف الليل». ومسارٌ عامٌّ يُفرغ الفهرسَ أرقاماً في طلباتٍ متتابعة، فيعيد
+    الخيارَ المرفوض من بابٍ آخر.
+
+    **ولا يُفرَّق من لم يأذن عن غير الموجود**: 404 للاثنين — والفرقُ نفسُه
+    معلومةٌ عن المالك.
+    """
+
+    authentication_classes = [SessionTokenAuthentication]
+    permission_classes = [IsAuthenticated]
+    serializer_class = ListingContactSerializer
+
+    @extend_schema(
+        operation_id="getListingContact",
+        summary="رقمُ واتساب للإعلان، لمسجَّلٍ وحدَه",
+        responses={
+            200: ListingContactSerializer,
+            401: OpenApiResponse(description="الكشفُ للمسجَّلين — رضاً لا حَجر."),
+            404: OpenApiResponse(
+                description="لا إعلانَ منشورٌ بهذا المعرّف، أو لم يأذن مالكُه "
+                            "بواتساب. ولا يُفرَّق الحالان."
+            ),
+            503: _DOWNSTREAM,
+        },
+    )
+    def get(self, request, listing_id):
+        try:
+            payload = catalog_listings.listing_contact(str(listing_id))
+        except DownstreamUnavailable as exc:
+            if exc.status == 404:
+                return Response({"detail": "not found"}, status=404)
+            return Response({"detail": str(exc.reason)}, status=503)
+        except DownstreamError as exc:
+            return Response({"detail": str(exc.reason)}, status=503)
+        if not payload.get("whatsapp") or not payload.get("phone"):
+            return Response({"detail": "not found"}, status=404)
+        return Response(ListingContactSerializer({"phone": payload["phone"]}).data)
 
 
 class AreaTreeView(APIView):
