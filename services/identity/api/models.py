@@ -35,7 +35,9 @@ class AppUser(models.Model):
     """
 
     id = models.UUIDField(primary_key=True)
-    phone = models.TextField(unique=True)
+    # **غيرُ فريدٍ وغيرُ موثَّق** (MELK-0042 · `identity/0005`): بياناتُ ملف، لا وسيلةُ دخول.
+    phone = models.TextField()
+    email = models.TextField(null=True)
 
     given_name = models.TextField()
     father_name = models.TextField()

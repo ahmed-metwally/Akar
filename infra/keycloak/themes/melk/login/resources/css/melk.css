@@ -1,0 +1,298 @@
+/* ═══════════ مِلْك — صفحاتُ الدخول والتسجيل بتصميم الموقع ═══════════
+
+   التوكنزُ منسوخةٌ من web/src/app/globals.css (`@theme`)، وهو المصدر: لونٌ يتغيّر هناك
+   يُنقل هنا. والأسماءُ هي نفسُها كي يُبحث عنها بسطرٍ واحد في الملفين.            */
+
+@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 400; font-display: swap;
+  src: url("../fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 500; font-display: swap;
+  src: url("../fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 600; font-display: swap;
+  src: url("../fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2") format("woff2"); }
+@font-face { font-family: "IBM Plex Sans Arabic"; font-weight: 700; font-display: swap;
+  src: url("../fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2") format("woff2"); }
+
+:root {
+  --color-brand:      #6e157a;
+  --color-brand-lift: #871c95;
+  --color-brand-deep: #430d4c;
+  --color-brand-wash: #f6edf8;
+  --color-amber:      #eea122;
+  --color-amber-deep: #b2753a;
+  --color-title:  #111827;
+  --color-paper:  #ffffff;
+  --color-mist:   #f8f9fa;
+  --color-hair:   #e5e7eb;
+  --color-edge:   #d1d5db;
+  --color-faint:  #6b7280;
+  --color-muted:  #4b5563;
+  --color-ink:    #374151;
+  --color-proof:  #15803d;
+  --font-ui: "IBM Plex Sans Arabic", "Inter", system-ui, sans-serif;
+
+  /* PatternFly يقرأ ألوانه من هذه — فيصير كلُّ ما لم يُلمس بنفسجياً لا أزرق. */
+  --pf-v5-global--primary-color--100: var(--color-brand);
+  --pf-v5-global--primary-color--200: var(--color-brand-deep);
+  --pf-v5-global--link--Color: var(--color-brand);
+  --pf-v5-global--link--Color--hover: var(--color-brand-lift);
+  --pf-v5-global--FontFamily--text: var(--font-ui);
+  --pf-v5-global--FontFamily--heading: var(--font-ui);
+  --pf-v5-global--Color--100: var(--color-ink);
+  --keycloak-card-top-color: transparent;
+}
+
+/* ── الأرضيةُ: فاتحةٌ كأرضية الموقع، لا خلفيةُ Keycloak الداكنة ── */
+.login-pf body,
+body#keycloak-bg {
+  background: var(--color-mist);
+  color: var(--color-ink);
+  font-family: var(--font-ui);
+  min-height: 100vh;
+}
+
+/* ── الشريطُ العلويُّ البنفسجيّ ── */
+.melk-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 40px;
+  padding: 0 24px;
+  background: var(--color-brand-deep);
+  color: #fff;
+  font-size: 13px;
+}
+.melk-strip a { color: #fff; text-decoration: none; opacity: .9; }
+.melk-strip a:hover { opacity: 1; text-decoration: underline; }
+.melk-strip__line::before {
+  content: "";
+  display: inline-block;
+  width: 7px; height: 7px;
+  margin-inline-end: 8px;
+  border-radius: 50%;
+  background: var(--color-amber);
+  vertical-align: middle;
+}
+
+/* ── الرأسُ: لوحٌ أبيضُ عائمٌ كرأس الموقع ── */
+.melk-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  max-width: 1560px;
+  min-height: 68px;
+  margin: 8px 12px 0;
+  padding: 0 16px;
+  background: var(--color-paper);
+  border: 1px solid var(--color-hair);
+  border-radius: 14px;
+  box-shadow: 0 6px 22px -12px rgb(17 24 39 / .28);
+}
+@media (min-width: 1584px) { .melk-top { margin-inline: auto; } }
+.melk-brand { display: flex; align-items: center; gap: 10px; text-decoration: none !important; }
+.melk-brand__icon { color: var(--color-brand); display: flex; }
+.melk-brand__text { display: flex; flex-direction: column; }
+.melk-brand__name { display: flex; align-items: center; gap: 8px; line-height: 1; font-size: 1.45rem; }
+.melk-brand__name b { color: var(--color-brand); font-weight: 700; }
+.melk-brand__name i { width: 1px; height: 20px; background: var(--color-amber-deep); }
+.melk-brand__name span { color: var(--color-title); font-weight: 700; letter-spacing: .04em; font-family: "Inter", var(--font-ui); }
+.melk-brand__tag { margin-top: 4px; font-size: .6875rem; font-weight: 500; color: var(--color-faint); }
+.melk-top__home {
+  display: inline-flex; align-items: center;
+  min-height: 40px; padding: 0 18px;
+  border: 1px solid var(--color-hair); border-radius: 999px;
+  color: var(--color-muted); font-size: 14px; font-weight: 500; text-decoration: none !important;
+}
+.melk-top__home:hover { border-color: var(--color-brand); background: var(--color-brand-wash); color: var(--color-brand); }
+
+/* ── المسرح: النموذجُ ومشهدُ الصفحة الرئيسية جنباً إلى جنب ── */
+.melk-stage {
+  display: grid;
+  grid-template-columns: minmax(0, 34rem) minmax(0, 1fr);
+  gap: 24px;
+  max-width: 1200px;
+  margin: 28px auto 40px;
+  padding: 0 16px;
+  align-items: stretch;
+}
+/* RTL: أولُ عمودٍ في الترتيب هو الأيمن — والنموذجُ يأتي في الـDOM بعد المشهد. */
+.melk-stage > .melk-aside { grid-column: 2; grid-row: 1; }
+.melk-stage > .pf-v5-c-login { grid-column: 1; grid-row: 1; }
+
+.melk-aside {
+  position: relative;
+  align-self: stretch;
+  min-height: 560px;
+  border-radius: 14px;
+  overflow: hidden;
+  background: url("../img/banner.jpg") center 35% / cover no-repeat;
+  box-shadow: 0 12px 34px -14px rgb(17 24 39 / .22);
+  display: flex;
+  align-items: flex-end;
+}
+.melk-aside::before {
+  content: "";
+  position: absolute; inset: 0;
+  background: linear-gradient(to top, rgb(67 13 76 / .82), rgb(67 13 76 / .05) 55%);
+}
+.melk-aside__card { position: relative; padding: 28px; color: #fff; }
+.melk-aside__card h2 { margin: 0 0 14px; font-size: 1.6rem; font-weight: 700; color: #fff; }
+.melk-aside__card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.melk-aside__card li { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.melk-aside__card li svg { flex: none; color: var(--color-amber); }
+
+@media (max-width: 900px) {
+  .melk-stage { grid-template-columns: minmax(0, 1fr); margin-top: 16px; }
+  .melk-aside { display: none; }
+  .melk-strip__line { display: none; }
+}
+
+/* ── بطاقةُ النموذج: كبطاقات الموقع ── */
+.pf-v5-c-login { min-height: 0; padding: 0; background: none; display: block; }
+.pf-v5-c-login__container {
+  display: block;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+}
+#kc-header { display: none; } /* اسمُ النطاق — الشعارُ في الرأس أعلاه */
+.pf-v5-c-login__main {
+  background: var(--color-paper);
+  border: 1px solid var(--color-hair);
+  border-radius: 14px;
+  box-shadow: 0 12px 34px -14px rgb(17 24 39 / .22);
+  margin: 0;
+}
+.pf-v5-c-login__main-header { border-top: 0; padding-top: 28px; }
+#kc-page-title, .pf-v5-c-login__main-header h1 {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--color-title);
+}
+
+/* ── الحقول ── */
+.pf-v5-c-form__label-text { font-weight: 600; color: var(--color-title); font-size: 14px; }
+.pf-v5-c-form__label-required { color: var(--color-brand); }
+.pf-v5-c-form-control {
+  --pf-v5-c-form-control--BorderRadius: 10px;
+  --pf-v5-c-form-control--after--BorderBottomColor: transparent;
+  --pf-v5-c-form-control--hover--after--BorderBottomColor: transparent;
+  --pf-v5-c-form-control--focus--after--BorderBottomColor: transparent;
+  border-radius: 10px;
+  background: var(--color-paper);
+}
+.pf-v5-c-form-control::before { border: 1px solid var(--color-edge); border-radius: 10px; }
+.pf-v5-c-form-control:hover::before { border-color: var(--color-brand); }
+.pf-v5-c-form-control:focus-within::before { border: 2px solid var(--color-brand); }
+.pf-v5-c-form-control > input { min-height: 44px; font-family: var(--font-ui); font-size: 15px; }
+
+/* أزرارُ نوع الحساب: بطاقتان تُختاران لا دائرتان صغيرتان.
+   Keycloak يكتب `<div><input type=radio><label for></div>` بلا أصناف، فالمطابقةُ بالبنية. */
+div:has(> input[name="account_type"]) {
+  position: relative;
+  margin-bottom: 8px;
+}
+input[name="account_type"] {
+  position: absolute;
+  inset-inline-start: 16px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 18px; height: 18px;
+  margin: 0;
+  accent-color: var(--color-brand);
+}
+input[name="account_type"] + label {
+  display: block;
+  padding: 14px 16px;
+  padding-inline-start: 46px;
+  border: 1px solid var(--color-edge);
+  border-radius: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--color-ink);
+  cursor: pointer;
+}
+input[name="account_type"] + label:hover { border-color: var(--color-brand); }
+input[name="account_type"]:checked + label {
+  border-color: var(--color-brand);
+  background: var(--color-brand-wash);
+  color: var(--color-brand-deep);
+  font-weight: 600;
+}
+input[name="account_type"]:focus-visible + label { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+input[type="checkbox"] { accent-color: var(--color-brand); }
+
+/* الاسمُ الرباعيُّ: جزءان في كلِّ سطر — يُقرأ اسماً واحداً لا أربعةَ أسئلة. */
+#kc-register-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 14px;
+}
+#kc-register-form > * { grid-column: 1 / -1; }
+#kc-register-form > .pf-v5-c-form__group:has(#firstName),
+#kc-register-form > .pf-v5-c-form__group:has(#father_name),
+#kc-register-form > .pf-v5-c-form__group:has(#grandfather_name),
+#kc-register-form > .pf-v5-c-form__group:has(#lastName) { grid-column: auto; }
+@media (max-width: 420px) {
+  #kc-register-form > .pf-v5-c-form__group:has(input) { grid-column: 1 / -1; }
+}
+
+/* ── الأزرار: البنفسجيُّ كزرّ «بحث» في الصفحة الرئيسية ── */
+.pf-v5-c-button.pf-m-primary {
+  --pf-v5-c-button--m-primary--BackgroundColor: var(--color-brand);
+  --pf-v5-c-button--m-primary--hover--BackgroundColor: var(--color-brand-lift);
+  --pf-v5-c-button--m-primary--focus--BackgroundColor: var(--color-brand-lift);
+  --pf-v5-c-button--m-primary--active--BackgroundColor: var(--color-brand-deep);
+  border-radius: 10px;
+  min-height: 48px;
+  font-weight: 700;
+  font-size: 16px;
+  font-family: var(--font-ui);
+}
+.pf-v5-c-button.pf-m-secondary, .pf-v5-c-button.pf-m-link { color: var(--color-brand); }
+.pf-v5-c-button.pf-m-secondary { border-radius: 999px; --pf-v5-c-button--after--BorderColor: var(--color-brand); }
+
+a, .pf-v5-c-button.pf-m-link { color: var(--color-brand); }
+a:hover { color: var(--color-brand-lift); }
+
+/* ── التنبيهات ── */
+.pf-v5-c-alert { border-radius: 10px; }
+.pf-v5-c-alert.pf-m-success { --pf-v5-c-alert--BorderTopColor: var(--color-proof); }
+.pf-v5-c-alert.pf-m-info { --pf-v5-c-alert--BorderTopColor: var(--color-brand); }
+
+/* ── التذييل («لديك حساب؟ ادخل») ── */
+.pf-v5-c-login__main-footer-band { border-top: 1px solid var(--color-hair); }
+.pf-v5-c-login__main-footer-band-item { color: var(--color-muted); }
+
+/* ── زرُّ إظهار كلمة المرور: جزءٌ من الحقل لا مربّعٌ ملصق ── */
+.pf-v5-c-input-group { gap: 8px; }
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control {
+  border-radius: 10px;
+  min-width: 46px;
+  color: var(--color-muted);
+  --pf-v5-c-button--after--BorderColor: var(--color-edge);
+  --pf-v5-c-button--m-control--after--BorderBottomColor: var(--color-edge);
+}
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control:hover { color: var(--color-brand); }
+/* إطارُ الزرّ في PatternFly يُرسم بـ::after بزوايا خاصة — بدونه تبقى الزوايا حادّة. */
+.pf-v5-c-input-group .pf-v5-c-button.pf-m-control::after { border-radius: 10px; }
+
+/* ── زرُّ Google: بعرضِ زرّ الدخول وارتفاعه، والشعارُ في بداية السطر ── */
+#kc-social-providers ul { padding-bottom: 0; }
+#kc-social-providers li + li { padding-top: 4px; }
+#kc-social-providers .pf-v5-c-button {
+  min-height: 48px;
+  border-radius: 10px;
+  justify-content: center !important;
+  gap: 10px;
+  font-family: var(--font-ui);
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-ink);
+  --pf-v5-c-button--after--BorderColor: var(--color-edge);
+  --pf-v5-c-button--hover--after--BorderColor: var(--color-brand);
+}
+#kc-social-providers .pf-v5-c-button::after { border-radius: 10px; }
+#kc-social-providers .pf-v5-c-button span { margin: 0 !important; }
+#kc-social-providers .pf-v5-c-button img { width: 20px; height: 20px; }

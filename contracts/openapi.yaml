@@ -422,81 +422,48 @@ paths:
                 $ref: '#/components/schemas/Account'
           description: ''
         '401':
-          description: No token, an altered token, or an expired one. A new access
-            token must be obtained before retrying; this contract does not yet carry
-            the endpoint that issues one.
+          description: No token, an altered token, or an expired one. Sign in again
+            through Keycloak and exchange the new code at POST /api/v1/session.
         '403':
           description: The account is blocked. Signing in again does not change this.
         '503':
           description: A service behind the Gateway could not be reached, so the request
             could not be authorised. Nobody is let through.
-  /api/v1/registration/start:
+  /api/v1/session:
     post:
-      operationId: startRegistration
-      description: 'يبدأ التسجيل: رقمٌ وبصمةُ جهازٍ ⟵ تحدٍّ.'
-      summary: يبدأ التسجيل برقم موبايل، ويُرسل رمزاً لمرة واحدة
-      tags:
-      - registration
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/RegistrationStartRequestRequest'
-        required: true
-      security:
-      - {}
-      responses:
-        '201':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RegistrationStart'
-          description: ''
-        '400':
-          description: رقمٌ غيرُ صالح أو بصمةُ جهازٍ ناقصة.
-        '429':
-          description: 'تجاوزُ الحدّ. و`scope` يقول: الرقمُ أم الجهاز.'
-        '503':
-          description: تعطُّلُ مزوّد الرسائل — **ولا تسجيلَ جديد**. و`reason` يسمّي
-            السبب.
-  /api/v1/registration/verify:
-    post:
-      operationId: verifyRegistration
+      operationId: createSession
       description: |-
-        يُتمّ التسجيل: رمزٌ واسمٌ رباعيٌّ ونوعُ حساب ⟵ حسابٌ ورمزُ وصول.
+        رمزُ التفويض من Keycloak ← رمزُ وصول (MELK-0042).
 
-        **ورسالةُ الرمز واحدةٌ للخاطئ والمنتهي والمُستهلَك** في الجارة بقصد، ولا
-        تُفصَّل هنا: تفريقُها يقول للمحاوِل أيَّ طرفٍ أصاب.
-      summary: يتحقق من الرمز ويُنشئ الحساب بالاسم الرباعي ونوعه
+        **غيرُ مُصادَقٍ بقصد**: هو الطريقُ إلى الرمز، فلا رمزَ يُطلب فيه. ولا يُنشئ
+        حساباً: الصفُّ يُنشأ عند أول طلبٍ مُصادَق (`authentication.py`)، فمسارٌ واحدٌ
+        يُنشئه لا اثنان.
+
+        **ولا يُفصَّل الرفض**: رمزٌ خاطئٌ أو مُستعمَلٌ أو منتهٍ كلُّها 400 واحدة —
+        التفريقُ يقول للمحاوِل أيَّ طرفٍ أصاب، والمستخدمُ لا يفعل بالفرق شيئاً.
+      summary: يُبادل رمزَ تفويضٍ من Keycloak برمز وصول
       tags:
-      - registration
+      - session
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RegistrationVerifyRequestRequest'
+              $ref: '#/components/schemas/SessionRequestRequest'
         required: true
       security:
       - {}
       responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/RegistrationVerify'
-          description: ''
         '201':
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/RegistrationVerify'
+                $ref: '#/components/schemas/Session'
           description: ''
         '400':
-          description: رمزٌ غيرُ صالح أو منتهٍ، أو حقلٌ ناقص. **ورسالةٌ واحدةٌ للثلاثة
-            بقصد.**
+          description: 'رمزُ التفويض لم يُقبل: خاطئٌ أو مُستعمَلٌ أو منتهٍ. يُبدأ
+            الدخولُ من جديد.'
         '503':
-          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
-            بدلاً منها شيءٌ مصنوع.
+          description: Keycloak لم يُجب، فلا جلسة.
   /api/v1/visits:
     post:
       operationId: recordVisitEvent
@@ -536,14 +503,46 @@ components:
   schemas:
     Account:
       type: object
-      description: The account behind the current session.
+      description: |-
+        The account behind the current session.
+
+        **ولا درجةَ اكتمالٍ ولا وسمَ ثقة** (MELK-0016 §4): الاسمُ ونوعُ الحساب كما
+        خُزِّنا، لا حكمٌ عليهما. **والباحثُ ليس نوعاً** (MELK-0012): من لا يعرض
+        شيئاً حسابُه `owner`، ودورُه يُعرف من فعله.
       properties:
         account_id:
           type: string
           format: uuid
           description: The account this access token belongs to.
+        display_name:
+          type: string
+          description: الاسمُ الرباعيُّ للعرض، مُشتقٌّ في القاعدة من الأجزاء الأربعة.
+        name:
+          $ref: '#/components/schemas/AccountName'
+        account_type:
+          $ref: '#/components/schemas/AccountTypeEnum'
       required:
       - account_id
+      - account_type
+      - display_name
+      - name
+    AccountName:
+      type: object
+      description: الاسمُ الرباعيُّ مفصولاً كما يُخزَّن (identity/0003).
+      properties:
+        given:
+          type: string
+        father:
+          type: string
+        grandfather:
+          type: string
+        family:
+          type: string
+      required:
+      - family
+      - father
+      - given
+      - grandfather
     AccountTypeEnum:
       enum:
       - owner
@@ -949,81 +948,38 @@ components:
       - finishing
       - floor
       - rooms
-    RegistrationStart:
+    Session:
       type: object
       properties:
-        challenge_id:
-          type: string
-          format: uuid
-        expires_in:
-          type: integer
-      required:
-      - challenge_id
-      - expires_in
-    RegistrationStartRequestRequest:
-      type: object
-      properties:
-        phone:
-          type: string
-          minLength: 1
-          maxLength: 32
-        device_hash:
-          type: string
-          minLength: 1
-          maxLength: 128
-      required:
-      - device_hash
-      - phone
-    RegistrationVerify:
-      type: object
-      properties:
-        account_id:
-          type: string
-          format: uuid
         access_token:
           type: string
-        created:
-          type: boolean
+        expires_in:
+          type: integer
+        id_token:
+          type: string
       required:
       - access_token
-      - account_id
-      - created
-    RegistrationVerifyRequestRequest:
+      - expires_in
+    SessionRequestRequest:
       type: object
       properties:
-        challenge_id:
-          type: string
-          format: uuid
         code:
           type: string
           minLength: 1
-          maxLength: 16
-        given_name:
+          maxLength: 4096
+        code_verifier:
           type: string
-          minLength: 1
-          maxLength: 64
-        father_name:
+          minLength: 43
+          maxLength: 128
+        redirect_uri:
           type: string
+          format: uri
           minLength: 1
-          maxLength: 64
-        grandfather_name:
-          type: string
-          minLength: 1
-          maxLength: 64
-        family_name:
-          type: string
-          minLength: 1
-          maxLength: 64
-        account_type:
-          $ref: '#/components/schemas/AccountTypeEnum'
+          maxLength: 512
       required:
-      - account_type
-      - challenge_id
       - code
-      - family_name
-      - father_name
-      - given_name
-      - grandfather_name
+      - code_verifier
+      - redirect_uri
     VisitAck:
       type: object
       description: |-

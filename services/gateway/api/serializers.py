@@ -8,12 +8,38 @@ check in tests/test_contract.py fails rather than warns.
 from rest_framework import serializers
 
 
+# **ونوعُ الحساب قيمتان لا ثلاث**: `owner` و`developer`. **والباحثُ ليس نوعاً
+# ثالثاً** — يتصفّح بلا حساب (MELK-0011)، ومن سجّل ليحفظ بحثَه فحسابُه `owner`،
+# ودورُه يُعرف من فعله (MELK-0012). فالشاشةُ تسمّي القيمةَ «فرد» لا «مالك»:
+# الاسمُ للإنسان، والقيمةُ للقاعدة.
+ACCOUNT_TYPES = ("owner", "developer")
+
+
+class AccountNameSerializer(serializers.Serializer):
+    """الاسمُ الرباعيُّ مفصولاً كما يُخزَّن (identity/0003)."""
+
+    given = serializers.CharField()
+    father = serializers.CharField()
+    grandfather = serializers.CharField()
+    family = serializers.CharField()
+
+
 class AccountSerializer(serializers.Serializer):
-    """The account behind the current session."""
+    """The account behind the current session.
+
+    **ولا درجةَ اكتمالٍ ولا وسمَ ثقة** (MELK-0016 §4): الاسمُ ونوعُ الحساب كما
+    خُزِّنا، لا حكمٌ عليهما. **والباحثُ ليس نوعاً** (MELK-0012): من لا يعرض
+    شيئاً حسابُه `owner`، ودورُه يُعرف من فعله.
+    """
 
     account_id = serializers.UUIDField(
         help_text="The account this access token belongs to.",
     )
+    display_name = serializers.CharField(
+        help_text="الاسمُ الرباعيُّ للعرض، مُشتقٌّ في القاعدة من الأجزاء الأربعة.",
+    )
+    name = AccountNameSerializer()
+    account_type = serializers.ChoiceField(choices=ACCOUNT_TYPES)
 
 
 class LocationSerializer(serializers.Serializer):
@@ -218,47 +244,26 @@ class VisitAckSerializer(serializers.Serializer):
     session_gap_minutes = serializers.IntegerField()
 
 
-# ═══ التسجيل (تذكرة #252 · #65) ═══
-#
-# **ونوعُ الحساب قيمتان لا ثلاث**: `owner` و`developer`. **والباحثُ ليس نوعاً
-# ثالثاً** — يتصفّح بلا حساب (MELK-0011)، فخيارٌ ثالثٌ في الشاشة يَعِد بما لا
-# يقابله صفٌّ في القاعدة.
-ACCOUNT_TYPES = ("owner", "developer")
-
-#: أجزاءُ الاسم أربعةٌ بقرار: `display_name` عمودٌ مولَّدٌ في القاعدة، فاسمٌ
-#: كاملٌ يُرسَل نصّاً واحداً يسقط عند الإدخال لا عند العرض.
-NAME_PARTS = ("given_name", "father_name", "grandfather_name", "family_name")
-
-
-class RegistrationStartRequestSerializer(serializers.Serializer):
-    phone = serializers.CharField(max_length=32)
-    # بصمةُ الجهاز معرّفٌ معتِمٌ لهذا المتصفّح، لا بصمةُ عتادٍ ولا تتبُّع:
-    # حدُّ المعدّل «لكل رقم ولكل جهاز» شرطٌ أمنيٌّ في `ARCHITECTURE.md` §8.
-    device_hash = serializers.CharField(max_length=128)
-
-
-class RegistrationStartSerializer(serializers.Serializer):
-    challenge_id = serializers.UUIDField()
-    expires_in = serializers.IntegerField()
-
-
-class RegistrationVerifyRequestSerializer(serializers.Serializer):
-    challenge_id = serializers.UUIDField()
-    code = serializers.CharField(max_length=16)
-    given_name = serializers.CharField(max_length=64)
-    father_name = serializers.CharField(max_length=64)
-    grandfather_name = serializers.CharField(max_length=64)
-    family_name = serializers.CharField(max_length=64)
-    account_type = serializers.ChoiceField(choices=ACCOUNT_TYPES)
-
-
-class RegistrationVerifySerializer(serializers.Serializer):
-    account_id = serializers.UUIDField()
-    access_token = serializers.CharField()
-    created = serializers.BooleanField()
-
-
 class ListingContactSerializer(serializers.Serializer):
     """رقمُ واتساب للإعلان — لمسجَّلٍ وحدَه."""
 
     phone = serializers.CharField(help_text="رقمُ واتساب كما أدخله المالك.")
+# ═══ الجلسة: رمزُ التفويض من Keycloak ← رمزُ وصول (MELK-0042) ═══
+#
+# **التسجيلُ والدخولُ صفحاتُ Keycloak** لا نماذجُ هنا: يعود المتصفحُ إلى الويب
+# برمز تفويض، والويبُ يرسله إلى هذا السطح وحدَه — فسرُّ العميل في البوّابة لا في
+# الويب، ولا يكلّم الويبُ خادماً غيرَها (`web/AGENTS.md`).
+
+
+class SessionRequestSerializer(serializers.Serializer):
+    code = serializers.CharField(max_length=4096)
+    # PKCE (RFC 7636 §4.1): ٤٣–١٢٨ حرفاً. ومن خارجها رمزٌ لا يُقبل أصلاً، فيُردّ هنا.
+    code_verifier = serializers.CharField(min_length=43, max_length=128)
+    redirect_uri = serializers.URLField(max_length=512)
+
+
+class SessionSerializer(serializers.Serializer):
+    access_token = serializers.CharField()
+    expires_in = serializers.IntegerField()
+    # رمزُ الهوية: **للخروج وحدَه** (`id_token_hint`)، ولا يقبله هذا السطحُ مفتاحاً.
+    id_token = serializers.CharField(required=False)

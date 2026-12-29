@@ -11,8 +11,7 @@ from api.views import (
     ListingSearchView,
     MeView,
     VisitEventView,
-    RegistrationStartView,
-    RegistrationVerifyView,
+    SessionView,
 )
 
 urlpatterns = [
@@ -34,9 +33,7 @@ urlpatterns = [
     # قياسُ الزيارة (MELK-0051). عامّةٌ لأن أكثرَ ما يُقاس زيارةُ من لم يسجّل.
     path("visits", VisitEventView.as_view(), name="visit-event"),
 
-    # **التسجيل: النقطتان العامّتان الوحيدتان مع القياس** (#252 · #65).
-    path("registration/start", RegistrationStartView.as_view(),
-         name="registration-start"),
-    path("registration/verify", RegistrationVerifyView.as_view(),
-         name="registration-verify"),
+    # **الجلسة** (MELK-0042): رمزُ التفويض من Keycloak ← رمزُ وصول. والتسجيلُ
+    # نفسُه صفحةُ Keycloak، فلا نقطةَ تسجيلٍ على هذا السطح.
+    path("session", SessionView.as_view(), name="session"),
 ]

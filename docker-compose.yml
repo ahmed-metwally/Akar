@@ -18,5 +18,66 @@ services:
       timeout: 3s
       retries: 20
 
+  # ── الهوية: Keycloak (MELK-0042) ──
+  # **قاعدتُه منفصلة** داخل نفس الحاوية (`keycloak`)، لأنه منطقةُ ثقةٍ تحمل تجزئةَ
+  # كلمات المرور ولا يُخلَط بجداول المنصة. و`./dev.sh` يُسقط `akar` وحدَها، فلا
+  # يمسح الحساباتِ المسجَّلة في كل تشغيل.
+  keycloak-db:
+    image: postgis/postgis:16-3.4
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    entrypoint: ["sh", "-c"]
+    command:
+      - >-
+        psql -h db -U postgres -tAc "select 1 from pg_database where datname='keycloak'" | grep -q 1
+        || psql -h db -U postgres -c "create database keycloak"
+    restart: "no"
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.8.4
+    container_name: akar-keycloak
+    depends_on:
+      keycloak-db: { condition: service_completed_successfully }
+      mailpit: { condition: service_started }
+    # **`start-dev` للتطوير وحدَه**: HTTP بلا TLS وذاكرةُ قوالب معطَّلة. والإنتاجُ
+    # `start` بشهادةٍ واسمِ مضيف — وحدةُ نشرٍ تُقرَّر في تذكرة 06.
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://db:5432/keycloak
+      KC_DB_USERNAME: postgres
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      # **جهةُ الإصدار واحدةٌ للمتصفح وللبوّابة**: كلاهما على الجهاز يصل إلى
+      # localhost:8080، فـ`iss` في الرمز هو ما تتوقّعه البوّابة حرفاً.
+      KC_HOSTNAME: http://localhost:${KEYCLOAK_PORT:-8080}
+      KC_BOOTSTRAP_ADMIN_USERNAME: ${KEYCLOAK_ADMIN:-admin}
+      KC_BOOTSTRAP_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:?set KEYCLOAK_ADMIN_PASSWORD in .env}
+      KC_HEALTH_ENABLED: "true"
+      # تُقرأ في `infra/keycloak/import/melk-realm.json` عند الاستيراد.
+      MELK_WEB_CLIENT_SECRET: ${KEYCLOAK_CLIENT_SECRET:?set KEYCLOAK_CLIENT_SECRET in .env}
+      MELK_WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:3000}
+      MELK_SMTP_HOST: mailpit
+      MELK_SMTP_PORT: "1025"
+    ports:
+      - "${KEYCLOAK_PORT:-8080}:8080"
+    volumes:
+      # **الاستيرادُ يقع مرةً**: نطاقٌ موجودٌ لا يُستبدَل. فتعديلُ الملف يحتاج
+      # `./infra/keycloak/reimport.sh` — وهو يمسح حساباتِ التطوير.
+      - ./infra/keycloak/import:/opt/keycloak/data/import:ro
+      # ثيمُ مِلْك لصفحات الدخول والتسجيل. و`start-dev` لا يُخزّن القوالب، فتعديلُها
+      # يظهر بإعادة تحميل الصفحة بلا إعادة تشغيل.
+      - ./infra/keycloak/themes:/opt/keycloak/themes:ro
+
+  # ── البريد المحلي: Mailpit ──
+  # **يلتقط كلَّ رسالةٍ ولا يُرسل شيئاً إلى الخارج**: رابطُ تأكيد البريد يُقرأ من
+  # http://localhost:8025. ولإرسالٍ حقيقيٍّ يُضبط خادمُ SMTP في النطاق لا في الكود.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    container_name: akar-mailpit
+    ports:
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+
 volumes:
   akar_pgdata:

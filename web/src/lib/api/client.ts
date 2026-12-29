@@ -31,7 +31,26 @@ export function createGatewayClient() {
       "عميلُ الـ Gateway للخادم وحده — لا يُستورَد في مكوّنٍ يعمل في المتصفح.",
     );
   }
-  return createClient<paths>({ baseUrl: gatewayBaseUrl() });
+  return createClient<paths>({ baseUrl: gatewayBaseUrl(), fetch: withLength });
+}
+
+/**
+ * **الجسمُ نصٌّ بطولٍ معلن، لا تدفُّقٌ مقطَّع.** `openapi-fetch` يبني `Request`
+ * جسمُه تدفّق، و`fetch` المرقَّعُ في خادم Next يُرسله `Transfer-Encoding:
+ * chunked` بلا `Content-Length` — وخادمُ Django التطويريُّ (WSGI) يقرأ ذلك جسماً
+ * فارغاً، فيرجع التسجيلُ 400 «الحقلُ مطلوب» على رقمٍ صحيح. وقِيس هذا على خادم
+ * صدى: نفسُ النداء من Node العاري يحمل الطول، ومن داخل Next لا يحمله.
+ */
+async function withLength(request: Request): Promise<Response> {
+  if (request.body === null) return fetch(request);
+  return fetch(request.url, {
+    method: request.method,
+    headers: request.headers,
+    // **بايتاتٌ لا نصّ**: مستندُ المالك صورةٌ أو PDF، و`text()` يفكّه UTF-8
+    // فيستبدل كلَّ بايتٍ لا يصحّ فيه — فيصل الملفُّ تالفاً بطولٍ صحيح.
+    body: await request.arrayBuffer(),
+    signal: request.signal,
+  });
 }
 
 // ═════════════ قياسُ الزيارة (MELK-0051) ═════════════
@@ -68,36 +87,6 @@ export async function postVisitEvent(body: VisitEventBody): Promise<VisitAck | n
     return null;
   }
 }
-
-// ═════════════ التسجيل (تذكرة #252 · #65) ═════════════
-//
-// **نداءا خادمٍ لا متصفّح**: الصفحةُ تُرسل نموذجاً إلى مُعالِجٍ على أصلِنا،
-// والمُعالِجُ ينادي البوّابةَ بالعميل المولَّد. فالرمزُ لا يمرّ بالمتصفح، ولا
-// يُحقَن عنوانُ البوّابة في حزمته.
-//
-// **ولا يُعاد نصُّ الجارة إلى الصفحة**: الحالةُ تُترجَم إلى رمزٍ مُعدَّد
-// (`RegistrationFailure`) تُصيِّره الشاشةُ بنصِّها. ونصٌّ يأتي من الشبكة ويُكتب
-// في الصفحة بابُ حقنٍ، **والتفريقُ الذي تطلبه التذكرة يبقى**: حدُّ الرقم غيرُ
-// حدِّ الجهاز، وتعطُّلُ المزوّد غيرُ الرمزِ الخاطئ.
-
-export type RegistrationFailure =
-  | "bad_phone"
-  | "rate_phone"
-  | "rate_device"
-  | "provider_down"
-  | "invalid_code"
-  | "unavailable";
-
-export type StartResult =
-  | { ok: true; challengeId: string; expiresIn: number }
-  | { ok: false; failure: RegistrationFailure };
-
-export type VerifyResult =
-  | { ok: true; accountId: string; accessToken: string; created: boolean }
-  | { ok: false; failure: RegistrationFailure };
-
-/** ما تُرجعه البوّابةُ عند الرفض: `detail` دائماً، و`scope`/`reason` بحسبها. */
-type Problem = { detail?: string; scope?: string; reason?: string };
 
 /**
  * بايتاتُ صورةِ إعلانٍ ونوعُها، أو `null` حين لا صورةَ بهذا المعرّف.
@@ -173,63 +162,89 @@ export async function fetchListingPhoto(
   return { contentType, body: await response.arrayBuffer() };
 }
 
-export async function startRegistration(
-  phone: string,
-  deviceHash: string,
-): Promise<StartResult> {
-  const { data, error, response } = await createGatewayClient().POST(
-    "/api/v1/registration/start",
-    { body: { phone, device_hash: deviceHash } },
-  );
-  if (data) {
-    return { ok: true, challengeId: data.challenge_id, expiresIn: data.expires_in };
+// ═════════════ الجلسة: رمزُ تفويضٍ من Keycloak ← رمزُ وصول (MELK-0042) ═════════════
+//
+// **التسجيلُ والدخولُ صفحاتُ Keycloak** — لا نموذجَ هنا ولا رمزَ لمرة. يعود المتصفحُ
+// إلى `/api/auth/callback` برمز تفويض، والمُعالِجُ يُبادله **عبر البوّابة وحدَها**:
+// سرُّ العميل عندها، والويبُ لا يكلّم خادماً غيرَها (`web/AGENTS.md`).
+
+export type SessionResult =
+  | { ok: true; accessToken: string; expiresIn: number; idToken?: string }
+  | { ok: false; failure: "rejected" | "unavailable" };
+
+export async function createSession(input: {
+  code: string;
+  codeVerifier: string;
+  redirectUri: string;
+}): Promise<SessionResult> {
+  try {
+    const { data, response } = await createGatewayClient().POST("/api/v1/session", {
+      body: {
+        code: input.code,
+        code_verifier: input.codeVerifier,
+        redirect_uri: input.redirectUri,
+      },
+    });
+    if (data) {
+      return {
+        ok: true,
+        accessToken: data.access_token,
+        expiresIn: data.expires_in,
+        idToken: data.id_token,
+      };
+    }
+    // **رمزٌ خاطئٌ ومُستعمَلٌ ومنتهٍ واحد**: البوّابةُ لا تُفرّقها بقصد.
+    if (response?.status === 400) return { ok: false, failure: "rejected" };
+    return { ok: false, failure: "unavailable" };
+  } catch {
+    return { ok: false, failure: "unavailable" };
   }
-  const problem = (error ?? {}) as Problem;
-  if (response?.status === 429) {
-    // **و`scope` هو الفرق**: «جرّب بعد قليل» على الرقم غيرُها على الجهاز —
-    // والثانيةُ تعني أن الجهازَ نفسَه بلغ الحدَّ بأرقامٍ عدة.
-    return { ok: false, failure: problem.scope === "device" ? "rate_device" : "rate_phone" };
-  }
-  if (response?.status === 503) return { ok: false, failure: "provider_down" };
-  if (response?.status === 400) return { ok: false, failure: "bad_phone" };
-  return { ok: false, failure: "unavailable" };
 }
 
-export type VerifyInput = {
-  challengeId: string;
-  code: string;
-  givenName: string;
-  fatherName: string;
-  grandfatherName: string;
-  familyName: string;
-  accountType: "owner" | "developer";
+// ═════════════ الحساب (صفحةُ `/account`) ═════════════
+//
+// **والرمزُ يأتي من كعكةٍ `httpOnly` يقرؤها الخادم** (`lib/session.ts`)، ويُمرَّر
+// هنا ترويسةً — فلا يمرّ بالمتصفح ولا يُكتب في الصفحة.
+
+export type AccountType = "owner" | "developer";
+
+export type Account = {
+  accountId: string;
+  displayName: string;
+  name: { given: string; father: string; grandfather: string; family: string };
+  accountType: AccountType;
 };
 
-export async function verifyRegistration(input: VerifyInput): Promise<VerifyResult> {
-  const { data, response } = await createGatewayClient().POST(
-    "/api/v1/registration/verify",
-    {
-      body: {
-        challenge_id: input.challengeId,
-        code: input.code,
-        given_name: input.givenName,
-        father_name: input.fatherName,
-        grandfather_name: input.grandfatherName,
-        family_name: input.familyName,
-        account_type: input.accountType,
-      },
-    },
-  );
-  if (data) {
-    return {
-      ok: true,
-      accountId: data.account_id,
-      accessToken: data.access_token,
-      created: data.created,
-    };
+/** `signed_out`: لا رمزَ صالح — انتهى أو زُوِّر · `blocked` · `unavailable`. */
+export type AccountResult =
+  | { ok: true; account: Account }
+  | { ok: false; failure: "signed_out" | "blocked" | "unavailable" };
+
+function bearer(token: string) {
+  return { Authorization: `Bearer ${token}` };
+}
+
+export async function getCurrentAccount(token: string): Promise<AccountResult> {
+  try {
+    const { data, response } = await createGatewayClient().GET("/api/v1/me", {
+      headers: bearer(token),
+    });
+    if (data) {
+      return {
+        ok: true,
+        account: {
+          accountId: data.account_id,
+          displayName: data.display_name,
+          name: data.name,
+          accountType: data.account_type,
+        },
+      };
+    }
+    if (response?.status === 401) return { ok: false, failure: "signed_out" };
+    if (response?.status === 403) return { ok: false, failure: "blocked" };
+    return { ok: false, failure: "unavailable" };
+  } catch {
+    // بوّابةٌ لا تُجيب أصلاً: الصفحةُ تقول ذلك ولا تسقط.
+    return { ok: false, failure: "unavailable" };
   }
-  // **ورمزٌ خاطئٌ ومنتهٍ ومُستهلَكٌ واحد**: الجارةُ لا تُفرّقها بقصد، فلا
-  // تُفرَّق هنا — وتفريقُها يقول للمحاوِل أيَّ طرفٍ أصاب.
-  if (response?.status === 400) return { ok: false, failure: "invalid_code" };
-  return { ok: false, failure: "unavailable" };
 }

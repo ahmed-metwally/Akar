@@ -225,7 +225,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/registration/start": {
+    "/api/v1/session": {
         parameters: {
             query?: never;
             header?: never;
@@ -235,33 +235,17 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * يبدأ التسجيل برقم موبايل، ويُرسل رمزاً لمرة واحدة
-         * @description يبدأ التسجيل: رقمٌ وبصمةُ جهازٍ ⟵ تحدٍّ.
-         */
-        post: operations["startRegistration"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/registration/verify": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * يتحقق من الرمز ويُنشئ الحساب بالاسم الرباعي ونوعه
-         * @description يُتمّ التسجيل: رمزٌ واسمٌ رباعيٌّ ونوعُ حساب ⟵ حسابٌ ورمزُ وصول.
+         * يُبادل رمزَ تفويضٍ من Keycloak برمز وصول
+         * @description رمزُ التفويض من Keycloak ← رمزُ وصول (MELK-0042).
          *
-         *     **ورسالةُ الرمز واحدةٌ للخاطئ والمنتهي والمُستهلَك** في الجارة بقصد، ولا
-         *     تُفصَّل هنا: تفريقُها يقول للمحاوِل أيَّ طرفٍ أصاب.
+         *     **غيرُ مُصادَقٍ بقصد**: هو الطريقُ إلى الرمز، فلا رمزَ يُطلب فيه. ولا يُنشئ
+         *     حساباً: الصفُّ يُنشأ عند أول طلبٍ مُصادَق (`authentication.py`)، فمسارٌ واحدٌ
+         *     يُنشئه لا اثنان.
+         *
+         *     **ولا يُفصَّل الرفض**: رمزٌ خاطئٌ أو مُستعمَلٌ أو منتهٍ كلُّها 400 واحدة —
+         *     التفريقُ يقول للمحاوِل أيَّ طرفٍ أصاب، والمستخدمُ لا يفعل بالفرق شيئاً.
          */
-        post: operations["verifyRegistration"];
+        post: operations["createSession"];
         delete?: never;
         options?: never;
         head?: never;
@@ -299,13 +283,30 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** @description The account behind the current session. */
+        /**
+         * @description The account behind the current session.
+         *
+         *     **ولا درجةَ اكتمالٍ ولا وسمَ ثقة** (MELK-0016 §4): الاسمُ ونوعُ الحساب كما
+         *     خُزِّنا، لا حكمٌ عليهما. **والباحثُ ليس نوعاً** (MELK-0012): من لا يعرض
+         *     شيئاً حسابُه `owner`، ودورُه يُعرف من فعله.
+         */
         Account: {
             /**
              * Format: uuid
              * @description The account this access token belongs to.
              */
             account_id: string;
+            /** @description الاسمُ الرباعيُّ للعرض، مُشتقٌّ في القاعدة من الأجزاء الأربعة. */
+            display_name: string;
+            name: components["schemas"]["AccountName"];
+            account_type: components["schemas"]["AccountTypeEnum"];
+        };
+        /** @description الاسمُ الرباعيُّ مفصولاً كما يُخزَّن (identity/0003). */
+        AccountName: {
+            given: string;
+            father: string;
+            grandfather: string;
+            family: string;
         };
         /**
          * @description * `owner` - owner
@@ -551,30 +552,16 @@ export interface components {
             /** @description الطابق. */
             floor: number | null;
         };
-        RegistrationStart: {
-            /** Format: uuid */
-            challenge_id: string;
-            expires_in: number;
-        };
-        RegistrationStartRequestRequest: {
-            phone: string;
-            device_hash: string;
-        };
-        RegistrationVerify: {
-            /** Format: uuid */
-            account_id: string;
+        Session: {
             access_token: string;
-            created: boolean;
+            expires_in: number;
+            id_token?: string;
         };
-        RegistrationVerifyRequestRequest: {
-            /** Format: uuid */
-            challenge_id: string;
+        SessionRequestRequest: {
             code: string;
-            given_name: string;
-            father_name: string;
-            grandfather_name: string;
-            family_name: string;
-            account_type: components["schemas"]["AccountTypeEnum"];
+            code_verifier: string;
+            /** Format: uri */
+            redirect_uri: string;
         };
         /**
          * @description ما يُرجَع للعميل ليحفظه ويُرسله في التالي.
@@ -967,7 +954,7 @@ export interface operations {
                     "application/json": components["schemas"]["Account"];
                 };
             };
-            /** @description No token, an altered token, or an expired one. A new access token must be obtained before retrying; this contract does not yet carry the endpoint that issues one. */
+            /** @description No token, an altered token, or an expired one. Sign in again through Keycloak and exchange the new code at POST /api/v1/session. */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -990,7 +977,7 @@ export interface operations {
             };
         };
     };
-    startRegistration: {
+    createSession: {
         parameters: {
             query?: never;
             header?: never;
@@ -999,7 +986,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["RegistrationStartRequestRequest"];
+                "application/json": components["schemas"]["SessionRequestRequest"];
             };
         };
         responses: {
@@ -1008,69 +995,17 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RegistrationStart"];
+                    "application/json": components["schemas"]["Session"];
                 };
             };
-            /** @description رقمٌ غيرُ صالح أو بصمةُ جهازٍ ناقصة. */
+            /** @description رمزُ التفويض لم يُقبل: خاطئٌ أو مُستعمَلٌ أو منتهٍ. يُبدأ الدخولُ من جديد. */
             400: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content?: never;
             };
-            /** @description تجاوزُ الحدّ. و`scope` يقول: الرقمُ أم الجهاز. */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description تعطُّلُ مزوّد الرسائل — **ولا تسجيلَ جديد**. و`reason` يسمّي السبب. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-        };
-    };
-    verifyRegistration: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RegistrationVerifyRequestRequest"];
-            };
-        };
-        responses: {
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistrationVerify"];
-                };
-            };
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["RegistrationVerify"];
-                };
-            };
-            /** @description رمزٌ غيرُ صالح أو منتهٍ، أو حقلٌ ناقص. **ورسالةٌ واحدةٌ للثلاثة بقصد.** */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            /** @description Keycloak لم يُجب، فلا جلسة. */
             503: {
                 headers: {
                     [name: string]: unknown;
