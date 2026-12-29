@@ -6,6 +6,7 @@ import { ListingGrid } from "./ListingGrid";
 import { ResultsToolbar } from "./ResultsToolbar";
 import { AreaPicker } from "./AreaPicker";
 import { AreaRail } from "./AreaRail";
+import { SearchTabs, readSection } from "./SearchTabs";
 import { DoorGrid } from "./DoorGrid";
 import { FilterBar } from "./FilterBar";
 import { ACCOUNT_TYPES, CodeStep, FAILURE_TEXT, PhoneStep } from "./RegisterForm";
@@ -628,5 +629,57 @@ describe("AreaRail — شبكةُ المناطق", () => {
       <AreaRail areas={[{ id: "EG099", name_ar: "مطروح", listing_count: 0 }] as never} />,
     );
     expect(container.querySelector(".arearail")).toBeNull();
+  });
+});
+
+describe("ListingGrid — فراغُ قسم المطوّرين ليس فراغَ بحث", () => {
+  it("لا يَعِد بتنبيهٍ على مخزونٍ لم يبدأ", () => {
+    const { container } = render(<ListingGrid listings={[]} section="developments" />);
+    expect(container.textContent).toContain("قسمُ الكمبوندات لم يُفتح بعد");
+    expect(container.textContent).not.toContain("احفظ هذا البحث");
+  });
+
+  it("وفراغُ الوحدات يقود إلى حفظ البحث كما كان (MELK-0011)", () => {
+    const { container } = render(<ListingGrid listings={[]} />);
+    expect(container.textContent).toContain("احفظ هذا البحث");
+  });
+});
+
+describe("SearchTabs — فصلُ قسم المطوّرين (MELK-0012)", () => {
+  it("تبويبان لا أكثر، والوحداتُ هي الافتراض", () => {
+    const { container } = render(<SearchTabs section="" />);
+    const tabs = Array.from(container.querySelectorAll(".stabs__tab"));
+    expect(tabs.map((t) => t.querySelector(".stabs__label")!.textContent))
+      .toEqual(["وحدات", "كمبوندات"]);
+    expect(tabs[0]!.getAttribute("aria-current")).toBe("page");
+  });
+
+  it("ويُحمَل ما اختاره الباحثُ بين التبويبين — وإلا استحالت المقارنة", () => {
+    const { container } = render(
+      <SearchTabs section="" params={{ min_price: "900000", type: "apartment" }} />,
+    );
+    const toCompounds = container.querySelectorAll(".stabs__tab")[1]!;
+    const href = toCompounds.getAttribute("href")!;
+    expect(href).toContain("min_price=900000");
+    expect(href).toContain("type=apartment");
+    expect(href).toContain("section=developments");
+  });
+
+  it("والصفحةُ تسقط عند التبديل — نتائجُ الصفحة الثالثة لا تعني شيئاً في قسمٍ آخر", () => {
+    const { container } = render(<SearchTabs section="" params={{ page: "3" }} />);
+    expect(container.querySelectorAll(".stabs__tab")[1]!.getAttribute("href"))
+      .not.toContain("page=");
+  });
+
+  it("والعودةُ إلى الوحدات تمحو القسمَ من الرابط لا تكتبه فارغاً", () => {
+    const { container } = render(<SearchTabs section="developments" />);
+    expect(container.querySelector(".stabs__tab")!.getAttribute("href"))
+      .toBe("/listings");
+  });
+
+  it("وما ليس `developments` فهو الملّاك — ولا قسمَ ثالثاً يُخترع من الرابط", () => {
+    expect(readSection("developments")).toBe("developments");
+    expect(readSection("owners")).toBe("");
+    expect(readSection(undefined)).toBe("");
   });
 });

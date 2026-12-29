@@ -34,6 +34,7 @@ export type FilterState = {
   type?: string;
   minPrice?: string;
   maxPrice?: string;
+  section?: string;
   minRooms?: string;
   minBathrooms?: string;
   finishing?: string;
@@ -327,6 +328,12 @@ export function FilterBar({
 
   return (
     <form className="filterbar" action="/listings" method="get" role="search" ref={form}>
+      {/* **القسمُ يُحمَل مع كلِّ ترشيح.** النموذجُ يُرسل حقولَه وحدَها، فبغير
+          هذا الحقل يعود الباحثُ إلى قسم الملّاك عند أول ضغطةِ «ابحث» وهو في
+          قسم الكمبوندات — انتقالٌ لا يطلبه ولا يراه سبباً. */}
+      {state.section ? (
+        <input type="hidden" name="section" value={state.section} />
+      ) : null}
       <div className="filterbar__top">
         <div className="filterbar__search">
           <span className="filterbar__icon"><SearchIcon /></span>

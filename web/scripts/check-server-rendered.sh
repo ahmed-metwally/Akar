@@ -43,7 +43,7 @@ FIXTURE_ID="$(node -e 'import("./scripts/stub-gateway.mjs").then(m=>process.stdo
 # **وعرضُ الخريطة منها** (`?view=map`): القسمُ الذي اختفى يومَ `89b279e` لم يكن
 # في هذه القائمة أصلاً، فلم يكن ليُمسَك هنا بحال. والوضعُ في العنوان قصداً كي
 # تُفهرَس الخريطةُ وتُشارَك — فهو مسارٌ يُراد فهرستُه كغيره.
-ROUTES=("/" "/listings" "/listings?purpose=rent" "/listings?view=map" "/listings/${FIXTURE_ID}" "/saved" "/about" "/contact" "/intelligence" "/register" "/register?step=code&challenge=11111111-1111-1111-1111-111111111111")
+ROUTES=("/" "/listings" "/listings?purpose=rent" "/listings?view=map" "/listings?section=developments" "/listings/${FIXTURE_ID}" "/saved" "/about" "/contact" "/intelligence" "/register" "/register?step=code&challenge=11111111-1111-1111-1111-111111111111")
 
 # قيمةُ عنوان الـ Gateway تُقرأ من الصدفة، وإلا من ملفات البيئة التي يقرؤها Next
 # وقتَ البناء — فتشغيلُ المطوّر المكتوب في README يضعها في .env.local لا في
@@ -288,6 +288,18 @@ serve_routes() {
       #
       # و`SECOND` حمولتُها `location: null` قصداً: فالقسمُ يُعرض وفيه دبوسٌ
       # واحدٌ لا دبوسان — **فالصمتُ على الخاوي مُثبَتٌ مع الصياح على الغائب**.
+      # ── قسمُ المطوّرين: تبويبٌ مفصولٌ لا وسمٌ على فهرسٍ واحد ──
+      #
+      # **والفصلُ ضابطٌ في MELK-0012**: «مشروعٌ واحدٌ بأربعين وحدة يغرق عشرين
+      # إعلان مالك… الوسمُ وحده لا يمنع الغرق؛ الفصلُ يمنعه». فيُفحص أن
+      # التبويبين معروضان من الخادم، وأن القسمَ المختار هو المُعلَّم — تبويبٌ
+      # يُركَّب في المتصفح وحدَه لا يُفهرَس ولا يعمل بلا جافاسكربت.
+      *":/listings?section=developments")
+        grep -q 'كمبوندات' "$served" \
+          || fail "تبويبا البحث غير معروضَين من الخادم"
+        grep -q 'stabs__tab is-on' "$served" \
+          || fail "القسمُ المختار غير مُعلَّمٍ في المُسلَّم" ;;
+
       "live:/listings?view=map")
         grep -q 'خريطةُ نتائج البحث\|الخريطةُ غيرُ مضبوطة' "$served" \
           || fail "قسمُ الخريطة غيرُ معروضٍ من الخادم والبوّابةُ تُجيب بإعلاناتٍ لها مواضع"
