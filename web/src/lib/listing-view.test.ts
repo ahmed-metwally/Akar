@@ -23,6 +23,7 @@ function summary(over: Partial<ListingSummary> = {}): ListingSummary {
     area_unit: "sqm",
     attributes: { rooms: 3, bathrooms: 2, finishing: "finished", floor: 4 },
     location: { lat: 30.5877, lon: 31.5021 },
+    cover_photo: "9f1c0d2e-0000-4000-8000-00000000c0ve",
     ...over,
   } as ListingSummary;
 }
@@ -78,6 +79,18 @@ describe("toCardView", () => {
     expect(card.price).toBe(1450000);
     expect(card.rooms).toBe(3);
     expect(card.title).toBe("شقة في الزقازيق");
+    expect(card.bathrooms).toBe(2);
+    expect(card.coverPhoto).toBe("9f1c0d2e-0000-4000-8000-00000000c0ve");
+  });
+
+  it("وإعلانٌ بلا صورةٍ يمرّ: المفتاحُ إلزاميٌّ والقيمةُ `null` حالةٌ مشروعة", () => {
+    const card = toCardView(summary({ cover_photo: null }));
+    expect(card.coverPhoto).toBeNull();
+  });
+
+  it("ويصيح حين يغيب المفتاحُ نفسُه — ذاك انحرافُ عقدٍ لا إعلانٌ بلا صورة", () => {
+    const { cover_photo: _gone, ...without } = summary();
+    expect(() => toCardView(without as never)).toThrow();
   });
 
   it("يصمت على خاصيةٍ غائبةِ القيمة — الأربعُ `nullable` في العقد", () => {
