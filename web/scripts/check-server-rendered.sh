@@ -43,7 +43,7 @@ FIXTURE_ID="$(node -e 'import("./scripts/stub-gateway.mjs").then(m=>process.stdo
 # **وعرضُ الخريطة منها** (`?view=map`): القسمُ الذي اختفى يومَ `89b279e` لم يكن
 # في هذه القائمة أصلاً، فلم يكن ليُمسَك هنا بحال. والوضعُ في العنوان قصداً كي
 # تُفهرَس الخريطةُ وتُشارَك — فهو مسارٌ يُراد فهرستُه كغيره.
-ROUTES=("/" "/listings" "/listings?purpose=rent" "/listings?view=map" "/listings?section=developments" "/listings/${FIXTURE_ID}" "/map" "/saved" "/about" "/contact" "/intelligence" "/register" "/register?step=code&challenge=11111111-1111-1111-1111-111111111111")
+ROUTES=("/" "/listings" "/listings?purpose=rent" "/listings?view=map" "/listings?section=developments" "/listings/${FIXTURE_ID}" "/map" "/owners" "/saved" "/about" "/contact" "/intelligence" "/register" "/register?step=code&challenge=11111111-1111-1111-1111-111111111111")
 
 # قيمةُ عنوان الـ Gateway تُقرأ من الصدفة، وإلا من ملفات البيئة التي يقرؤها Next
 # وقتَ البناء — فتشغيلُ المطوّر المكتوب في README يضعها في .env.local لا في
@@ -251,6 +251,20 @@ serve_routes() {
         grep -q 'بحثي المحفوظ' "$served" || fail "نصُّ صفحة البحث المحفوظ غير معروضٍ من الخادم" ;;
       *":/about")
         grep -q 'عن مِلْك' "$served" || fail "نصُّ صفحة التعريف غير معروضٍ من الخادم" ;;
+      # ── مسارُ البيع (تذكرة 259) ──
+      #
+      # **و`/owners` هي صفحتُه، و`/sell` تحوّل إليها**: صفحتان بنصٍّ واحدٍ
+      # تفترقان عند أولِ قرارٍ يُحدَّث في إحداهما.
+      #
+      # ويُفحص **ما لا تشهد به المنصة** (MELK-0052): ثماني وثائقَ استشاريةٍ
+      # اقترحت مندوباً يعاين وشارةَ «تم الفحص»، وصمتُ الصفحة عن ذلك يجعل
+      # الباحثَ يفترض ما لم يُقَل. فسقوطُ الفقرة سقوطٌ صامت.
+      *":/owners")
+        grep -q 'ولا أحدَ يزور العقار' "$served" \
+          || fail "«ما لا تشهد به المنصة» غيرُ معروضٍ من الخادم (MELK-0052)"
+        grep -q 'رسمٌ واحدٌ للبيع والإيجار' "$served" \
+          || fail "قاعدةُ الرسم الواحد غيرُ معروضة (MELK-0053)" ;;
+
       *":/contact")
         grep -q 'تواصل معنا' "$served" || fail "نصُّ صفحة التواصل غير معروضٍ من الخادم" ;;
       # ═══ `live:/` قبل `*":/"` ═══
