@@ -6,6 +6,7 @@ from api.views import (
     AreaTreeView,
     ListingDetailView,
     ListingFeedView,
+    ListingPhotoView,
     ListingSearchView,
     MeView,
     VisitEventView,
@@ -19,6 +20,8 @@ urlpatterns = [
     # مكتوبٌ كي لا يصير الأمرُ معتمداً على تفصيلٍ في المحوّل.
     path("listings", ListingFeedView.as_view(), name="listing-feed"),
     path("listings/search", ListingSearchView.as_view(), name="listing-search"),
+    path("listings/<uuid:listing_id>/photos/<uuid:photo_id>",
+         ListingPhotoView.as_view(), name="listing-photo"),
     path("listings/<uuid:listing_id>", ListingDetailView.as_view(), name="listing-detail"),
     # شجرةُ المناطق: `with-listings` قبل العام كي لا يبتلعها مسارٌ أوسع.
     path("areas", AreaTreeView.as_view(), name="area-tree"),

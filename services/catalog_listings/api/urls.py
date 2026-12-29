@@ -2,6 +2,7 @@
 
     GET /internal/listings            -> صفحةٌ من الإعلانات المنشورة
     GET /internal/listings/<uuid>     -> إعلانٌ واحد بهوية عقاره وتاريخ سعره
+    GET /internal/listings/<uuid>/photos/<uuid> -> بايتاتُ صورةٍ واحدة
     POST /internal/ownership-proof    -> قرارُ `verification` يصل، فيُنشر ما ينتظره
     GET /internal/areas               -> عقدةٌ وأبناؤها من شجرة مصر الإدارية
     GET /internal/areas/with-listings -> ما يحمل إعلاناً منشوراً، وعددُه
@@ -23,11 +24,16 @@ from catalog_listings.api.views import (
     AreaTreeView,
     ListingDetailView,
     ListingFeedView,
+    ListingPhotoView,
     OwnershipProofView,
 )
 
 urlpatterns = [
     path("listings", ListingFeedView.as_view(), name="internal-listing-feed"),
+    # قبل مسار المعرّف المفرد: ذاك `<uuid:listing_id>` وحدَه فلا يبتلع ما بعده،
+    # والترتيبُ مكتوبٌ كي لا يعتمد الأمرُ على تفصيلٍ في المحوّل.
+    path("listings/<uuid:listing_id>/photos/<uuid:photo_id>",
+         ListingPhotoView.as_view(), name="internal-listing-photo"),
     path("listings/<uuid:listing_id>", ListingDetailView.as_view(),
          name="internal-listing-detail"),
     path("ownership-proof", OwnershipProofView.as_view(),

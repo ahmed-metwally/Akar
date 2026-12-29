@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520"
+     viewBox="0 0 800 520" direction="rtl">
+  <style>
+    text { font-family: "Noto Naskh Arabic","Segoe UI",sans-serif; }
+    .k { font-size: 19px; fill: #4b5563; text-anchor: end; }
+    .v { font-size: 21px; fill: #111827; font-weight: 600; text-anchor: end; }
+    .hd { font-size: 25px; fill: #430d4c; font-weight: 700; text-anchor: middle; }
+    .sub { font-size: 16px; fill: #6e157a; text-anchor: middle; }
+    .mark { font-size: 46px; fill: #6e157a; opacity: .17; font-weight: 700;
+             text-anchor: middle; }
+    .ft { font-size: 14px; fill: #6b7280; text-anchor: middle; }
+  </style>
+  <rect width="800" height="520" fill="#ffffff"/>
+  <rect x="14" y="14" width="772" height="492" fill="none" stroke="#6e157a"
+        stroke-width="3" stroke-dasharray="12 7"/>
+  <text x="400" y="86" class="hd">نموذجُ اختبار — ليس مستنداً حقيقياً</text>
+  <text x="400" y="118" class="sub">مُولَّدٌ لتشغيل مسار التحقق في بيئة التطوير</text>
+  <line x1="60" y1="150" x2="740" y2="150" stroke="#e5e7eb" stroke-width="2"/>
+  <text x="760" y="250" class="k">الاسم (مُختلَق)</text><text x="520" y="250" class="v">سعاد إبراهيم محمد سليم</text>
+  <text x="760" y="304" class="k">الرقم (باطلٌ بالبناء)</text><text x="520" y="304" class="v">00000000000002</text>
+  <text x="760" y="358" class="k">نوع النموذج</text><text x="520" y="358" class="v">وجهُ بطاقةٍ — اختبار</text>
+  <g transform="rotate(-24 400 330)">
+    <text x="400" y="330" class="mark">نموذجُ اختبار — ليس مستنداً حقيقياً</text>
+  </g>
+  <text x="400" y="486" class="ft">لا قيمةَ إثباتيةَ له · لا يُقدَّم إلى أيِّ جهة · بياناتُه مُختلَقة</text>
+</svg>

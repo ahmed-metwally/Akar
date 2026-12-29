@@ -6,6 +6,7 @@ behind it: splitting a service later must not reach the app (issue #71).
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from django.http import HttpResponse
 from rest_framework.views import APIView
 
 from _shared.service_client import DownstreamError, DownstreamUnavailable
@@ -240,6 +241,52 @@ class ListingDetailView(APIView):
         except DownstreamError as exc:
             return Response({"detail": str(exc.reason)}, status=503)
         return Response(ListingDetailSerializer(payload).data)
+
+
+class ListingPhotoView(APIView):
+    """صورةُ إعلانٍ واحدة — عامّةٌ كالفهرس الذي تظهر فيه.
+
+    **وتمريرٌ لا إعادةُ تشكيل**: البوّابةُ لا تقرأ الصورةَ ولا تُحوِّلها، وتقصر
+    النوعَ على قائمةٍ مغلقة — فجارٌ يردّ `text/html` بعطبٍ أو بحقنٍ لا يصير
+    صفحةً تعمل في أصل الموقع.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    # القائمةُ هي قائمةُ الخدمة نفسُها. ولو افترقتا لصار نوعٌ تقبله الخدمةُ
+    # وترفضه البوّابة — وهو عطبٌ يظهر صورةً مكسورةً بلا رسالة.
+    TYPES = ("image/jpeg", "image/png", "image/webp")
+
+    @extend_schema(
+        operation_id="getListingPhoto",
+        summary="بايتاتُ صورةِ إعلان",
+        responses={
+            200: OpenApiResponse(description="بايتاتُ الصورة بنوعها."),
+            404: OpenApiResponse(
+                description="لا صورةَ بهذا المعرّف على إعلانٍ منشور. وغيرُ "
+                            "المنشور لا يُفرَّق عن غير الموجود."
+            ),
+            503: _DOWNSTREAM,
+        },
+    )
+    def get(self, request, listing_id, photo_id):
+        try:
+            content_type, body = catalog_listings.listing_photo(
+                str(listing_id), str(photo_id)
+            )
+        except DownstreamUnavailable as exc:
+            if exc.status == 404:
+                return Response({"detail": "not found"}, status=404)
+            return Response({"detail": str(exc.reason)}, status=503)
+        except DownstreamError as exc:
+            return Response({"detail": str(exc.reason)}, status=503)
+        if content_type.split(";")[0].strip() not in self.TYPES:
+            return Response({"detail": "not found"}, status=404)
+        response = HttpResponse(body, content_type=content_type)
+        response["Cache-Control"] = "public, max-age=31536000, immutable"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
 
 
 class AreaTreeView(APIView):

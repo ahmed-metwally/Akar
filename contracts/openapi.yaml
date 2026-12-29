@@ -214,6 +214,42 @@ paths:
         '503':
           description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
             بدلاً منها شيءٌ مصنوع.
+  /api/v1/listings/{listing_id}/photos/{photo_id}:
+    get:
+      operationId: getListingPhoto
+      description: |-
+        صورةُ إعلانٍ واحدة — عامّةٌ كالفهرس الذي تظهر فيه.
+
+        **وتمريرٌ لا إعادةُ تشكيل**: البوّابةُ لا تقرأ الصورةَ ولا تُحوِّلها، وتقصر
+        النوعَ على قائمةٍ مغلقة — فجارٌ يردّ `text/html` بعطبٍ أو بحقنٍ لا يصير
+        صفحةً تعمل في أصل الموقع.
+      summary: بايتاتُ صورةِ إعلان
+      parameters:
+      - in: path
+        name: listing_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      - in: path
+        name: photo_id
+        schema:
+          type: string
+          format: uuid
+        required: true
+      tags:
+      - listings
+      security:
+      - {}
+      responses:
+        '200':
+          description: بايتاتُ الصورة بنوعها.
+        '404':
+          description: لا صورةَ بهذا المعرّف على إعلانٍ منشور. وغيرُ المنشور لا يُفرَّق
+            عن غير الموجود.
+        '503':
+          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
+            بدلاً منها شيءٌ مصنوع.
   /api/v1/listings/search:
     get:
       operationId: searchListings
@@ -658,6 +694,11 @@ components:
           allOf:
           - $ref: '#/components/schemas/Location'
           nullable: true
+        cover_photo:
+          type: string
+          nullable: true
+          description: مسارُ صورةِ الغلاف — أولى صور الإعلان، أو null إن لم تكن له
+            صورة.
         photos:
           type: array
           items:
@@ -671,6 +712,7 @@ components:
       - area_size
       - area_unit
       - attributes
+      - cover_photo
       - listing_id
       - location
       - markaz
@@ -762,10 +804,16 @@ components:
           allOf:
           - $ref: '#/components/schemas/Location'
           nullable: true
+        cover_photo:
+          type: string
+          nullable: true
+          description: مسارُ صورةِ الغلاف — أولى صور الإعلان، أو null إن لم تكن له
+            صورة.
       required:
       - area_size
       - area_unit
       - attributes
+      - cover_photo
       - listing_id
       - location
       - markaz

@@ -78,13 +78,22 @@ def _property_view(prop: Property) -> dict:
     }
 
 
-def _listing_view(listing: Listing, prop: dict | None) -> dict:
+def _listing_view(listing: Listing, prop: dict | None, cover: str | None = None) -> dict:
     return {
         "listing_id": str(listing.id),
         "reference": listing.reference,
         "purpose": listing.purpose,
         "price": str(listing.price),
         "published_at": listing.published_at,
+        # غلافٌ واحدٌ لا مصفوفة: البطاقةُ تعرض واحدةً، وبقيةُ الصور في التفصيل.
+        #
+        # **ومعرّفٌ لا مسارُ تخزين.** مسارُ التخزين تفصيلٌ داخليٌّ في `listings`،
+        # ولو خرج في العقد لبنى المتصفحُ عنوانَه منه — فصار تغييرُ مكان الملفات
+        # كسراً للعميل. والمعرّفُ مبهم: البوّابةُ وحدها تعرف كيف يُترجَم بايتات.
+        #
+        # و`None` حين لا صورةَ — لا سلسلةٌ فارغة: الغيابُ حالةٌ تُرسَم (إطارٌ بلا
+        # صورة)، والفارغةُ تُمرَّر إلى `src` فتطلب الصفحةَ نفسَها من الخادم.
+        "cover_photo": cover,
         **(prop or {}),
     }
 
@@ -236,12 +245,23 @@ def feed(
         for p in Property.objects.filter(id__in=[l.property_id for l in window])
     }
 
+    # الخطوةُ الثالثة: غلافُ كلِّ إعلانٍ في **استعلامٍ واحد** لا نداءً لكلِّ بطاقة.
+    # الترتيبُ هو ترتيبُ التفصيل نفسُه، فأولُ صفٍّ لكلِّ إعلانٍ هو غلافُه —
+    # ولا تختلف صورةُ البطاقة عن أولى صور الصفحة.
+    covers: dict[str, str] = {}
+    for listing_id, photo_id in (
+        ListingPhoto.objects.filter(listing_id__in=[l.id for l in window])
+        .order_by("listing_id", "sort_order", "id")
+        .values_list("listing_id", "id")
+    ):
+        covers.setdefault(str(listing_id), str(photo_id))
+
     # **وما لا يُقرأ عقارُه يسقط، ولا يُعرض نصفَه.** العقارُ يُقرأ بشرط
     # `public_listing_count > 0`، وهو إسقاطٌ يُكتب على اتصالٍ آخر — فنافذةُ
     # انحرافٍ بينهما تُنتج بطاقةً بلا مركزٍ ولا نوعٍ ولا مساحة. وبطاقةٌ نصفُها
     # فارغ تُقرأ عطباً في المنصة، وهي أسوأ من صفٍّ غائب يُصحِّحه الاستدراك.
     items = [
-        _listing_view(l, props[str(l.property_id)])
+        _listing_view(l, props[str(l.property_id)], covers.get(str(l.id)))
         for l in window
         if str(l.property_id) in props
     ]
@@ -270,10 +290,12 @@ def detail(listing_id):
         # كما في الخلاصة: صفحةُ إعلانٍ بلا مركزٍ ولا مساحةٍ تُقرأ عطباً. والغيابُ
         # هنا يعني انحرافَ الإسقاط، ويُصحِّحه `reconcile_listing_counts`.
         return None
-    photos = (
+    # معرّفٌ ومسارٌ معاً: الغلافُ يخرج معرّفاً كما في الخلاصة — ولو خرج هنا
+    # مساراً وهناك معرّفاً لحمل الحقلُ الواحدُ معنيين بحسب المسار الذي جاء منه.
+    photo_rows = list(
         ListingPhoto.objects.filter(listing_id=listing.id)
         .order_by("sort_order", "id")
-        .values_list("storage_path", flat=True)
+        .values_list("id", "storage_path")
     )
     # على العقار مباشرةً، لا عبر إعلاناته: الإعلانُ المنتهي مخفيٌّ عن القارئ
     # المجهول بسياسته، فالمرورُ به يُسقط تاريخَه بلا خطأٍ ظاهر.
@@ -283,8 +305,12 @@ def detail(listing_id):
         .values("price", "observed_at")
     )
 
-    view = _listing_view(listing, _property_view(prop) if prop else None)
-    view["photos"] = list(photos)
+    view = _listing_view(
+        listing,
+        _property_view(prop) if prop else None,
+        str(photo_rows[0][0]) if photo_rows else None,
+    )
+    view["photos"] = [path for _id, path in photo_rows]
     view["price_history"] = [
         {"price": str(row["price"]), "observed_at": row["observed_at"]}
         for row in history

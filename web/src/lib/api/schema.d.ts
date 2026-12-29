@@ -123,6 +123,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/listings/{listing_id}/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * بايتاتُ صورةِ إعلان
+         * @description صورةُ إعلانٍ واحدة — عامّةٌ كالفهرس الذي تظهر فيه.
+         *
+         *     **وتمريرٌ لا إعادةُ تشكيل**: البوّابةُ لا تقرأ الصورةَ ولا تُحوِّلها، وتقصر
+         *     النوعَ على قائمةٍ مغلقة — فجارٌ يردّ `text/html` بعطبٍ أو بحقنٍ لا يصير
+         *     صفحةً تعمل في أصل الموقع.
+         */
+        get: operations["getListingPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/listings/search": {
         parameters: {
             query?: never;
@@ -372,6 +396,8 @@ export interface components {
             area_unit: string;
             attributes: components["schemas"]["PropertyAttributes"];
             location: components["schemas"]["Location"] | null;
+            /** @description مسارُ صورةِ الغلاف — أولى صور الإعلان، أو null إن لم تكن له صورة. */
+            cover_photo: string | null;
             /** @description مساراتُ صور الإعلان بترتيب عرضها. */
             photos: string[];
             price_history: components["schemas"]["PricePoint"][];
@@ -433,6 +459,8 @@ export interface components {
             area_unit: string;
             attributes: components["schemas"]["PropertyAttributes"];
             location: components["schemas"]["Location"] | null;
+            /** @description مسارُ صورةِ الغلاف — أولى صور الإعلان، أو null إن لم تكن له صورة. */
+            cover_photo: string | null;
         };
         /**
          * @description الموضعُ الدقيق للعقار — **نقطةُ المبنى**، يقع عليها الدبوس.
@@ -725,6 +753,41 @@ export interface operations {
                 };
             };
             /** @description لا إعلانَ منشورٌ بهذا المعرّف. وغيرُ المنشور لا يُفرَّق عن غير الموجود: الفرقُ نفسُه معلومة. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getListingPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description بايتاتُ الصورة بنوعها. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description لا صورةَ بهذا المعرّف على إعلانٍ منشور. وغيرُ المنشور لا يُفرَّق عن غير الموجود. */
             404: {
                 headers: {
                     [name: string]: unknown;

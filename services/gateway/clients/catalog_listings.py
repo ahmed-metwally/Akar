@@ -26,6 +26,11 @@ def listing_feed(**params) -> dict:
     return _client().get_json("/internal/listings" + (f"?{query}" if query else ""))
 
 
+def listing_photo(listing_id: str, photo_id: str) -> tuple[str, bytes]:
+    """بايتاتُ صورةٍ ونوعُها — لا JSON: الوسائطُ تمرّ كما هي."""
+    return _client().get_bytes(f"/internal/listings/{listing_id}/photos/{photo_id}")
+
+
 def listing_detail(listing_id: str) -> dict:
     return _client().get_json(f"/internal/listings/{quote(str(listing_id), safe='')}")
 

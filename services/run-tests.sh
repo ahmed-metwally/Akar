@@ -27,6 +27,7 @@ python tests/test_village_lexicon.py || failed+=("test_village_lexicon")
 python tests/test_tabi_normalization.py || failed+=("test_tabi_normalization")
 # مسارُ قراءة الإعلانات: يحتاج القاعدةَ ومشروعَ الوحدة على المسار.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_read.py || failed+=("test_listing_read")
+PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_media.py || failed+=("test_listing_media")
 
 # **ولا هجراتِ Django**: المخطَّطُ يملكه db/apply.sh وحدَه، ودورُ الخدمة بلا
 # CREATE — فتحذيرُ «14 unapplied migration» كان يطلب ما يمنعه التصميم.
