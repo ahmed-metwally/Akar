@@ -46,8 +46,8 @@ import { useReveal } from "./useReveal";
 
 const AFTER = [
   { icon: <SearchIcon size={20} />, t: "الباحثُ يكتشف العقار" },
-  { icon: <ChatIcon size={20} />, t: "يُرسل استفسارَه عبر مِلْك" },
-  { icon: <ShieldIcon size={20} />, t: "يتواصل المالكُ دون كشفِ رقم هاتفه" },
+  { icon: <ShieldIcon size={20} />, t: "يسجّل دخولَه ليرى التفاصيل" },
+  { icon: <ChatIcon size={20} />, t: "يتواصل مع المالك على واتساب مباشرةً" },
 ] as const;
 
 /** زمنُ بقاء الخطوة مضاءةً. 1.7 ثانية: أقلُّ منها يُربك، وأكثرُ يُمِلّ. */

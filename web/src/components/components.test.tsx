@@ -57,11 +57,12 @@ describe("Sidebar", () => {
     expect(container.querySelectorAll("select")).toHaveLength(0);
   });
 
-  it("يعلن أن الرسائل ليست متاحةً بعد، ويُبقي حسابي طريقاً مفتوحاً", () => {
+  // لا رسائلَ داخل المنصة (MELK-0056 البند ٧): التواصلُ بواتساب وحده، فلا
+  // «رسائلي» ولا وعدٌ بها — ولو معطَّلاً.
+  it("لا يَعِد برسائلَ داخل المنصة، ويُبقي حسابي طريقاً مفتوحاً", () => {
     const { container } = render(<Sidebar current="/listings" />);
-    const pending = container.querySelector("[data-pending]")!;
-    expect(pending.getAttribute("aria-disabled")).toBe("true");
-    expect(pending.textContent).toContain("رسائلي");
+    expect(container.textContent).not.toContain("رسائلي");
+    expect(container.querySelector('[href="/messages"]')).toBeNull();
     expect(screen.getByRole("link", { name: /حسابي/ }).getAttribute("href")).toBe("/account");
   });
 });
