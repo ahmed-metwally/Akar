@@ -42,7 +42,10 @@ describe("TopBar", () => {
     render(<TopBar current="/" />);
     const nav = screen.getByRole("navigation", { name: "التنقّل الرئيسي" });
     const hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/listings", "/about", "/services", "/blog", "/contact"]);
+    // `/map` صفحةٌ قائمةٌ منذ تذكرة 269 — الخريطةُ وجهةٌ لا وسيطُ عرض.
+    expect(hrefs).toEqual([
+      "/", "/listings", "/map", "/about", "/services", "/blog", "/contact",
+    ]);
   });
 });
 

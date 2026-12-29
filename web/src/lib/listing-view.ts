@@ -1,6 +1,6 @@
 import type { ListingSummary } from "@/lib/api/listings";
 import type { MapListing } from "@/components/ResultsMap";
-import { formatPrice } from "@/lib/display";
+import { formatArea, formatPrice } from "@/lib/display";
 import type { Purpose } from "@/lib/display";
 import type { ListingCardView } from "@/components/ListingCard";
 import { requiredField } from "@/lib/contract-guard";
@@ -110,6 +110,7 @@ export function toCardView(listing: ListingSummary): ListingCardView {
 export function toMapView(listing: ListingSummary): MapListing | null {
   const c = requiredField(listing, "location", "toMapView");
   if (!c) return null;
+  const attrs = requiredField(listing, "attributes", "toMapView");
   return {
     id: requiredField(listing, "listing_id", "toMapView"),
     reference: requiredField(listing, "reference", "toMapView"),
@@ -122,5 +123,20 @@ export function toMapView(listing: ListingSummary): MapListing | null {
     }`,
     lat: c.lat,
     lon: c.lon,
+    // ما تعرضه البطاقةُ المختصرة على الخريطة (تذكرة 269). كلُّها اختيارية:
+    // الغائبُ لا يُرسَم خانةً فارغة.
+    coverPhoto: (() => {
+      const cover = requiredField(listing, "cover_photo", "toMapView");
+      return typeof cover === "string" ? cover : null;
+    })(),
+    rooms: typeof attrs?.rooms === "number" ? attrs.rooms : null,
+    bathrooms: typeof attrs?.bathrooms === "number" ? attrs.bathrooms : null,
+    areaLabel: (() => {
+      const size = requiredField(listing, "area_size", "toMapView");
+      if (typeof size !== "number") return null;
+      return `${formatArea(size)} ${unitLabel(
+        requiredField(listing, "area_unit", "toMapView"),
+      )}`;
+    })(),
   };
 }
