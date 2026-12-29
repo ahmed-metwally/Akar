@@ -24,13 +24,14 @@ import hmac
 import os
 import secrets
 
+from django.conf import settings
 from django.db import connections, transaction
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from _shared.db_identity import db_identity
-from _shared.otp_provider import OtpUnavailable
+from _shared.otp_provider import OtpProvider, OtpUnavailable, Sent
 from _shared.session_token import issue_access_token
 from _shared.settings_store import setting
 from identity.api.models import AccountType
@@ -80,6 +81,36 @@ def _check_rate(cur, phone: str, device_hash: str) -> None:
         raise RateLimited("device", per_device)
 
 
+class _NotConfigured:
+    """لا مزوّدَ مضبوطاً. **فهو تعطُّلُ مزوّدٍ لا عطبُ خادم** (§8): 503 بسببٍ
+    مسمّى، لا 500 من `None.send`."""
+
+    def send(self, phone: str, code: str) -> Sent:
+        raise OtpUnavailable("not_configured", "OTP_BASE_URL و OTP_API_KEY غيرُ مضبوطين")
+
+
+class _DevConsoleProvider:
+    """**للتطوير المحليّ وحدَه**: الرمزُ في سجلّ الخدمة بدل رسالة.
+
+    ولا يعمل إلا بشرطين معاً: `OTP_DEV_CONSOLE=1` و`DEBUG` — فمتغيّرٌ نُسي في
+    بيئة إنتاجٍ لا يكتب رموزَ الناس في سجلّ.
+    """
+
+    def send(self, phone: str, code: str) -> Sent:
+        print(f"[OTP تطوير] {phone}: {code}", flush=True)
+        return Sent(provider_ref="dev-console")
+
+
+def _configured_provider():
+    base_url = os.environ.get("OTP_BASE_URL", "")
+    api_key = os.environ.get("OTP_API_KEY", "")
+    if base_url and api_key:
+        return OtpProvider(base_url, api_key)
+    if os.environ.get("OTP_DEV_CONSOLE") == "1" and settings.DEBUG:
+        return _DevConsoleProvider()
+    return _NotConfigured()
+
+
 class RegistrationStartView(APIView):
     """`POST /internal/registration/start` — رقمٌ ← تحدٍّ مُرسَل."""
 
@@ -114,7 +145,7 @@ class RegistrationStartView(APIView):
             # لم يبقَ تحدٍّ حيٌّ بلا رسالة، ولم يُستهلك حدُّ معدّلٍ على رسالةٍ
             # لم تُرسَل.
             try:
-                self.provider.send(phone, code)
+                (self.provider or _configured_provider()).send(phone, code)
             except OtpUnavailable as e:
                 # **رسالةٌ واضحةٌ لا خطأٌ عامّ** (§8): المستخدمُ يعرف أن العطبَ
                 # ليس عنده، فلا يُعيد المحاولةَ عشراً.
