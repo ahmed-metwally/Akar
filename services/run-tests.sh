@@ -49,6 +49,10 @@ PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_no_trust_ti
 # **كيانُ المبنى**: بغيره لا توجد الشاشةُ التي يقع فيها فعلُ إزالة التكرار —
 # وهو الأصلُ البيانيُّ الأول (#34 · MELK-0015 §2).
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_building_entity.py || failed+=("test_building_entity")
+
+# **الاسمُ أربعةُ أعمدة**: المطابقةُ تعمل على الأجزاء بمُطابِقٍ حتميّ
+# (MELK-0043 §3)، وتقطيعُ نصٍّ مخزَّنٍ لاحقاً خسارةٌ لا تُستعاد (#32).
+PYTHONPATH="$PWD:$PWD/identity:$PWD/tests" python tests/test_identity_quad_name.py || failed+=("test_identity_quad_name")
 # الإدخالُ الإداري: أثرٌ لا يُفلت، وبوّابةُ ملكيةٍ لا تُتجاوز.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_admin_entry.py || failed+=("test_admin_entry")
 # بوّابةُ النشر: حدٌّ نافذٌ في القاعدة لا نيّةٌ في طبقة خدمة. ويحتاج
@@ -65,10 +69,19 @@ PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_areas.py ||
 # أيَّهما**: بلا هندسةٍ يفحص البنيةَ وحدَها، فالمضلّعاتُ ليست في الهجرات
 # (٧٫٢ مليون نقطة) بل يملؤها db/reference/load_boundaries.py.
 PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_boundaries.py || failed+=("test_boundaries")
+# مسارُ التسجيل: يحتاج القاعدةَ ومشروعَ `identity` ومفتاحَ توقيعِ رمزِ الوصول
+# — فهذا السطحُ يُصدره والبوابةُ تتحقّق منه (#65).
+SESSION_TOKEN_KEY="${SESSION_TOKEN_KEY:-test-signing-key}" \
+  PYTHONPATH="$PWD:$PWD/identity" python tests/test_registration.py \
+  || failed+=("test_registration")
 # The inter-service client needs neither a database nor a service project.
 python tests/test_service_client.py || failed+=("test_service_client")
 # Runtime tests need the service project on the path and no database.
-PYTHONPATH="$PWD:$PWD/identity" python tests/test_service_runtime.py || failed+=("test_service_runtime")
+# ومفتاحُ التوقيع هنا كذلك: `identity` يمتنع عن الإقلاع بغيره منذ #65، وهذا
+# الفحصُ يُقلعه ليقرأ إعداداته.
+SESSION_TOKEN_KEY="${SESSION_TOKEN_KEY:-test-signing-key}" \
+  PYTHONPATH="$PWD:$PWD/identity" python tests/test_service_runtime.py \
+  || failed+=("test_service_runtime")
 # The Gateway owns no schema, so its tests must never reach Postgres.
 PYTHONPATH="$PWD:$PWD/analytics" python tests/test_visit_capture.py || failed+=("test_visit_capture")
 PYTHONPATH="$PWD:$PWD/gateway" python tests/test_gateway.py || failed+=("test_gateway")

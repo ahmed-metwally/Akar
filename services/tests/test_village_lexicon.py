@@ -81,8 +81,9 @@ print("\n=== 3. والمفتاحُ المركّب يمنع الخلط، لا ي�
 OWNER_ID = "14300000-0000-4000-8000-000000000001"
 with owner.cursor() as c:
     c.execute(
-        """insert into identity.app_user (id, phone, display_name)
-           values (%s, '+201000000143', 'مالكُ اختبارِ القرى')
+        """insert into identity.app_user
+           (id, phone, given_name, father_name, grandfather_name, family_name)
+           values (%s, '+201000000143', 'مالكُ اختبارِ القرى', 'أحمد', 'علي', 'متولي')
            on conflict (id) do nothing""",
         (OWNER_ID,),
     )

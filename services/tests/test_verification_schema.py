@@ -115,8 +115,9 @@ try:
     with owner.cursor() as c:
         c.execute("select set_config('app.user_id', %s, false)", (U,))
         c.execute(
-            """insert into identity.app_user (id, phone, display_name, is_admin)
-               values (%s, '+201000000301', 'صاحبُ اختبارِ ترحيلِ التحقق', false)
+            """insert into identity.app_user (id, phone, given_name, father_name,
+                                              grandfather_name, family_name, is_admin)
+               values (%s, '+201000000301', 'صاحبُ اختبارِ ترحيلِ التحقق', 'أحمد', 'علي', 'متولي', false)
                on conflict (id) do nothing""",
             (U,),
         )

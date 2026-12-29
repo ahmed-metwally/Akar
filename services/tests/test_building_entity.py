@@ -66,8 +66,9 @@ PIN_FAR = (31.5230, 30.5870)
 
 with conn.cursor() as c:
     c.execute(
-        "insert into identity.app_user (id, phone, display_name)"
-        " values (%s,%s,'مالك'),(%s,%s,'آخر')",
+        "insert into identity.app_user (id, phone, given_name, father_name,"
+        " grandfather_name, family_name) values"
+        " (%s,%s,'مالك','أحمد','علي','متولي'),(%s,%s,'آخر','سعيد','فهمي','رزق')",
         (str(OWNER), f"+2018{SUF[:7]}", str(OTHER), f"+2019{SUF[:7]}"),
     )
     for bid, addr, pin in ((B_NILE, "برج النيل", PIN),

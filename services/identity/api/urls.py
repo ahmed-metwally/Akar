@@ -1,8 +1,18 @@
-"""Routes for the identity service.
+"""مسارات `identity` الداخلية.
 
-Registration, one-time code and account creation land here (#65). The module
-exists now so the project is wired end to end and the contract has a home.
+Registration, one-time code and account creation (#65), and the account read
+surface (#32): the four name parts and the account type are stored, so
+something must be able to read them back.
 """
 from django.urls import path
 
-urlpatterns: list[path] = []
+from identity.api.registration import RegistrationStartView, RegistrationVerifyView
+from identity.api.views import AccountDetailView
+
+urlpatterns = [
+    # **مسارُ التسجيل** (#65): رقم ← رمزٌ لمرة واحدة ← حساب. وهو ما تنتظره
+    # شاشاتُ `10/01` — فالجداولُ وحدَها لا تُسجِّل أحداً.
+    path("registration/start", RegistrationStartView.as_view(), name="registration-start"),
+    path("registration/verify", RegistrationVerifyView.as_view(), name="registration-verify"),
+    path("accounts/<uuid:user_id>", AccountDetailView.as_view(), name="internal-account"),
+]
