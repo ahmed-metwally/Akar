@@ -150,5 +150,18 @@ check("  ولا معرّفَ دليلٍ في الجسم", str(hidden_row) not in
 # وRLS يَرُدُّ القراءةَ مهما جاءت. وطقمٌ يفحص الأولَ وحدَه يُعطي خضرةً كاملةً
 # على بيئةٍ انكشفت.
 
+# ═══ والصفّان يُحذفان ═══
+#
+# هذا الملفُّ يُدرج بـ`autocommit` لأن القسمَ ٣ يصل عبر HTTP **باتصالِ Django لا
+# باتصالي** — فصفٌّ غيرُ مُودَعٍ لا يراه، ومعاملةٌ تُلغى لا تخدمه.
+#
+# **وصفٌّ يبقى يُسقط ملفاتٍ بعده**: `test_listing_read` و`test_building_entity`
+# احمرّا على حسابٍ تركتُه، لا على عطبٍ فيهما. وكان هذا مستوراً ما دام الملفُّ
+# يموت عند الإدراج نفسِه — فلمّا صحّ الإدراجُ ظهر التلوّث.
+with owner.cursor() as c:
+    c.execute("delete from verification.ownership_evidence where id = %s",
+              (hidden_row,))
+    c.execute("delete from identity.app_user where id = %s", (stranger,))
+
 print(f"\n{'='*48}\nنجح {ok} · فشل {fail}")
 sys.exit(1 if fail else 0)
