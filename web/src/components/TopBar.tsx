@@ -2,6 +2,7 @@ import {
   DocIcon,
   GridIcon,
   HeartIcon,
+  PinIcon,
   HomeIcon,
   InfoIcon,
   SearchIcon,
@@ -12,6 +13,10 @@ import {
 const NAV = [
   { href: "/", label: "الرئيسية", Icon: HomeIcon },
   { href: "/listings", label: "بحث متقدم", Icon: SearchIcon },
+  // **الخريطةُ وجهةٌ لا عرض** (تذكرة 269): من يبدأ بالمكان يبدأ منها —
+  // يمسح حيّاً ويوازن أسعاراً قبل أن يعرف ما يبحث عنه. فموضعُها بعد البحث
+  // مباشرةً، لا وسيطاً داخل صفحته.
+  { href: "/map", label: "الخريطة", Icon: PinIcon },
   { href: "/about", label: "عن مِلْك", Icon: InfoIcon },
   { href: "/services", label: "خدماتنا", Icon: GridIcon },
   { href: "/blog", label: "المدوّنة", Icon: DocIcon },

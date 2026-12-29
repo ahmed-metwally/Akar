@@ -141,8 +141,21 @@ def main():
     cur = conn.cursor()
 
     # ── كلُّ مركزٍ صالحٍ له إحداثيّات ─────────────────────────────────────────
+    # **والدبّوسُ يُولَد داخل مضلّع مركزه لا قربَ نقطةِ اسمه.** كانت الإزاحةُ
+    # ±0.022° (نحو ٢٫٤ كم) حول نقطة الاسم، فتعبر الحدَّ: فحصُ ٢٧ ديسمبر وجد ٤٣
+    # إعلاناً **خارجَ مركزه** و٢١ في قريةٍ مجاورة من ٧٥٨. وMELK-0044 يجعل
+    # الإسنادَ الجغرافيَّ شرطاً للنشر، **فبذرةٌ تُخالفه تُعلّم قارئَها أن الشرطَ
+    # لا يُطبَّق**.
+    #
+    # و`ST_GeneratePoints` بثلاثة وسائط **حتميّةٌ ببذرتها**: نفسُ الدبابيس في
+    # كل تشغيل، فلا تتغيّر لقطةُ العرض بلا سبب.
+    #
+    # **وعلى `geom_simple` لا `geom`**: الأولُ مُودَعٌ في الهجرات فيوجد بعد
+    # `dev.sh apply` دائماً، والثاني يُحمَّل بسكربتٍ خارجيٍّ وليس في git — فبذرةٌ
+    # تعتمد عليه تسقط على كل قاعدةٍ جديدة.
     cur.execute(
-        "select id, parent_id, lat, lon from catalog.admin_area"
+        "select id, parent_id, lat, lon, geom_simple is not null"
+        " from catalog.admin_area"
         " where level = 2 and selectable and lat is not null and lon is not null"
         " order by id"
     )
@@ -157,18 +170,54 @@ def main():
     )
     existing = {row[0]: row[1] for row in cur.fetchall()}
 
+    # ═══ الاسمُ: أربعةُ أجزاءٍ أو واحد، **بحسب المخطط لا بحسب الفرع** ═══
+    #
+    # هجرةُ الاسم الرباعي (`identity/0003`) تُحوِّل `display_name` إلى عمودٍ
+    # **مولَّد** كي لا يفترق عن أجزائه — فكتابتُه بعدها تُسقط البذرةَ بـ
+    # `GeneratedAlways`. والهجرةُ في فرعٍ لم يُدمج بعد، **وقاعدةُ من جرّبه
+    # مُطبَّقٌ عليها** وهي أسبقُ من المستودع.
+    #
+    # **فتُقرأ القاعدةُ ولا تُفترض.** والبديلُ أن تسقط البذرةُ عند كلِّ من
+    # جرّب الفرعَ، برسالةٍ تتحدّث عن عمودٍ مولَّد لا عن سببها — وهي تسقط بعد
+    # إدخالِ مراكزَ وعقارات، فتترك قاعدةً نصفَ مبذورة.
+    cur.execute(
+        "select count(*) from information_schema.columns"
+        " where table_schema = 'identity' and table_name = 'app_user'"
+        "   and column_name = 'given_name'"
+    )
+    quad_name = cur.fetchone()[0] > 0
+
+    # والنقصُ يُكمَّل لا يُترك: الأعمدةُ الأربعة `not null`، واسمٌ من جزأين
+    # يُسقط الصفَّ لا يُقصّره.
+    FILLER = "محمد"
+
+    def quad(name):
+        parts = [p for p in name.split() if p][:4]
+        while len(parts) < 4:
+            parts.append(FILLER)
+        return parts
+
     def account(name, **flags):
         uid = uuid.uuid4()
-        cur.execute(
-            "insert into app_user (id, phone, display_name, is_admin, is_reviewer,"
-            " created_at) values (%s,%s,%s,%s,%s, now())",
-            (str(uid), "+2011" + uuid.uuid4().hex[:7], name,
-             flags.get("admin", False), flags.get("reviewer", False)),
-        )
+        phone = "+2011" + uuid.uuid4().hex[:7]
+        admin, reviewer = flags.get("admin", False), flags.get("reviewer", False)
+        if quad_name:
+            cur.execute(
+                "insert into identity.app_user (id, phone, given_name, father_name,"
+                " grandfather_name, family_name, is_admin, is_reviewer, created_at)"
+                " values (%s,%s,%s,%s,%s,%s,%s,%s, now())",
+                (str(uid), phone, *quad(name), admin, reviewer),
+            )
+        else:
+            cur.execute(
+                "insert into identity.app_user (id, phone, display_name, is_admin,"
+                " is_reviewer, created_at) values (%s,%s,%s,%s,%s, now())",
+                (str(uid), phone, name, admin, reviewer),
+            )
         return str(uid)
 
     # مراجِعٌ واحدٌ مسمّى (MELK-0002): يُنزع الوسمُ عمّن سبق كي لا يتعدّد.
-    cur.execute("update app_user set is_reviewer=false where is_reviewer")
+    cur.execute("update identity.app_user set is_reviewer=false where is_reviewer")
     admin = account("مُدخِلُ العرض", admin=True)
     reviewer = account("مراجِعُ العرض", reviewer=True)
 
@@ -176,17 +225,35 @@ def main():
     batch = []
     names = {}          # اسمُ المالك بمعرّفه: يلزم الدليلَ لاحقاً، ويجب أن
     govs = set()        # يكون هو الاسمَ نفسَه الذي أُدخل به لا اشتقاقاً ثانياً.
-    for area_id, parent_id, lat, lon in markazes:
+    for area_id, parent_id, lat, lon, has_shape in markazes:
         want = target_for(area_id, args.per_markaz) - existing.get(area_id, 0)
         if want <= 0:
             continue
         govs.add(parent_id)
+
+        # نقاطٌ داخل المضلّع بعددِ ما يُطلب. وبذرةٌ مشتقّةٌ من المعرّف: ثابتةٌ
+        # للمركز الواحد، مختلفةٌ بين المراكز.
+        inside = []
+        if has_shape:
+            cur.execute(
+                "select public.st_y(g.geom), public.st_x(g.geom) from"
+                " catalog.admin_area,"
+                " public.st_dump(public.st_generatepoints(geom_simple, %s, %s)) g"
+                " where id = %s",
+                (want, sum(ord(c) for c in area_id) % 10_000, area_id),
+            )
+            inside = cur.fetchall()
+
         for i in range(want):
             kind, purpose, price, size, unit, rooms, baths, fin, floor = \
                 KINDS[(sum(ord(c) for c in area_id) + i) % len(KINDS)]
-            # إزاحةٌ صغيرةٌ كي لا تتراكب الدوائرُ في المركز الواحد.
-            jlat = float(lat) + (i % 5 - 2) * 0.011
-            jlon = float(lon) + (i % 3 - 1) * 0.013
+            if i < len(inside):
+                jlat, jlon = float(inside[i][0]), float(inside[i][1])
+            else:
+                # **مركزٌ بلا مضلَّعٍ مُودَع**: إزاحةٌ حول نقطة الاسم كما كان، وقد
+                # تعبر الحدّ — **ولا بديلَ بلا هندسة، فتُحتمَل معلومةً لا مجهولة**.
+                jlat = float(lat) + (i % 5 - 2) * 0.011
+                jlon = float(lon) + (i % 3 - 1) * 0.013
             name = NAMES[(len(batch) + i) % len(NAMES)]
             batch.append({
                 "owner_id": account(name), "area_id": area_id, "type": kind,

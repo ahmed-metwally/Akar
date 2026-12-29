@@ -123,6 +123,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/listings/{listing_id}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * رقمُ واتساب للإعلان، لمسجَّلٍ وحدَه
+         * @description رقمُ واتساب للإعلان — **خلف المصادقة** (قرارُ مالك المنتج، ٢٩ ديسمبر).
+         *
+         *     MELK-0008 يسمح بواتساب صراحةً ويشترط شيئاً واحداً: **«أن لا يُعرض الرقمُ
+         *     افتراضياً — فالآليةُ رضاً لا حَجر»**. فالموافقةُ على الإعلان، والكشفُ هنا.
+         *
+         *     **ولمَ مسجَّلٌ وحدَه**: القرارُ يحفظ «أن لا يتصل بالمالك ستون غريباً في
+         *     منتصف الليل». ومسارٌ عامٌّ يُفرغ الفهرسَ أرقاماً في طلباتٍ متتابعة، فيعيد
+         *     الخيارَ المرفوض من بابٍ آخر.
+         *
+         *     **ولا يُفرَّق من لم يأذن عن غير الموجود**: 404 للاثنين — والفرقُ نفسُه
+         *     معلومةٌ عن المالك.
+         */
+        get: operations["getListingContact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/listings/{listing_id}/photos/{photo_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * بايتاتُ صورةِ إعلان
+         * @description صورةُ إعلانٍ واحدة — عامّةٌ كالفهرس الذي تظهر فيه.
+         *
+         *     **وتمريرٌ لا إعادةُ تشكيل**: البوّابةُ لا تقرأ الصورةَ ولا تُحوِّلها، وتقصر
+         *     النوعَ على قائمةٍ مغلقة — فجارٌ يردّ `text/html` بعطبٍ أو بحقنٍ لا يصير
+         *     صفحةً تعمل في أصل الموقع.
+         */
+        get: operations["getListingPhoto"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/listings/search": {
         parameters: {
             query?: never;
@@ -171,6 +225,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/registration/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * يبدأ التسجيل برقم موبايل، ويُرسل رمزاً لمرة واحدة
+         * @description يبدأ التسجيل: رقمٌ وبصمةُ جهازٍ ⟵ تحدٍّ.
+         */
+        post: operations["startRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/registration/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * يتحقق من الرمز ويُنشئ الحساب بالاسم الرباعي ونوعه
+         * @description يُتمّ التسجيل: رمزٌ واسمٌ رباعيٌّ ونوعُ حساب ⟵ حسابٌ ورمزُ وصول.
+         *
+         *     **ورسالةُ الرمز واحدةٌ للخاطئ والمنتهي والمُستهلَك** في الجارة بقصد، ولا
+         *     تُفصَّل هنا: تفريقُها يقول للمحاوِل أيَّ طرفٍ أصاب.
+         */
+        post: operations["verifyRegistration"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/visits": {
         parameters: {
             query?: never;
@@ -210,6 +307,12 @@ export interface components {
              */
             account_id: string;
         };
+        /**
+         * @description * `owner` - owner
+         *     * `developer` - developer
+         * @enum {string}
+         */
+        AccountTypeEnum: "owner" | "developer";
         /**
          * @description عقدةٌ ومعها عددُ ما تحمله من إعلاناتٍ منشورة.
          *
@@ -279,6 +382,11 @@ export interface components {
          * @enum {string}
          */
         KindEnum: "page_view" | "search" | "listing_view" | "save_search" | "contact_click" | "signup" | "publish_start";
+        /** @description رقمُ واتساب للإعلان — لمسجَّلٍ وحدَه. */
+        ListingContact: {
+            /** @description رقمُ واتساب كما أدخله المالك. */
+            phone: string;
+        };
         /**
          * @description إعلانٌ واحد: خصائصُه الإلزامية وصورُه وتاريخُ سعر **عقاره**.
          *
@@ -323,6 +431,10 @@ export interface components {
             area_unit: string;
             attributes: components["schemas"]["PropertyAttributes"];
             location: components["schemas"]["Location"] | null;
+            /** @description أذِن المالكُ بالتواصل عبر واتساب. الرقمُ ليس في هذه الحمولة. */
+            contact_whatsapp: boolean;
+            /** @description مسارُ صورةِ الغلاف — أولى صور الإعلان، أو null إن لم تكن له صورة. */
+            cover_photo: string | null;
             /** @description مساراتُ صور الإعلان بترتيب عرضها. */
             photos: string[];
             price_history: components["schemas"]["PricePoint"][];
@@ -384,6 +496,10 @@ export interface components {
             area_unit: string;
             attributes: components["schemas"]["PropertyAttributes"];
             location: components["schemas"]["Location"] | null;
+            /** @description أذِن المالكُ بالتواصل عبر واتساب. الرقمُ ليس في هذه الحمولة. */
+            contact_whatsapp: boolean;
+            /** @description مسارُ صورةِ الغلاف — أولى صور الإعلان، أو null إن لم تكن له صورة. */
+            cover_photo: string | null;
         };
         /**
          * @description الموضعُ الدقيق للعقار — **نقطةُ المبنى**، يقع عليها الدبوس.
@@ -434,6 +550,31 @@ export interface components {
             finishing: string | null;
             /** @description الطابق. */
             floor: number | null;
+        };
+        RegistrationStart: {
+            /** Format: uuid */
+            challenge_id: string;
+            expires_in: number;
+        };
+        RegistrationStartRequestRequest: {
+            phone: string;
+            device_hash: string;
+        };
+        RegistrationVerify: {
+            /** Format: uuid */
+            account_id: string;
+            access_token: string;
+            created: boolean;
+        };
+        RegistrationVerifyRequestRequest: {
+            /** Format: uuid */
+            challenge_id: string;
+            code: string;
+            given_name: string;
+            father_name: string;
+            grandfather_name: string;
+            family_name: string;
+            account_type: components["schemas"]["AccountTypeEnum"];
         };
         /**
          * @description ما يُرجَع للعميل ليحفظه ويُرسله في التالي.
@@ -666,6 +807,83 @@ export interface operations {
             };
         };
     };
+    getListingContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingContact"];
+                };
+            };
+            /** @description الكشفُ للمسجَّلين — رضاً لا حَجر. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description لا إعلانَ منشورٌ بهذا المعرّف، أو لم يأذن مالكُه بواتساب. ولا يُفرَّق الحالان. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getListingPhoto: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+                photo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description بايتاتُ الصورة بنوعها. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description لا صورةَ بهذا المعرّف على إعلانٍ منشور. وغيرُ المنشور لا يُفرَّق عن غير الموجود. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     searchListings: {
         parameters: {
             query?: {
@@ -764,6 +982,95 @@ export interface operations {
                 content?: never;
             };
             /** @description A service behind the Gateway could not be reached, so the request could not be authorised. Nobody is let through. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    startRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationStartRequestRequest"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationStart"];
+                };
+            };
+            /** @description رقمٌ غيرُ صالح أو بصمةُ جهازٍ ناقصة. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description تجاوزُ الحدّ. و`scope` يقول: الرقمُ أم الجهاز. */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description تعطُّلُ مزوّد الرسائل — **ولا تسجيلَ جديد**. و`reason` يسمّي السبب. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    verifyRegistration: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegistrationVerifyRequestRequest"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationVerify"];
+                };
+            };
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegistrationVerify"];
+                };
+            };
+            /** @description رمزٌ غيرُ صالح أو منتهٍ، أو حقلٌ ناقص. **ورسالةٌ واحدةٌ للثلاثة بقصد.** */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
             503: {
                 headers: {
                     [name: string]: unknown;

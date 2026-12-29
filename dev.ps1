@@ -97,6 +97,44 @@ if ($busy.Count -gt 0) {
   exit 1
 }
 
+# ── حارسٌ ثانٍ: بناءُ الويب أقدمُ من العقد ──────────────────────────────────
+#  الخدماتُ تعمل بـ`StatReloader` فتلحق أيَّ تعديلٍ في لحظته، **وبناءُ الويب
+#  جامد**. فحين بدّل إيداعٌ الحقلَ `approx_center` بـ`location` في العقد، مشت
+#  الخدماتُ وبقي بناءُ الويب القديمُ مكانَه: أرجعت `toMapView` القيمةَ `null`
+#  لكلِّ إعلان، **واختفى قسمُ الخريطة بالكامل** — ولا خطأٌ في الكونسول، لأن
+#  الدالةَ مصمَّمةٌ تُرجع `null` لا تَرمي. فضاعت ساعةٌ في تتبُّعه.
+#
+#  **والقاعدةُ في `web\scripts\build-is-current.mjs` لا هنا**: يقرؤها هذا
+#  المُشغِّلُ و`npm start` على لينكس معاً، فتصحيحُها موضعٌ واحد. وهذا المُشغِّلُ
+#  يعرض وحدَه، لأنه وحدَه يعرف `-Prod` و`-Clean` فيقول العلاجَ الصحيح.
+#
+#  **وتحذيرٌ لا إيقاف**: `-Prod` يبني من جديدٍ قبل أن يُشغّل، وخادمُ التطوير
+#  يُصرِّف عند الطلب. فالقِدَمُ ليس خطأً بذاته — المُهلِكُ أن يُخدَم ولا يُقال.
+$freshness = $null
+try {
+  $freshness = (& node (Join-Path $root "web\scripts\build-is-current.mjs") 2>$null |
+                Select-Object -Last 1)
+} catch {
+  # لا node في المسار: `run-web.ps1` يبحث عنه بنفسه ويقول إن لم يجده. ولا يصحّ
+  # أن يُوقف حارسٌ تحذيريٌّ مُشغِّلاً كاملاً.
+  $freshness = $null
+}
+
+if ($freshness -eq "stale") {
+  if ($Prod -or $Clean) {
+    Write-Host "`nالعقدُ أحدثُ من web\.next — وهذا التشغيلُ يُعيد البناء." -ForegroundColor DarkYellow
+  } else {
+    Write-Host "`ncontracts\openapi.yaml أحدثُ من بناء web\.next." -ForegroundColor Red
+    Write-Host "البناءُ الجامدُ قد يقرأ أسماءَ حقولٍ لم تعُد تُرسَل، فيختفي قسمٌ" -ForegroundColor Red
+    Write-Host "من الصفحة بلا خطأٍ في الكونسول. أعِد التوليدَ والبناء:" -ForegroundColor Red
+    Write-Host "    cd web; npm run generate:client; cd .." -ForegroundColor Yellow
+    Write-Host "    .\dev.ps1 -Stop; .\dev.ps1 -Clean" -ForegroundColor Yellow
+    Write-Host "(أو .\dev.ps1 -Prod: يبني من جديدٍ قبل أن يُشغّل)" -ForegroundColor DarkGray
+  }
+} elseif ($null -eq $freshness) {
+  Write-Host "`n  (لم أحكم على طزاجة البناء: تعذّر تشغيلُ node)" -ForegroundColor DarkGray
+}
+
 if ($Clean) { Write-Host "`n[0] تنظيف" -ForegroundColor Cyan; Remove-NextCache }
 
 # ── سجلّات ──────────────────────────────────────────────────────────────────

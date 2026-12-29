@@ -67,6 +67,18 @@ class ListingSummarySerializer(serializers.Serializer):
     area_unit = serializers.CharField(help_text="وحدةُ المساحة.")
     attributes = PropertyAttributesSerializer()
     location = LocationSerializer(allow_null=True)
+    # **غلافٌ واحدٌ في الملخّص، وبقيةُ الصور في التفصيل.** البطاقةُ في الفهرس
+    # تعرض صورةً واحدة، فمصفوفةٌ كاملةٌ لكلِّ بطاقةٍ حمولةٌ تُرسَل ولا تُعرض.
+    # و`null` حين لا صورة: الغيابُ حالةٌ تُرسَم (إطارٌ بلا صورة) لا سلسلةٌ فارغة.
+    # **الموافقةُ نعم/لا، لا الرقم** (MELK-0008): البطاقةُ تعرف أن تعرض الزرَّ،
+    # ولا تملك ما تفتحه به. والرقمُ على مسارٍ خلف المصادقة.
+    contact_whatsapp = serializers.BooleanField(
+        help_text="أذِن المالكُ بالتواصل عبر واتساب. الرقمُ ليس في هذه الحمولة.",
+    )
+    cover_photo = serializers.CharField(
+        allow_null=True,
+        help_text="مسارُ صورةِ الغلاف — أولى صور الإعلان، أو null إن لم تكن له صورة.",
+    )
 
 
 class ListingPageSerializer(serializers.Serializer):
@@ -204,3 +216,49 @@ class VisitAckSerializer(serializers.Serializer):
     visitor_id = serializers.UUIDField()
     visit_id = serializers.UUIDField()
     session_gap_minutes = serializers.IntegerField()
+
+
+# ═══ التسجيل (تذكرة #252 · #65) ═══
+#
+# **ونوعُ الحساب قيمتان لا ثلاث**: `owner` و`developer`. **والباحثُ ليس نوعاً
+# ثالثاً** — يتصفّح بلا حساب (MELK-0011)، فخيارٌ ثالثٌ في الشاشة يَعِد بما لا
+# يقابله صفٌّ في القاعدة.
+ACCOUNT_TYPES = ("owner", "developer")
+
+#: أجزاءُ الاسم أربعةٌ بقرار: `display_name` عمودٌ مولَّدٌ في القاعدة، فاسمٌ
+#: كاملٌ يُرسَل نصّاً واحداً يسقط عند الإدخال لا عند العرض.
+NAME_PARTS = ("given_name", "father_name", "grandfather_name", "family_name")
+
+
+class RegistrationStartRequestSerializer(serializers.Serializer):
+    phone = serializers.CharField(max_length=32)
+    # بصمةُ الجهاز معرّفٌ معتِمٌ لهذا المتصفّح، لا بصمةُ عتادٍ ولا تتبُّع:
+    # حدُّ المعدّل «لكل رقم ولكل جهاز» شرطٌ أمنيٌّ في `ARCHITECTURE.md` §8.
+    device_hash = serializers.CharField(max_length=128)
+
+
+class RegistrationStartSerializer(serializers.Serializer):
+    challenge_id = serializers.UUIDField()
+    expires_in = serializers.IntegerField()
+
+
+class RegistrationVerifyRequestSerializer(serializers.Serializer):
+    challenge_id = serializers.UUIDField()
+    code = serializers.CharField(max_length=16)
+    given_name = serializers.CharField(max_length=64)
+    father_name = serializers.CharField(max_length=64)
+    grandfather_name = serializers.CharField(max_length=64)
+    family_name = serializers.CharField(max_length=64)
+    account_type = serializers.ChoiceField(choices=ACCOUNT_TYPES)
+
+
+class RegistrationVerifySerializer(serializers.Serializer):
+    account_id = serializers.UUIDField()
+    access_token = serializers.CharField()
+    created = serializers.BooleanField()
+
+
+class ListingContactSerializer(serializers.Serializer):
+    """رقمُ واتساب للإعلان — لمسجَّلٍ وحدَه."""
+
+    phone = serializers.CharField(help_text="رقمُ واتساب كما أدخله المالك.")

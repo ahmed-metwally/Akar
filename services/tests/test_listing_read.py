@@ -60,7 +60,9 @@ def seed():
     conn.autocommit = True
     with conn.cursor() as c:
         c.execute(
-            "insert into identity.app_user (id, phone, display_name) values (%s,%s,%s),(%s,%s,%s)",
+            "insert into identity.app_user (id, phone, given_name, father_name,"
+            " grandfather_name, family_name)"
+            " values (%s,%s,%s,'أحمد','علي','متولي'),(%s,%s,%s,'أحمد','علي','متولي')",
             (str(OWNER), f"+2010{SUF[:7]}", "مالك", str(DEV), f"+2011{SUF[:7]}", "مطوّر"),
         )
         # **عُقَدٌ حقيقيةٌ من الشجرة لا نصٌّ حر** (MELK-0031): `area_id` صار
@@ -128,6 +130,16 @@ def seed():
                 (str(lid), str(pid), str(owner), purpose, price, status,
                  *((days,) if days is not None else ()), seller,
                  AREA_OF[pid], [AREA_OF[pid], "EG007"], MARKAZ_OF[pid], SIZE_OF[pid]),
+            )
+        # صورتان على الإعلان الكامل. **والطقمُ يملك عيّنتَه ولا ينتظر بذرة**:
+        # CI يُطبّق الهجرات ثم يُشغّل الطقمَ بلا `seed_demo`، ففحصُ غلافٍ
+        # معتمدٌ على البذرة يمرّ هنا ويسقط هناك.
+        for order in (0, 1):
+            c.execute(
+                "insert into listings.listing_photo (id, listing_id, storage_path,"
+                " content_hash, captured_at, sort_order)"
+                " values (gen_random_uuid(), %s, %s, %s, now(), %s)",
+                (str(L_FULL), f"{L_FULL}/{order}.png", f"hash-{order}", order),
             )
     conn.close()
 
@@ -363,6 +375,50 @@ check("وتنازلياً", desc == sorted(desc, reverse=True), f"desc={desc}")
 check("وصارت المساحةُ في الترتيبات بعد الإسقاط",
       {"area_asc", "area_desc"} <= set(read.ORDERINGS),
       f"orderings={sorted(read.ORDERINGS)}")
+
+# ── غلافُ البطاقة ───────────────────────────────────────────────────────────
+#
+# **الغلافُ في الخلاصة هو أولى صور التفصيل، لا صورةٌ أخرى.** لو افترقا لظهرت
+# في البطاقة صورةٌ لا يجدها القارئُ حين يفتح الإعلان — وهو عطبٌ لا يُشتكى منه
+# ويُفقد الثقةَ بصمت. والحقلُ موجودٌ دائماً: `None` حين لا صورة، لا غياباً.
+with db_identity():
+    page = read.feed(page_size=12)
+present = [i for i in page["items"] if "cover_photo" in i]
+check("والغلافُ حاضرٌ في كلِّ بطاقة، ولو بلا صورة",
+      len(present) == len(page["items"]),
+      f"{len(present)} من {len(page['items'])}")
+
+# **والغلافُ معرّفٌ لا مسارَ تخزين**، فلا يُقارَن بـ`photos[0]` — تلك مسارات.
+# الثابتُ الصحيح: غلافُ البطاقة هو غلافُ صفحة الإعلان نفسِه. ولو افترقا لعرضت
+# البطاقةُ صورةً لا يجدها من يفتح الإعلان.
+mismatched, empty_mismatch = [], []
+for item in page["items"]:
+    with db_identity():
+        full = read.detail(item["listing_id"])
+    if full is None:
+        continue
+    if item["cover_photo"] != full["cover_photo"]:
+        mismatched.append((item["reference"], item["cover_photo"], full["cover_photo"]))
+    # ووجودُ الغلافِ هو وجودُ صورةٍ: غلافٌ على إعلانٍ بلا صور، أو صورٌ بلا
+    # غلاف، كلاهما انحرافٌ بين الخطوتين.
+    if bool(item["cover_photo"]) != bool(full["photos"]):
+        empty_mismatch.append((item["reference"], item["cover_photo"], len(full["photos"])))
+check("ولا يفترق غلافُ البطاقة عن غلاف الصفحة",
+      not mismatched, f"مفترقة={mismatched[:3]}")
+check("ووجودُ الغلافِ هو وجودُ صورة",
+      not empty_mismatch, f"مفترقة={empty_mismatch[:3]}")
+
+# **والفحصُ أعلاه عبثيٌّ على قاعدةٍ بلا صور**: بصفر صورةٍ يكون كلُّ غلافٍ
+# `None` وكلُّ أولى صورةٍ `None`، فيمرّ المقارِنُ بلا أن يَعضّ. وهذا ما كان
+# فعلاً قبل `db/fixtures/make_listing_photos.py`.
+with_cover = [i for i in page["items"] if i["cover_photo"]]
+check("وهو ليس عبثياً: في الصفحة إعلانٌ له غلافٌ فعلاً",
+      bool(with_cover),
+      "صفرُ أغلفة — شغّل db/fixtures/make_listing_photos.py")
+
+check("وبلا صورةٍ يكون None لا سلسلةً فارغة",
+      all(i["cover_photo"] is None or i["cover_photo"] for i in page["items"]),
+      "سلسلةٌ فارغةٌ تُمرَّر إلى src فتطلب الصفحةَ نفسَها")
 
 print("\n" + "=" * 48)
 print(f"نجح {ok} · فشل {fail}")
