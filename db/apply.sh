@@ -22,47 +22,9 @@ export PGCLIENTENCODING="${PGCLIENTENCODING:-UTF8}"
 # (RDS · Cloud SQL · Azure) هو الدورُ المفوَّض الذي تُعطيك إياه الخدمة — و`postgres`
 # هناك إمّا غيرُ موجود أو دورُ المزوّد. و`0007` يسجّل مَن طبّق فعلاً، فيستثنيه الفاحص.
 : "${MIGRATION_DB_USER:=postgres}"
-# ═══ عميلُ psql: من الجهاز إن وُجد، وإلا من الحاوية ═══
-#
-# **وعلى جهاز صاحب المستودع لا PostgreSQL مثبَّتٌ أصلاً** — لا مجلدَ له تحت
-# `Program Files`. والقاعدةُ تعمل في docker، فـ`docker exec` ينجح بينما
-# `psql` المجرَّدُ لا يوجد. فكان `apply.sh` يقول **«القاعدة لم تستجب»
-# والقاعدةُ تستجيب** — رسالةٌ تتحدّث عن أداةٍ غائبةٍ بلغةِ قاعدةٍ ميتة،
-# فيُفتَّش في المكان الخطأ. وقع ذلك مرتين في يومين (تذكرة 250).
-#
-# **والبحثُ في `Program Files` وحدَه لا يكفي**: يُصلح جهازَ من ثبّت العميل،
-# ويترك من يعتمد على الحاوية — وهو الحالُ الافتراضيُّ لأن `.env.example`
-# يختار المنفذ 5433 **تجنُّباً لتعارضٍ مع Postgres مثبَّت**، أي أن عدمَ
-# التثبيت متوقَّع.
-#
-# **ويُكشف بالتجربة لا بالاستجواب**: `docker ps | grep` كان يقول «لا حاويةَ
-# أصلاً» وهي تعمل منذ ساعة — جرَّبنا CRLF وتفريقَ الحالات فبقي يكذب. وكلُّ
-# استجوابٍ كهذا له طبقاتُ فشلٍ لا تُحصى (تنسيقُ الإخراج · سياقُ docker ·
-# صَدَفةٌ ترى الأمرَ وأخرى لا)، **والتجربةُ تتخطّاها جميعاً**: السؤالُ
-# «أينجح؟» لا «أتبدو ناجحة؟». وإن فشلت **طُبع خطؤها هي** بدل تخميننا.
-#
-# **والمنفذُ داخل الحاوية 5432 لا `DB_PORT`**: ذاك منفذُ المضيف المُسنَد
-# إليه. ونداءٌ من داخلها إلى 5433 لا يجد شيئاً.
-if command -v psql >/dev/null 2>&1; then
-  PSQL="psql -h $DB_HOST -p $DB_PORT -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
-else
-  VIA_DOCKER="docker exec -i -e PGPASSWORD=$PGPASSWORD -e PGCLIENTENCODING=$PGCLIENTENCODING"
-  VIA_DOCKER="$VIA_DOCKER ${DB_CONTAINER:-akar-db} psql -h 127.0.0.1 -p 5432"
-  VIA_DOCKER="$VIA_DOCKER -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
-  if $VIA_DOCKER -c 'select 1' >/dev/null 2>&1; then
-    echo "psql غير مثبَّتٍ على الجهاز — أستعمل العميلَ داخل ${DB_CONTAINER:-akar-db}."
-    PSQL="$VIA_DOCKER"
-  else
-    echo "لا psql على الجهاز، ونداءُ العميل داخل ${DB_CONTAINER:-akar-db} فشل:"
-    echo
-    $VIA_DOCKER -c 'select 1' 2>&1 | sed 's/^/    /' | head -8
-    echo
-    echo "  إن كانت الحاويةُ واقفة:   docker compose up -d db"
-    echo "  وإن كانت تعمل فالخطأُ أعلاه هو السبب — لا تخميناً مني."
-    echo "  أو ثبّت عميلَ PostgreSQL وضعه على PATH."
-    exit 1
-  fi
-fi
+# ومصدرُ اختيار العميل واحدٌ مع `dev.sh` — انظر تعليلَه هناك.
+. "$(dirname "$0")/_psql_client.sh"
+PSQL="$(psql_for "$DB_NAME")"
 
 echo "في انتظار قاعدة البيانات…"
 for i in $(seq 1 30); do
