@@ -39,6 +39,8 @@ export type SeekerQuery = {
   maxArea?: string;
   sort?: string;
   page?: string;
+  /** حجمُ الصفحة. والخدمةُ تقصّه إلى حدِّها (`LISTING_PAGE_SIZE_MAX`، 50). */
+  pageSize?: number;
 };
 
 /**
@@ -142,11 +144,44 @@ export async function searchListings(query: SeekerQuery): Promise<ListingPage | 
           ...(positive(query.minArea) ? { min_area: positive(query.minArea) } : {}),
           ...(positive(query.maxArea) ? { max_area: positive(query.maxArea) } : {}),
           page: pageNumber(query.page),
+          ...(query.pageSize && query.pageSize > 0 ? { page_size: query.pageSize } : {}),
         },
       },
     });
     return error ? null : (data ?? null);
   });
+}
+
+/** ما تعرضه الخريطة: الدبابيسُ المجموعة، والعددُ الكلّيُّ الذي وافق البحث. */
+export type MapResults = { items: ListingSummary[]; total: number };
+
+/** أقصى ما تجمعه الخريطةُ في طلبٍ واحد: عشرون صفحةً من خمسين. */
+export const MAP_PAGE_SIZE = 50;
+export const MAP_MAX_PAGES = 20;
+
+/**
+ * كلُّ ما وافق البحثَ للخريطة، لا أحدثُ صفحة (تذكرة 281).
+ *
+ * **وصفحاتٌ لا طلبٌ واحد**: العقدُ لا يحمل اليوم بحثاً بحدود الشاشة (`bbox`)،
+ * والخدمةُ تقصّ الصفحةَ عند خمسين. فتُطلب الأولى لتُعرف الجملة، ثم الباقي معاً.
+ * **وبحدٍّ أعلى معلَن** (ألفُ دبوس): ما زاد تقوله الصفحةُ بعددٍ لا بسكوت. وحين
+ * يُبنى البحثُ بحدود الشاشة يحلّ محلَّ هذا كلِّه.
+ *
+ * `null` إن لم تُجب البوّابةُ على الأولى. وصفحةٌ لاحقةٌ سقطت تُنقص الدبابيسَ
+ * ولا تُسقط الخريطة — والعددُ المعروضُ يكشف النقص.
+ */
+export async function searchForMap(query: SeekerQuery): Promise<MapResults | null> {
+  const first = await searchListings({ ...query, page: "1", pageSize: MAP_PAGE_SIZE });
+  if (!first) return null;
+  const size = first.page_size > 0 ? first.page_size : MAP_PAGE_SIZE;
+  const pages = Math.min(Math.ceil(first.total / size), MAP_MAX_PAGES);
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, pages - 1) }, (_, i) =>
+      searchListings({ ...query, page: String(i + 2), pageSize: MAP_PAGE_SIZE }),
+    ),
+  );
+  const items = [first, ...rest].flatMap((page) => page?.items ?? []);
+  return { items, total: first.total };
 }
 
 /** إعلانٌ واحد، أو `null` إن لم يكن منشوراً أو لم تُجب البوّابة. */

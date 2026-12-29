@@ -95,3 +95,20 @@ export function unitLabel(unit: string): string {
   };
   return MAP[unit] ?? unit;
 }
+
+/**
+ * السعرُ مختصراً لفقاعة الدبّوس: «1.4 مليون» · «45 ألف» (تذكرة 281).
+ *
+ * **والخريطةُ تُقرأ بالمسح لا بالقراءة**: «985,000 جنيه» على كلِّ دبوسٍ يجعل
+ * الفقاعاتِ أعرضَ من المسافات بينها، فتتراكب في كلِّ حيٍّ فيه أكثرُ من إعلانين.
+ * والرقمُ الكاملُ في البطاقة المختصرة عند النقر، فلا يضيع شيء.
+ *
+ * **ومنزلةٌ عشريةٌ واحدةٌ تُحذف إن كانت صفراً**: «2 مليون» لا «2.0 مليون».
+ */
+export function compactPrice(amount: number): string {
+  if (!Number.isFinite(amount) || amount <= 0) return formatPrice(amount);
+  const one = (n: number) => String(Math.round(n * 10) / 10);
+  if (amount >= 1_000_000) return `${one(amount / 1_000_000)} مليون`;
+  if (amount >= 1_000) return `${one(amount / 1_000)} ألف`;
+  return formatPrice(amount);
+}

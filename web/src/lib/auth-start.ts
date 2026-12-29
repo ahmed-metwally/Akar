@@ -9,6 +9,7 @@ import {
   webOrigin,
   type AuthKind,
 } from "@/lib/auth";
+import { safeNext } from "@/lib/safe-next";
 import { OIDC_COOKIE, oidcCookieOptions } from "@/lib/session";
 
 /**
@@ -29,6 +30,13 @@ export function startAuth(request: NextRequest, kind: AuthKind) {
     authorizeUrl(kind, { origin, state, challenge, idp }),
     303,
   );
-  response.cookies.set(OIDC_COOKIE, JSON.stringify({ state, verifier }), oidcCookieOptions);
+  // `?next=`: إلى أين يعود بعد الدخول — مسارٌ داخليٌّ وحدَه (تذكرة 281). ويُحفظ مع
+  // `state` في الكعكة نفسها، لا في رابط العودة: Keycloak يقبل رابطَ عودةٍ مسجَّلاً واحداً.
+  const next = safeNext(request.nextUrl.searchParams.get("next"));
+  response.cookies.set(
+    OIDC_COOKIE,
+    JSON.stringify(next ? { state, verifier, next } : { state, verifier }),
+    oidcCookieOptions,
+  );
   return response;
 }

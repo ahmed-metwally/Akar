@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { formatView, type MapView } from "@/lib/map-view";
 
 /**
  * خريطةُ النتائج — دبابيسُ على المواضع الدقيقة.
@@ -50,6 +51,8 @@ export type MapListing = {
   title: string;
   markaz: string;
   priceLabel: string;
+  /** السعرُ مختصراً لفقاعة الدبّوس («1.4 مليون»). وبغيره تُكتب `priceLabel`. */
+  priceShort?: string;
   lat: number;
   lon: number;
   /** معرّفُ الغلاف، أو `null`. العنوانُ يُبنى منه كما في البطاقة. */
@@ -93,6 +96,8 @@ export function ResultsMap({
   satelliteUrl,
   satelliteAttribution,
   fill = false,
+  view = null,
+  inPlace = false,
 }: {
   listings: readonly MapListing[];
   /** يُقرأ على الخادم من `TILE_URL`؛ الخاليةُ تعني «غير مضبوطة». */
@@ -103,6 +108,13 @@ export function ResultsMap({
   satelliteAttribution?: string;
   /** يملأ ما بقي من ارتفاع الشاشة — لصفحة الخريطة لا لعرضٍ داخل النتائج. */
   fill?: boolean;
+  /** موضعٌ يُفتح عليه بدل الإحاطة بالدبابيس — من `?v=` في الرابط. */
+  view?: MapView | null;
+  /**
+   * صفحةُ الخريطة (تذكرة 281): الموضعُ يُكتب في الرابط عند كلِّ تحريك، ونقرُ
+   * البطاقة يفتح التفاصيلَ فوق الخريطة (`?listing=`) لا صفحةَ الإعلان.
+   */
+  inPlace?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
 
@@ -123,11 +135,16 @@ export function ResultsMap({
       // **الموضعُ يُضبَط قبل أيِّ طبقة.** خريطةٌ بلا موضعٍ ليس لها إسقاطٌ بعد،
       // فأولُ `addTo` يسقط في `layerPointToLatLng` على `undefined`. ومصرُ
       // موضعٌ أوّليٌّ يُستبدَل فوراً بـ`fitBounds` على النتائج.
-      map = L.map(el, { scrollWheelZoom: false, attributionControl: true })
-        .setView([26.8, 30.8], 6);
+      // **العجلةُ تُكبّر على صفحة الخريطة وحدَها**: داخل صفحة نتائجٍ تُمرَّر، عجلةٌ
+      // تُكبّر الخريطةَ تحبس التمريرَ فيها كلما مرّ المؤشّرُ فوقها.
+      map = L.map(el, { scrollWheelZoom: inPlace, attributionControl: true })
+        .setView(view ? [view.lat, view.lng] : [26.8, 30.8], view ? view.zoom : 6);
       const streets = L.tileLayer(tileUrl, {
         attribution: tileAttribution,
         maxZoom: 19,
+        // **رماديةٌ على صفحة الخريطة**: ألوانُ البلاطات تنافس الدبابيسَ على العين،
+        // والمسحُ يبحث عن الدبابيس. والقمرُ الصناعيُّ يبقى بألوانه — هو المقصود فيه.
+        className: inPlace ? "melk-tiles--muted" : "",
       }).addTo(map);
 
       // **والمُبدِّلُ يظهر حين تُضبَط الطبقةُ الثانيةُ وحدَها.** مُبدِّلٌ بخيارٍ
@@ -149,7 +166,7 @@ export function ResultsMap({
       // **أيقونةٌ لكلِّ إعلانٍ لا واحدةٌ للجميع**: الفقاعةُ تحمل سعرَه.
       const iconOf = (item: MapListing) =>
         L.divIcon({
-          html: `<span class="melk-bubble">${priceBubble(item.priceLabel)}</span>` + PIN_SVG,
+          html: `<span class="melk-bubble">${priceBubble(item.priceShort ?? item.priceLabel)}</span>` + PIN_SVG,
           className: "melk-pin melk-pin--priced",
           // العرضُ مرنٌ بحسب الرقم، فالمرساةُ على رأس الدبّوس السفليّ وحدَه.
           iconSize: [26, 34],
@@ -162,20 +179,35 @@ export function ResultsMap({
           .addTo(map!)
           // النصُّ يُبنى عقدةً لا سلسلةَ HTML: عنوانُ إعلانٍ فيه `<` يكسر
           // السلسلةَ ويفتح حقنَ وسمٍ من بياناتِ مستخدم.
-          .bindPopup(popupOf(item)),
+          .bindPopup(popupOf(item, inPlace)),
       );
 
       // **إعلانٌ واحدٌ لا يُحتمل بـ`fitBounds`**: حدودُ نقطةٍ واحدةٍ صفرُ
       // المساحة، فيقفز التقريبُ إلى أقصاه وتظهر الصورةُ في بيتٍ واحد.
-      if (pins.length === 1) map.setView([listings[0]!.lat, listings[0]!.lon], 15);
+      // والموضعُ من الرابط يغلبهما: من عاد من التفاصيل أو من الدخول يعود إلى ما كان يراه.
+      if (view) {
+        // فُتحت عليه أعلاه.
+      } else if (pins.length === 1) map.setView([listings[0]!.lat, listings[0]!.lon], 15);
       else map.fitBounds(L.featureGroup(pins).getBounds(), { padding: [34, 34] });
+
+      if (inPlace) {
+        const live = map;
+        live.on("moveend", () => {
+          const url = new URL(window.location.href);
+          url.searchParams.set("v", formatView(live.getCenter(), live.getZoom()));
+          window.history.replaceState(window.history.state, "", url);
+        });
+      }
     })();
 
     return () => {
       cancelled = true;
       map?.remove();
     };
-  }, [listings, tileUrl, tileAttribution, satelliteUrl, satelliteAttribution]);
+    // `view` يُقرأ عند البناء وحدَه: الخريطةُ تكتبه في الرابط عند كلِّ تحريك، ولو
+    // أعاد بناءها لقفزت إليه في كلِّ مرة.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listings, tileUrl, tileAttribution, satelliteUrl, satelliteAttribution, inPlace]);
 
   if (!listings.length) return null;
 
@@ -195,7 +227,7 @@ export function ResultsMap({
       ref={host}
       // الارتفاعُ مكتوبٌ لأن ليفليت يقيس حاويتَه عند الإنشاء، وحاويةٌ بارتفاع
       // صفرٍ تُنشئ خريطةً لا تُرسم ولا تُخطئ.
-      className="h-[520px] w-full border border-hair bg-panel"
+      className={fill ? "mappage__canvas w-full bg-panel" : "h-[520px] w-full border border-hair bg-panel"}
       role="application"
       aria-label="خريطةُ نتائج البحث — موضعُ كلِّ عقار"
     />
@@ -216,10 +248,22 @@ export function ResultsMap({
  *  **وتُبنى بـ`createElement` لا بـ`innerHTML`**: محتواها من حمولةِ إعلانٍ
  *  يكتبه مُعلِن، ووصلُ HTML هنا بابُ حقنٍ في أصل الموقع.
  */
-function popupOf(item: MapListing) {
+function popupOf(item: MapListing, inPlace: boolean) {
   const wrap = document.createElement("a");
   wrap.className = "melk-peek";
+  // **الرابطُ صفحةُ الإعلان دائماً**: من يفتحه في لسانٍ جديدٍ يصل إلى شيءٍ كامل.
+  // **والنقرةُ على صفحة الخريطة تفتح اللوحةَ فوقها** (MELK-0056 ⑤)، ومعها الموضعُ
+  // الحاليُّ من الرابط — لا موضعُ ساعة البناء.
   wrap.href = `/listings/${item.id}`;
+  if (inPlace) {
+    wrap.addEventListener("click", (event) => {
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+      event.preventDefault();
+      const url = new URL(window.location.href);
+      url.searchParams.set("listing", item.id);
+      window.location.assign(url);
+    });
+  }
 
   if (item.coverPhoto) {
     const img = document.createElement("img");

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { ContactButton } from "@/components/ContactButton";
 import { PriceHistory } from "@/components/PriceHistory";
 import { AppShell } from "@/components/AppShell";
 import { lookupListing } from "@/lib/api/listings";
@@ -166,12 +167,18 @@ export default async function ListingPage({ params }: Props) {
 
         <section className="detail__block">
           <h2 className="detail__h2">التواصل</h2>
+          {/* **واتساب لكلِّ باحثٍ مسجَّل** (MELK-0056 ①–②): الزرُّ ظاهرٌ للجميع، والرقمُ
+              لا يُرسَل مع الصفحة — يُكشف عند النقر لمن دخل، ومن لم يدخل يُطلب منه ثم يعود. */}
           <p className="detail__body">
-            المراسلةُ داخل المنصة، ولا يُعرض رقمُ تليفونٍ على أي صفحة.
+            {listing.contact_whatsapp
+              ? "تواصلْ مع المالك على واتساب مباشرةً — الرقمُ يظهر للمسجَّلين."
+              : "لم يُضِف المالكُ رقمَ واتساب لهذا الإعلان بعد."}
           </p>
-          <a className={btnClass()} href="/account">
-            راسِل المالك
-          </a>
+          {listing.contact_whatsapp ? (
+            <div className="detail__contact">
+              <ContactButton id={listing.listing_id} href={`/listings/${listing.listing_id}`} whatsapp />
+            </div>
+          ) : null}
         </section>
       </article>
     </AppShell>

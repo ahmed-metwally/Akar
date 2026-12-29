@@ -1,6 +1,6 @@
 import type { ListingSummary } from "@/lib/api/listings";
 import type { MapListing } from "@/components/ResultsMap";
-import { formatArea, formatPrice } from "@/lib/display";
+import { compactPrice, formatArea, formatPrice } from "@/lib/display";
 import type { Purpose } from "@/lib/display";
 import type { ListingCardView } from "@/components/ListingCard";
 import { requiredField } from "@/lib/contract-guard";
@@ -121,6 +121,7 @@ export function toMapView(listing: ListingSummary): MapListing | null {
         ? "جنيه / شهر"
         : "جنيه"
     }`,
+    priceShort: compactPrice(Number(requiredField(listing, "price", "toMapView"))),
     lat: c.lat,
     lon: c.lon,
     // ما تعرضه البطاقةُ المختصرة على الخريطة (تذكرة 269). كلُّها اختيارية:
