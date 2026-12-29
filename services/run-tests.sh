@@ -74,6 +74,9 @@ PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_boundaries.
 SESSION_TOKEN_KEY="${SESSION_TOKEN_KEY:-test-signing-key}" \
   PYTHONPATH="$PWD:$PWD/identity" python tests/test_registration.py \
   || failed+=("test_registration")
+# بوابةُ الجاهزية الجغرافية: قاعدةٌ ومخططا `catalog` و`listings` معاً
+# (MELK-0022: وحدةُ نشرٍ واحدة).
+python tests/test_boundary_readiness.py || failed+=("test_boundary_readiness")
 # The inter-service client needs neither a database nor a service project.
 python tests/test_service_client.py || failed+=("test_service_client")
 # Runtime tests need the service project on the path and no database.
