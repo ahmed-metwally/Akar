@@ -67,6 +67,8 @@ POST_SERVICE_SERIES=(
 
   # وبعدها: Outbox وسجلُّ الإبطال في المخططات التسعة (#38 · MELK-0048). ورقمُها
   # 0012 لأن 0011 نزل main بـMELK-0051 ولا يُنقَل مدموج، و0010 متروكٌ لـ#34
+  # وبعدها: قيمُ حدِّ معدّل التسجيل (#65) — identity.setting يُنشَأ في 0008.
+  db/migrations/0012_registration_limit_settings.sql
   # و0013 محجوزٌ لـ#162 — وكلاهما في فرعٍ لم يُدمج بعد.
   db/migrations/0012_outbox_and_consumed.sql
 )

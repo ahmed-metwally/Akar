@@ -7,6 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "prestart": "node scripts/build-is-current.mjs --quiet",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --config vitest.config.mts",
     "generate:client": "openapi-typescript ../contracts/openapi.yaml -o src/lib/api/schema.d.ts",

@@ -12,9 +12,12 @@ import { btnClass } from "./Btn";
 export function ListingGrid({
   listings,
   unavailable = false,
+  section = "",
 }: {
   listings: readonly ListingCardView[];
   unavailable?: boolean;
+  /** `developments` لقسم المطوّرين — يغيّر نصَّ الفراغ لا شكلَه. */
+  section?: string;
 }) {
   if (unavailable) {
     return (
@@ -24,6 +27,24 @@ export function ListingGrid({
           الخللُ عندنا لا في بحثك، ولا نعرض لك نتائجَ قديمة بدلاً منها. أعِد
           المحاولة بعد قليل.
         </p>
+      </section>
+    );
+  }
+
+  if (listings.length === 0 && section === "developments") {
+    // **وفراغُ قسم المطوّرين ليس فراغَ بحثٍ لم يوافق.** القسمُ مفتوحٌ ولا
+    // مطوّرَ نشر فيه بعد، وحفظُ بحثٍ هنا يَعِد بتنبيهٍ على مخزونٍ لم يبدأ.
+    // فيُقال ما هو عليه، ويُفتح بابُ العودة إلى الوحدات.
+    return (
+      <section className="rounded-card border border-dashed border-edge bg-mist px-8 py-[52px] text-center">
+        <h2 className="mb-2.5 text-xl text-title">قسمُ الكمبوندات لم يُفتح بعد</h2>
+        <p className="mx-auto mb-[22px] max-w-[54ch] text-[14.5px] text-muted">
+          وحداتُ المطوّرين تُعرض في قسمٍ منفصل عن إعلانات الملّاك — كي لا يغرق
+          مشروعٌ واحدٌ بأربعين وحدة عشرين إعلانَ مالك. ولا مطوّرَ نشر فيه بعد.
+        </p>
+        <a className={btnClass()} href="/listings">
+          تصفَّح وحدات الملّاك
+        </a>
       </section>
     );
   }

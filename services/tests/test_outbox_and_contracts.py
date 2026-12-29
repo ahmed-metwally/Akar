@@ -64,7 +64,9 @@ conn = mig()
 SUF = uuid.uuid4().hex[:8]
 OWNER = uuid.uuid4()
 with conn.cursor() as c:
-    c.execute("insert into identity.app_user (id, phone, display_name) values (%s,%s,'مالك')",
+    c.execute("insert into identity.app_user (id, phone, given_name, father_name,"
+              " grandfather_name, family_name)"
+              " values (%s,%s,'مالك','أحمد','علي','متولي')",
               (str(OWNER), f"+2020{SUF[:7]}"))
 
 print("\n=== 1. العقودُ السبعةُ مودعةٌ بعيّناتها ===")

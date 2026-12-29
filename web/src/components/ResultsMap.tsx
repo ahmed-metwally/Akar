@@ -52,6 +52,11 @@ export type MapListing = {
   priceLabel: string;
   lat: number;
   lon: number;
+  /** معرّفُ الغلاف، أو `null`. العنوانُ يُبنى منه كما في البطاقة. */
+  coverPhoto?: string | null;
+  rooms?: number | null;
+  bathrooms?: number | null;
+  areaLabel?: string | null;
 };
 
 /** دبوسٌ بلون الهوية. المرساةُ عند رأسه السفليِّ لا في وسطه.
@@ -65,12 +70,29 @@ const PIN_SVG =
   ' fill="var(--color-brand)" stroke="var(--color-shell)" stroke-width="1.6"/>' +
   '<circle cx="13" cy="12.6" r="4.4" fill="#ffffff"/></svg>';
 
+/** فقاعةُ سعرٍ محلَّ الدبّوس الأعمى (تذكرة 269).
+ *
+ *  **ولمَ السعرُ على الدبّوس لا في النافذة؟** الخريطةُ تُقرأ بالمسح لا
+ *  بالنقر: من يوازن بين حيَّين يحتاج أن يرى الفرقَ دون أن يفتح عشرين
+ *  نافذة. ودبوسٌ أعمى يجعل المقارنةَ عشرَ نقراتٍ بدل نظرةٍ واحدة — وهي
+ *  المقارنةُ التي قام عليها المنتج (MELK-0017).
+ *
+ *  **والنصُّ يُهرَّب**: `priceLabel` مُصاغٌ عندنا، لكنّ بناءَ HTML بالوصل
+ *  عادةٌ تُكتب مرةً وتُنسَخ إلى حقلٍ يكتبه مُعلِن. */
+function priceBubble(label: string): string {
+  const safe = label.replace(/[&<>"]/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c,
+  );
+  return `<span class="melk-bubble__text">${safe}</span>`;
+}
+
 export function ResultsMap({
   listings,
   tileUrl,
   tileAttribution,
   satelliteUrl,
   satelliteAttribution,
+  fill = false,
 }: {
   listings: readonly MapListing[];
   /** يُقرأ على الخادم من `TILE_URL`؛ الخاليةُ تعني «غير مضبوطة». */
@@ -79,6 +101,8 @@ export function ResultsMap({
   /** طبقةُ القمر الصناعي — اختيارية. بلا الاثنين لا يظهر المُبدِّل. */
   satelliteUrl?: string;
   satelliteAttribution?: string;
+  /** يملأ ما بقي من ارتفاع الشاشة — لصفحة الخريطة لا لعرضٍ داخل النتائج. */
+  fill?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null);
 
@@ -122,16 +146,19 @@ export function ResultsMap({
           .addTo(map);
       }
 
-      const icon = L.divIcon({
-        html: PIN_SVG,
-        className: "melk-pin",
-        iconSize: [26, 34],
-        iconAnchor: [13, 33],
-        popupAnchor: [0, -30],
-      });
+      // **أيقونةٌ لكلِّ إعلانٍ لا واحدةٌ للجميع**: الفقاعةُ تحمل سعرَه.
+      const iconOf = (item: MapListing) =>
+        L.divIcon({
+          html: `<span class="melk-bubble">${priceBubble(item.priceLabel)}</span>` + PIN_SVG,
+          className: "melk-pin melk-pin--priced",
+          // العرضُ مرنٌ بحسب الرقم، فالمرساةُ على رأس الدبّوس السفليّ وحدَه.
+          iconSize: [26, 34],
+          iconAnchor: [13, 33],
+          popupAnchor: [0, -44],
+        });
 
       const pins = listings.map((item) =>
-        L.marker([item.lat, item.lon], { icon, title: item.title })
+        L.marker([item.lat, item.lon], { icon: iconOf(item), title: item.title })
           .addTo(map!)
           // النصُّ يُبنى عقدةً لا سلسلةَ HTML: عنوانُ إعلانٍ فيه `<` يكسر
           // السلسلةَ ويفتح حقنَ وسمٍ من بياناتِ مستخدم.
@@ -176,20 +203,75 @@ export function ResultsMap({
 }
 
 /** محتوى النافذة المنبثقة، مبنيٌّ عقدةً لا سلسلة. */
+/** البطاقةُ المختصرةُ التي تفتحها نقرةُ الدبّوس (تذكرة 269).
+ *
+ *  ═══ مستوَيان لا ثلاثة ولا واحد ═══
+ *
+ *  **واحدٌ لا يكفي**: دبوسٌ يقود مباشرةً إلى صفحة الإعلان يُخرج الباحثَ من
+ *  الخريطة عند كلِّ فضول، فيفقد موضعَه ومقارنتَه ويعود بالرجوع.
+ *
+ *  **وثلاثةٌ زيادة**: نافذةٌ ثم لوحةٌ ثم صفحة. فهنا بطاقةٌ تُجيب «أيستحقّ
+ *  الفتح؟» — صورةٌ وسعرٌ وغرفٌ ومساحة — ونقرةٌ واحدةٌ تفتح الصفحةَ الكاملة.
+ *
+ *  **وتُبنى بـ`createElement` لا بـ`innerHTML`**: محتواها من حمولةِ إعلانٍ
+ *  يكتبه مُعلِن، ووصلُ HTML هنا بابُ حقنٍ في أصل الموقع.
+ */
 function popupOf(item: MapListing) {
-  const wrap = document.createElement("div");
-  wrap.className = "melk-popup";
+  const wrap = document.createElement("a");
+  wrap.className = "melk-peek";
+  wrap.href = `/listings/${item.id}`;
+
+  if (item.coverPhoto) {
+    const img = document.createElement("img");
+    img.className = "melk-peek__photo";
+    img.src = `/api/listings/${item.id}/photo/${item.coverPhoto}`;
+    img.alt = "";
+    img.loading = "lazy";
+    wrap.append(img);
+  } else {
+    // **إطارٌ معلَنٌ لا صورةٌ مكسورة** — كما في بطاقة الفهرس.
+    const blank = document.createElement("span");
+    blank.className = "melk-peek__photo melk-peek__photo--none";
+    blank.textContent = "بلا صورة";
+    wrap.append(blank);
+  }
+
+  const body = document.createElement("div");
+  body.className = "melk-peek__body";
+
+  const title = document.createElement("strong");
+  title.className = "melk-peek__title";
+  title.textContent = item.title;
 
   const place = document.createElement("p");
+  place.className = "melk-peek__place";
   place.textContent = item.markaz;
 
-  const link = document.createElement("a");
-  link.href = `/listings/${item.id}`;
-  link.textContent = item.title;
-
   const price = document.createElement("p");
+  price.className = "melk-peek__price";
   price.textContent = item.priceLabel;
 
-  wrap.append(place, link, price);
+  body.append(title, place, price);
+
+  // الشرائطُ تظهر بما وُجد: ما لا بيانَ له لا يُرسَم خانةً فارغة.
+  const facts = [item.areaLabel, chip(item.rooms, "غرف"), chip(item.bathrooms, "حمام")]
+    .filter((x): x is string => Boolean(x));
+  if (facts.length) {
+    const row = document.createElement("p");
+    row.className = "melk-peek__facts";
+    row.textContent = facts.join(" · ");
+    body.append(row);
+  }
+
+  const more = document.createElement("span");
+  more.className = "melk-peek__more";
+  more.textContent = "التفاصيل الكاملة";
+  body.append(more);
+
+  wrap.append(body);
   return wrap;
+}
+
+function chip(value: number | null | undefined, unit: string) {
+  return typeof value === "number" ? `${value} ${unit}` : null;
 }

@@ -67,8 +67,11 @@ def mig():
 conn = mig()
 with conn.cursor() as c:
     c.execute(
-        "insert into identity.app_user (id, phone, display_name, is_admin) values"
-        " (%s,%s,'إدارة',true),(%s,%s,'عادي',false),(%s,%s,'مالك',false)",
+        "insert into identity.app_user (id, phone, given_name, father_name,"
+        " grandfather_name, family_name, is_admin) values"
+        " (%s,%s,'إدارة','أحمد','علي','متولي',true),"
+        " (%s,%s,'عادي','أحمد','علي','متولي',false),"
+        " (%s,%s,'مالك','أحمد','علي','متولي',false)",
         (str(ADMIN), f"+2013{SUF[:7]}", str(PLAIN), f"+2014{SUF[:7]}",
          str(OWNER), f"+2015{SUF[:7]}"),
     )
