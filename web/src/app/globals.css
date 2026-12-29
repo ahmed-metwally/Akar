@@ -968,3 +968,18 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   font-size: 15px; font-weight: 600; color: var(--title, #1b2430); }
 .arearail__more:hover { background: var(--shell, #16314f); border-color: var(--shell, #16314f);
   color: var(--on-dark, #fff); text-decoration: none; }
+
+/* ═══ تبويبا البحث (تذكرة 258) ═══
+   والفصلُ ضابطٌ في MELK-0012 لا شكلٌ مستعار: «الوسمُ وحده لا يمنع الغرق». */
+.stabs { display: flex; gap: 8px; margin: 0 0 14px; }
+.stabs__tab { display: flex; flex-direction: column; gap: 2px; flex: 1;
+  border: 1px solid var(--hair, #e8e8ea); border-radius: 14px;
+  padding: 11px 16px; background: var(--card, #fff);
+  transition: border-color .15s, background .15s; }
+.stabs__tab:hover { border-color: var(--brand, #2b7fd4); text-decoration: none; }
+.stabs__tab.is-on { background: var(--shell, #16314f); border-color: var(--shell, #16314f); }
+.stabs__label { font-size: 15px; font-weight: 700; color: var(--title, #1b2430); }
+.stabs__note { font-size: 12px; color: var(--muted, #667385); }
+.stabs__tab.is-on .stabs__label,
+.stabs__tab.is-on .stabs__note { color: var(--on-dark, #fff); }
+.stabs__tab.is-on .stabs__note { opacity: .75; }
