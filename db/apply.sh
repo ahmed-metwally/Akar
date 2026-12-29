@@ -22,11 +22,15 @@ export PGCLIENTENCODING="${PGCLIENTENCODING:-UTF8}"
 # (RDS · Cloud SQL · Azure) هو الدورُ المفوَّض الذي تُعطيك إياه الخدمة — و`postgres`
 # هناك إمّا غيرُ موجود أو دورُ المزوّد. و`0007` يسجّل مَن طبّق فعلاً، فيستثنيه الفاحص.
 : "${MIGRATION_DB_USER:=postgres}"
-PSQL="psql -h $DB_HOST -p $DB_PORT -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
+# ومصدرُ اختيار العميل واحدٌ مع `dev.sh` — انظر تعليلَه هناك.
+. "$(dirname "$0")/_psql_client.sh"
+PSQL="$(psql_for "$DB_NAME")"
 
 echo "في انتظار قاعدة البيانات…"
 for i in $(seq 1 30); do
-  psql -h "$DB_HOST" -p "$DB_PORT" -U "$MIGRATION_DB_USER" -d "$DB_NAME" -c 'select 1' >/dev/null 2>&1 && break
+  # **بنفس العميل المختار أعلاه**: انتظارٌ بـ`psql` مجرَّدٍ يفشل دائماً حيث
+  # لا عميلَ على الجهاز، فيُعلَن موتُ قاعدةٍ حيّة.
+  $PSQL -c 'select 1' >/dev/null 2>&1 && break
   [ "$i" = 30 ] && { echo "القاعدة لم تستجب. هل docker compose up شغّال؟"; exit 1; }
   sleep 2
 done
@@ -109,7 +113,9 @@ done
 for f in "${PLATFORM_SERIES[@]}"; do
   [ -f "$f" ] || { echo "هجرةٌ مذكورةٌ في الترتيب وغير موجودة: $f"; exit 1; }
   echo "── $(basename "$f")"
-  $PSQL -f "$f"
+  # **`< "$f"` لا `-f "$f"`**: مع الحاوية يكون المسارُ على المضيف فلا تجده.
+  # والاسمُ مطبوعٌ قبلها، فلا يضيع موضعُ الخطأ.
+  $PSQL < "$f"
 done
 
 for svc in "${SERVICE_SERIES[@]}"; do
@@ -122,7 +128,9 @@ for svc in "${SERVICE_SERIES[@]}"; do
   [ ${#files[@]} -gt 0 ] || { echo "سلسلةُ $svc فارغة: $dir"; exit 1; }
   for f in "${files[@]}"; do
     echo "── $svc/$(basename "$f")"
-    $PSQL -f "$f"
+    # **`< "$f"` لا `-f "$f"`**: مع الحاوية يكون المسارُ على المضيف فلا تجده.
+  # والاسمُ مطبوعٌ قبلها، فلا يضيع موضعُ الخطأ.
+  $PSQL < "$f"
   done
 done
 
@@ -143,7 +151,9 @@ done
 for f in "${POST_SERVICE_SERIES[@]}"; do
   [ -f "$f" ] || { echo "هجرةٌ مذكورةٌ في الترتيب وغير موجودة: $f"; exit 1; }
   echo "── $(basename "$f")"
-  $PSQL -f "$f"
+  # **`< "$f"` لا `-f "$f"`**: مع الحاوية يكون المسارُ على المضيف فلا تجده.
+  # والاسمُ مطبوعٌ قبلها، فلا يضيع موضعُ الخطأ.
+  $PSQL < "$f"
 done
 
 echo

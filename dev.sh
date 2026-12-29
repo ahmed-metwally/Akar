@@ -41,8 +41,9 @@ if ! command -v psql >/dev/null 2>&1; then
   done
   export PATH
 fi
-command -v psql >/dev/null 2>&1 || {
-  echo "psql غير موجود — ثبّت عميل PostgreSQL ثم أعد المحاولة"; exit 1; }
+# **ولا يُفشَل هنا إن لم يوجد**: كان يقول «ثبّت عميل PostgreSQL» والعميلُ
+# موجودٌ داخل الحاوية — فيُرسَل القارئُ إلى تثبيتٍ لا يحتاجه. ومن لا تثبيتَ
+# عنده ولا حاويةً تعمل يراه من `_psql_client.sh` برسالةٍ تذكر الطريقين.
 
 # Same reason: a terminal opened outside the virtualenv has no Django.
 if [ -z "${VIRTUAL_ENV:-}" ]; then
@@ -57,14 +58,19 @@ fi
 
 # A database that is simply not running is the most common first failure, and
 # psql's own message does not mention the container that should be serving it.
-psql -h "$DB_HOST" -p "$DB_PORT" -U "$MIGRATION_DB_USER" -d postgres -q -c "select 1" >/dev/null 2>&1 || {
+# ومصدرُ اختيار العميل واحدٌ مع `apply.sh` — تعليلُه في `db/_psql_client.sh`.
+export PGPASSWORD="${PGPASSWORD:-${MIGRATION_DB_PASSWORD:-${POSTGRES_PASSWORD:-}}}"
+. ./db/_psql_client.sh
+PSQL_ADMIN="$(psql_for postgres)"
+
+$PSQL_ADMIN -c "select 1" >/dev/null 2>&1 || {
   echo "لا اتصال بقاعدة البيانات على $DB_HOST:$DB_PORT — شغّلها أولاً:"
   echo "    docker compose up -d"
   exit 1; }
 
 reset_db() {
   echo "── قاعدة نظيفة"
-  psql -h "$DB_HOST" -p "$DB_PORT" -U "$MIGRATION_DB_USER" -d postgres -q \
+  $PSQL_ADMIN \
     -c "drop database if exists $DB_NAME with (force);" \
     -c "create database $DB_NAME;"
 }
