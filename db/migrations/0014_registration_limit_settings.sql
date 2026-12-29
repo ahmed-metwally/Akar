@@ -1,4 +1,4 @@
--- 0012_registration_limit_settings.sql — قيمُ حدِّ المعدّل، مضبوطةً لا ثوابتَ
+-- 0014_registration_limit_settings.sql — قيمُ حدِّ المعدّل، مضبوطةً لا ثوابتَ
 --
 -- **موضعُها هنا لا في سلسلة `identity`**: `identity.setting` يُنشَأ في
 -- `0008_tunable_values` وهو في `POST_SERVICE_SERIES` — بعد سلاسل الخدمات.
