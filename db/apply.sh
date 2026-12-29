@@ -39,15 +39,27 @@ export PGCLIENTENCODING="${PGCLIENTENCODING:-UTF8}"
 # إليه. ونداءٌ من داخلها إلى 5433 لا يجد شيئاً.
 if command -v psql >/dev/null 2>&1; then
   PSQL="psql -h $DB_HOST -p $DB_PORT -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
-elif command -v docker >/dev/null 2>&1 \
-     && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "${DB_CONTAINER:-akar-db}"; then
+elif ! command -v docker >/dev/null 2>&1; then
+  echo "لا psql على الجهاز ولا docker مرئيٌّ من هذه الصدفة."
+  echo "  إن كانت القاعدة تعمل في docker فشغّل هذا من PowerShell لا من Git-Bash،"
+  echo "  أو ثبّت عميلَ PostgreSQL وضعه على PATH."
+  exit 1
+elif docker ps --format '{{.Names}}' 2>/dev/null | tr -d '\r' \
+     | grep -qx "${DB_CONTAINER:-akar-db}"; then
   echo "psql غير مثبَّتٍ على الجهاز — أستعمل العميلَ داخل ${DB_CONTAINER:-akar-db}."
   PSQL="docker exec -i -e PGPASSWORD=$PGPASSWORD -e PGCLIENTENCODING=$PGCLIENTENCODING"
   PSQL="$PSQL ${DB_CONTAINER:-akar-db} psql -h 127.0.0.1 -p 5432"
   PSQL="$PSQL -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
+elif docker ps -a --format '{{.Names}}' 2>/dev/null | tr -d '\r' \
+     | grep -qx "${DB_CONTAINER:-akar-db}"; then
+  echo "لا psql على الجهاز، وحاويةُ ${DB_CONTAINER:-akar-db} موجودةٌ لكنها واقفة:"
+  echo "    docker compose up -d db"
+  echo "  وإن أبت الإقلاع فانظر سببَه:   docker compose logs db --tail 20"
+  exit 1
 else
-  echo "لا psql على الجهاز ولا حاويةُ ${DB_CONTAINER:-akar-db} تعمل."
-  echo "  شغّل القاعدة:   docker compose up -d db"
+  echo "لا psql على الجهاز ولا حاويةَ ${DB_CONTAINER:-akar-db} أصلاً:"
+  echo "    docker compose up -d db"
+  echo "  (من داخل D:\\Akarat — compose يقرأ .env من مجلدك الحاليّ لا من مجلد المشروع.)"
   echo "  أو ثبّت عميلَ PostgreSQL وضعه على PATH."
   exit 1
 fi
