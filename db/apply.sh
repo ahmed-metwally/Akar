@@ -22,11 +22,41 @@ export PGCLIENTENCODING="${PGCLIENTENCODING:-UTF8}"
 # (RDS · Cloud SQL · Azure) هو الدورُ المفوَّض الذي تُعطيك إياه الخدمة — و`postgres`
 # هناك إمّا غيرُ موجود أو دورُ المزوّد. و`0007` يسجّل مَن طبّق فعلاً، فيستثنيه الفاحص.
 : "${MIGRATION_DB_USER:=postgres}"
-PSQL="psql -h $DB_HOST -p $DB_PORT -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
+# ═══ عميلُ psql: من الجهاز إن وُجد، وإلا من الحاوية ═══
+#
+# **وعلى جهاز صاحب المستودع لا PostgreSQL مثبَّتٌ أصلاً** — لا مجلدَ له تحت
+# `Program Files`. والقاعدةُ تعمل في docker، فـ`docker exec` ينجح بينما
+# `psql` المجرَّدُ لا يوجد. فكان `apply.sh` يقول **«القاعدة لم تستجب»
+# والقاعدةُ تستجيب** — رسالةٌ تتحدّث عن أداةٍ غائبةٍ بلغةِ قاعدةٍ ميتة،
+# فيُفتَّش في المكان الخطأ. وقع ذلك مرتين في يومين (تذكرة 250).
+#
+# **والبحثُ في `Program Files` وحدَه لا يكفي**: يُصلح جهازَ من ثبّت العميل،
+# ويترك من يعتمد على الحاوية — وهو الحالُ الافتراضيُّ لأن `.env.example`
+# يختار المنفذ 5433 **تجنُّباً لتعارضٍ مع Postgres مثبَّت**، أي أن عدمَ
+# التثبيت متوقَّع.
+#
+# **والمنفذُ داخل الحاوية 5432 لا `DB_PORT`**: ذاك منفذُ المضيف المُسنَد
+# إليه. ونداءٌ من داخلها إلى 5433 لا يجد شيئاً.
+if command -v psql >/dev/null 2>&1; then
+  PSQL="psql -h $DB_HOST -p $DB_PORT -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
+elif command -v docker >/dev/null 2>&1 \
+     && docker ps --format '{{.Names}}' 2>/dev/null | grep -qx "${DB_CONTAINER:-akar-db}"; then
+  echo "psql غير مثبَّتٍ على الجهاز — أستعمل العميلَ داخل ${DB_CONTAINER:-akar-db}."
+  PSQL="docker exec -i -e PGPASSWORD=$PGPASSWORD -e PGCLIENTENCODING=$PGCLIENTENCODING"
+  PSQL="$PSQL ${DB_CONTAINER:-akar-db} psql -h 127.0.0.1 -p 5432"
+  PSQL="$PSQL -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
+else
+  echo "لا psql على الجهاز ولا حاويةُ ${DB_CONTAINER:-akar-db} تعمل."
+  echo "  شغّل القاعدة:   docker compose up -d db"
+  echo "  أو ثبّت عميلَ PostgreSQL وضعه على PATH."
+  exit 1
+fi
 
 echo "في انتظار قاعدة البيانات…"
 for i in $(seq 1 30); do
-  psql -h "$DB_HOST" -p "$DB_PORT" -U "$MIGRATION_DB_USER" -d "$DB_NAME" -c 'select 1' >/dev/null 2>&1 && break
+  # **بنفس العميل المختار أعلاه**: انتظارٌ بـ`psql` مجرَّدٍ يفشل دائماً حيث
+  # لا عميلَ على الجهاز، فيُعلَن موتُ قاعدةٍ حيّة.
+  $PSQL -c 'select 1' >/dev/null 2>&1 && break
   [ "$i" = 30 ] && { echo "القاعدة لم تستجب. هل docker compose up شغّال؟"; exit 1; }
   sleep 2
 done
@@ -109,7 +139,9 @@ done
 for f in "${PLATFORM_SERIES[@]}"; do
   [ -f "$f" ] || { echo "هجرةٌ مذكورةٌ في الترتيب وغير موجودة: $f"; exit 1; }
   echo "── $(basename "$f")"
-  $PSQL -f "$f"
+  # **`< "$f"` لا `-f "$f"`**: مع الحاوية يكون المسارُ على المضيف فلا تجده.
+  # والاسمُ مطبوعٌ قبلها، فلا يضيع موضعُ الخطأ.
+  $PSQL < "$f"
 done
 
 for svc in "${SERVICE_SERIES[@]}"; do
@@ -122,7 +154,9 @@ for svc in "${SERVICE_SERIES[@]}"; do
   [ ${#files[@]} -gt 0 ] || { echo "سلسلةُ $svc فارغة: $dir"; exit 1; }
   for f in "${files[@]}"; do
     echo "── $svc/$(basename "$f")"
-    $PSQL -f "$f"
+    # **`< "$f"` لا `-f "$f"`**: مع الحاوية يكون المسارُ على المضيف فلا تجده.
+  # والاسمُ مطبوعٌ قبلها، فلا يضيع موضعُ الخطأ.
+  $PSQL < "$f"
   done
 done
 
@@ -143,7 +177,9 @@ done
 for f in "${POST_SERVICE_SERIES[@]}"; do
   [ -f "$f" ] || { echo "هجرةٌ مذكورةٌ في الترتيب وغير موجودة: $f"; exit 1; }
   echo "── $(basename "$f")"
-  $PSQL -f "$f"
+  # **`< "$f"` لا `-f "$f"`**: مع الحاوية يكون المسارُ على المضيف فلا تجده.
+  # والاسمُ مطبوعٌ قبلها، فلا يضيع موضعُ الخطأ.
+  $PSQL < "$f"
 done
 
 echo
