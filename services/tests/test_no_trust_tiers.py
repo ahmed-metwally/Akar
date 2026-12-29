@@ -120,7 +120,8 @@ def seed():
     conn.autocommit = True
     with conn.cursor() as c:
         c.execute(
-            "insert into identity.app_user (id, phone, display_name) values (%s,%s,%s)",
+            "insert into identity.app_user (id, phone, given_name, father_name,"
+            " grandfather_name, family_name) values (%s,%s,%s,'أحمد','علي','متولي')",
             (str(OWNER), f"+2012{SUF[:7]}", "مالك"),
         )
         # **وفي خصائص أحدهما نصٌّ من العائلة بيد المالك**: هذا هو الفرقُ الذي

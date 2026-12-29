@@ -6,6 +6,7 @@ behind it: splitting a service later must not reach the app (issue #71).
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
+from django.http import HttpResponse
 from rest_framework.views import APIView
 
 from _shared.service_client import DownstreamError, DownstreamUnavailable
@@ -15,14 +16,19 @@ from api.serializers import (
     AreaShapesSerializer,
     AreaTreeSerializer,
     AccountSerializer,
+    ListingContactSerializer,
     ListingDetailSerializer,
     ListingPageSerializer,
     VisitAckSerializer,
     VisitEventRequestSerializer,
+    RegistrationStartRequestSerializer,
+    RegistrationStartSerializer,
+    RegistrationVerifyRequestSerializer,
+    RegistrationVerifySerializer,
 )
 from django.conf import settings
 
-from clients import analytics, catalog_listings
+from clients import analytics, catalog_listings, identity
 
 
 class MeView(APIView):
@@ -238,6 +244,97 @@ class ListingDetailView(APIView):
         return Response(ListingDetailSerializer(payload).data)
 
 
+class ListingPhotoView(APIView):
+    """صورةُ إعلانٍ واحدة — عامّةٌ كالفهرس الذي تظهر فيه.
+
+    **وتمريرٌ لا إعادةُ تشكيل**: البوّابةُ لا تقرأ الصورةَ ولا تُحوِّلها، وتقصر
+    النوعَ على قائمةٍ مغلقة — فجارٌ يردّ `text/html` بعطبٍ أو بحقنٍ لا يصير
+    صفحةً تعمل في أصل الموقع.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    # القائمةُ هي قائمةُ الخدمة نفسُها. ولو افترقتا لصار نوعٌ تقبله الخدمةُ
+    # وترفضه البوّابة — وهو عطبٌ يظهر صورةً مكسورةً بلا رسالة.
+    TYPES = ("image/jpeg", "image/png", "image/webp")
+
+    @extend_schema(
+        operation_id="getListingPhoto",
+        summary="بايتاتُ صورةِ إعلان",
+        responses={
+            200: OpenApiResponse(description="بايتاتُ الصورة بنوعها."),
+            404: OpenApiResponse(
+                description="لا صورةَ بهذا المعرّف على إعلانٍ منشور. وغيرُ "
+                            "المنشور لا يُفرَّق عن غير الموجود."
+            ),
+            503: _DOWNSTREAM,
+        },
+    )
+    def get(self, request, listing_id, photo_id):
+        try:
+            content_type, body = catalog_listings.listing_photo(
+                str(listing_id), str(photo_id)
+            )
+        except DownstreamUnavailable as exc:
+            if exc.status == 404:
+                return Response({"detail": "not found"}, status=404)
+            return Response({"detail": str(exc.reason)}, status=503)
+        except DownstreamError as exc:
+            return Response({"detail": str(exc.reason)}, status=503)
+        if content_type.split(";")[0].strip() not in self.TYPES:
+            return Response({"detail": "not found"}, status=404)
+        response = HttpResponse(body, content_type=content_type)
+        response["Cache-Control"] = "public, max-age=31536000, immutable"
+        response["X-Content-Type-Options"] = "nosniff"
+        return response
+
+
+class ListingContactView(APIView):
+    """رقمُ واتساب للإعلان — **خلف المصادقة** (قرارُ مالك المنتج، ٢٩ ديسمبر).
+
+    MELK-0008 يسمح بواتساب صراحةً ويشترط شيئاً واحداً: **«أن لا يُعرض الرقمُ
+    افتراضياً — فالآليةُ رضاً لا حَجر»**. فالموافقةُ على الإعلان، والكشفُ هنا.
+
+    **ولمَ مسجَّلٌ وحدَه**: القرارُ يحفظ «أن لا يتصل بالمالك ستون غريباً في
+    منتصف الليل». ومسارٌ عامٌّ يُفرغ الفهرسَ أرقاماً في طلباتٍ متتابعة، فيعيد
+    الخيارَ المرفوض من بابٍ آخر.
+
+    **ولا يُفرَّق من لم يأذن عن غير الموجود**: 404 للاثنين — والفرقُ نفسُه
+    معلومةٌ عن المالك.
+    """
+
+    authentication_classes = [SessionTokenAuthentication]
+    permission_classes = [IsAuthenticated]
+    serializer_class = ListingContactSerializer
+
+    @extend_schema(
+        operation_id="getListingContact",
+        summary="رقمُ واتساب للإعلان، لمسجَّلٍ وحدَه",
+        responses={
+            200: ListingContactSerializer,
+            401: OpenApiResponse(description="الكشفُ للمسجَّلين — رضاً لا حَجر."),
+            404: OpenApiResponse(
+                description="لا إعلانَ منشورٌ بهذا المعرّف، أو لم يأذن مالكُه "
+                            "بواتساب. ولا يُفرَّق الحالان."
+            ),
+            503: _DOWNSTREAM,
+        },
+    )
+    def get(self, request, listing_id):
+        try:
+            payload = catalog_listings.listing_contact(str(listing_id))
+        except DownstreamUnavailable as exc:
+            if exc.status == 404:
+                return Response({"detail": "not found"}, status=404)
+            return Response({"detail": str(exc.reason)}, status=503)
+        except DownstreamError as exc:
+            return Response({"detail": str(exc.reason)}, status=503)
+        if not payload.get("whatsapp") or not payload.get("phone"):
+            return Response({"detail": "not found"}, status=404)
+        return Response(ListingContactSerializer({"phone": payload["phone"]}).data)
+
+
 class AreaTreeView(APIView):
     """شجرةُ مصر الإدارية: عقدةٌ وأبناؤها.
 
@@ -408,3 +505,100 @@ class VisitEventView(APIView):
         body["ip"] = _client_ip(request)
         payload, failure = _from_unit(analytics.record_visit_event, body)
         return failure or Response(payload, status=201)
+
+
+class _RegistrationView(APIView):
+    """ما يشترك فيه طرفا التسجيل.
+
+    **غيرُ مُصادَقٍ بقصد**: التسجيلُ يسبق الحساب، فلا رمزَ يُطلب فيه. وهما —
+    مع قياس الزيارة — النقاطُ العامّةُ الوحيدة على هذا السطح.
+
+    **وحالاتُ الجارة تُمرَّر كما هي.** `identity` تُفرِّق حدَّ الرقم عن حدِّ
+    الجهاز بـ`scope`، وتعطُّلَ مزوّد الرسائل بـ`reason` — **وإعادةُ صياغتها هنا
+    تجعل الرسالةَ أعمَّ من رسالة من يعرف**، فيقرأ المُسجِّلُ «تعذّر» ولا يعرف
+    أيَنتظر دقيقةً أم أن التسجيلَ موقوفٌ أصلاً.
+    """
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+
+    #: ما يُمرَّر بجسمه. وما عداه يصير 503: عطبٌ لا يَعرف المُسجِّلُ منه شيئاً.
+    PASS_THROUGH = (400, 409, 429, 503)
+
+    def _relay(self, call, payload):
+        try:
+            return None, call(payload)
+        except DownstreamUnavailable as exc:
+            status = getattr(exc, "status", None)
+            if status in self.PASS_THROUGH:
+                body = getattr(exc, "payload", None) or {
+                    "detail": "تعذّر إتمامُ الطلب."
+                }
+                return Response(body, status=status), None
+            raise
+
+
+class RegistrationStartView(_RegistrationView):
+    """يبدأ التسجيل: رقمٌ وبصمةُ جهازٍ ⟵ تحدٍّ."""
+
+    serializer_class = RegistrationStartSerializer
+
+    @extend_schema(
+        operation_id="startRegistration",
+        summary="يبدأ التسجيل برقم موبايل، ويُرسل رمزاً لمرة واحدة",
+        request=RegistrationStartRequestSerializer,
+        responses={
+            201: RegistrationStartSerializer,
+            400: OpenApiResponse(description="رقمٌ غيرُ صالح أو بصمةُ جهازٍ ناقصة."),
+            429: OpenApiResponse(
+                description="تجاوزُ الحدّ. و`scope` يقول: الرقمُ أم الجهاز."
+            ),
+            503: OpenApiResponse(
+                description="تعطُّلُ مزوّد الرسائل — **ولا تسجيلَ جديد**. "
+                            "و`reason` يسمّي السبب."
+            ),
+        },
+    )
+    def post(self, request):
+        form = RegistrationStartRequestSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        relayed, answer = self._relay(
+            identity.registration_start, dict(form.validated_data)
+        )
+        if relayed is not None:
+            return relayed
+        return Response(answer, status=201)
+
+
+class RegistrationVerifyView(_RegistrationView):
+    """يُتمّ التسجيل: رمزٌ واسمٌ رباعيٌّ ونوعُ حساب ⟵ حسابٌ ورمزُ وصول.
+
+    **ورسالةُ الرمز واحدةٌ للخاطئ والمنتهي والمُستهلَك** في الجارة بقصد، ولا
+    تُفصَّل هنا: تفريقُها يقول للمحاوِل أيَّ طرفٍ أصاب.
+    """
+
+    serializer_class = RegistrationVerifySerializer
+
+    @extend_schema(
+        operation_id="verifyRegistration",
+        summary="يتحقق من الرمز ويُنشئ الحساب بالاسم الرباعي ونوعه",
+        request=RegistrationVerifyRequestSerializer,
+        responses={
+            200: RegistrationVerifySerializer,
+            201: RegistrationVerifySerializer,
+            400: OpenApiResponse(
+                description="رمزٌ غيرُ صالح أو منتهٍ، أو حقلٌ ناقص. "
+                            "**ورسالةٌ واحدةٌ للثلاثة بقصد.**"
+            ),
+            503: _DOWNSTREAM,
+        },
+    )
+    def post(self, request):
+        form = RegistrationVerifyRequestSerializer(data=request.data)
+        form.is_valid(raise_exception=True)
+        relayed, answer = self._relay(
+            identity.registration_verify, dict(form.validated_data)
+        )
+        if relayed is not None:
+            return relayed
+        return Response(answer, status=201 if answer.get("created") else 200)

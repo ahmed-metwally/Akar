@@ -36,8 +36,10 @@ seed = psycopg2.connect(
 )
 seed.autocommit = True
 with seed.cursor() as c:
-    c.execute("""insert into identity.app_user (id, phone, display_name) values
-        (%s,'+201000000001','أحمد'), (%s,'+201000000002','سارة')
+    c.execute("""insert into identity.app_user
+        (id, phone, given_name, father_name, grandfather_name, family_name) values
+        (%s,'+201000000001','أحمد','علي','متولي','حسن'),
+        (%s,'+201000000002','سارة','علي','متولي','حسن')
         on conflict (id) do nothing""", (U1, U2))
 seed.close()
 

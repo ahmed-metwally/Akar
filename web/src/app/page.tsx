@@ -1,8 +1,12 @@
 import type { Metadata } from "next";
 import { DoorGrid } from "@/components/DoorGrid";
 import { HowItWorks } from "@/components/HowItWorks";
+import { AreaRail } from "@/components/AreaRail";
 import { IntelBand } from "@/components/IntelBand";
+import { ListingGrid } from "@/components/ListingGrid";
 import { MarketIntel } from "@/components/MarketIntel";
+import { searchListings } from "@/lib/api/listings";
+import { toCardView } from "@/lib/listing-view";
 import { StatusTracker } from "@/components/StatusTracker";
 import { BoltIcon, ChevronIcon, HomeIcon, SealIcon, ShieldIcon } from "@/components/icons";
 import { Hero } from "@/components/Hero";
@@ -48,12 +52,21 @@ export default async function HomePage({
   // المختارة كان يُرجع فارغاً دائماً، فتبقى منسدلةُ المركز معطَّلةً أبداً.
   // والطبقةُ كلُّها 380 عقدةً باسمٍ ومعرّف: بضعةُ كيلوبايتات، والتعاقبُ بعدها
   // في المتصفّح بلا دورة. والتفصيل في `AreaPicker`.
-  const [governorates, allMarkazes, govCounts, shapes] = await Promise.all([
+  // **وعيّنةُ الإعلانات تُجلب مع الباقي في موجةٍ واحدة**، لا بعدها: نداءٌ
+  // متسلسلٌ يُضيف دورتَه كاملةً إلى زمن أولِ بايت، والرئيسيةُ تُصيَّر من
+  // الخادم (MELK-0029).
+  const [governorates, allMarkazes, govCounts, shapes, sample] = await Promise.all([
     fetchGovernorates(),
     fetchAreaChildren(undefined, "2"),
     fetchAreasWithListings("1"),
     fetchAreaShapes({ level: 1 }),
+    searchListings({ purpose, sort: "newest" }),
   ]);
+
+  // **والعيّنةُ من البوّابة لا مصفوفةٌ مكتوبة.** الرئيسيةُ كانت تعرض أبواباً
+  // وخريطةً ولا إعلاناً واحداً — فأولُ ما يراه الزائرُ شرحٌ لا سوق. وستٌّ
+  // تكفي: الصفُّ يُقرأ بلمحة، والبقيةُ خلف «كلُّ المعروض».
+  const sampleCards = (sample?.items ?? []).slice(0, 6).map(toCardView);
 
   const markazesByGov: Record<string, AreaNode[]> = {};
   for (const m of allMarkazes) {
@@ -238,6 +251,42 @@ export default async function HomePage({
           <StatusTracker />
         </div>
       </Band>
+
+      {/* ═══ عيّنةٌ من المعروض ═══
+          **حيّةٌ من البوّابة**: بطاقاتٌ لإعلاناتٍ قائمةٍ الآن، لا نموذجٌ
+          مكتوب. وتختفي كلُّها إن لم تُجب البوّابةُ أو لم يكن معروضٌ بعد —
+          صفٌّ فارغٌ على الرئيسية يقول «لا سوقَ هنا» وهو ليس ما يقوله الانقطاع. */}
+      {sampleCards.length ? (
+        <Band tone="paper">
+          <SectionHeading
+            eyebrow="المعروضُ الآن"
+            lead="أحدثُ ما"
+            accent="نُشر"
+            note="إعلاناتٌ قائمةٌ هذه اللحظة — وكلُّها عدّى بوّابةَ التحقّق نفسَها."
+          />
+          <ListingGrid listings={sampleCards} />
+          <div className="mt-7 text-center">
+            <a className="arearail__more" href="/listings">
+              كلُّ المعروض
+            </a>
+          </div>
+        </Band>
+      ) : null}
+
+      {/* ═══ المناطق ═══
+          العددُ محسوبٌ من `areas/with-listings`، والعقدةُ بلا إعلانٍ تسقط —
+          بابٌ يقود إلى صفحةٍ خاوية أسوأُ من بابٍ غيرِ معروض. */}
+      {govCounts.length ? (
+        <Band tone="mist">
+          <SectionHeading
+            eyebrow="أين تبحث"
+            lead="المناطقُ"
+            accent="الأكثرُ عرضاً"
+            note="العددُ محسوبٌ من المنشور الآن، لا رقمٌ مكتوب."
+          />
+          <AreaRail areas={govCounts} />
+        </Band>
+      ) : null}
 
       {/* ═══ MELK Intelligence ═══
           قرارُ مالك المنتج (٢٤ ديسمبر ٢٠٢٦): من أقوى عناصر الرئيسية، ومدخلٌ

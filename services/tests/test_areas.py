@@ -164,8 +164,10 @@ with conn.cursor() as c:
               (MARKAZ,))
     VILLAGE = c.fetchone()[0]
     c.execute(
-        "insert into identity.app_user (id, phone, display_name, is_admin) values"
-        " (%s,%s,'إدارة',true),(%s,%s,'مالك',false)",
+        "insert into identity.app_user (id, phone, given_name, father_name,"
+        " grandfather_name, family_name, is_admin) values"
+        " (%s,%s,'إدارة','أحمد','علي','متولي',true),"
+        " (%s,%s,'مالك','أحمد','علي','متولي',false)",
         (str(ADMIN), f"+2019{SUF[:7]}", str(OWNER), f"+2021{SUF[:7]}"),
     )
 
@@ -251,6 +253,93 @@ with db_identity(str(ADMIN), "catalog_listings"):
 check("sharqia/abu-kbeer يُحلّ إلى EG007014", node and node["id"] == "EG007014",
       f"node={node}")
 check("ومسارٌ لا وجودَ له يُرجع None", missing is None)
+
+print("\n=== 8. `selectable` يحكم موضعين بحكمين مختلفين ===")
+# **الفرقُ بين أن تكون في الشجرة وأن تكون خياراً** (MELK-0040 §٣ · MELK-0044).
+# «خارج الزمام» ١٩ صفاً على مستوى المركز، كلُّها `selectable = false`:
+#
+#   · `children()` **يُرشِّح**  — فلا أحدَ يفتح القائمةَ فيختار «خارج الزمام»،
+#     وصاحبُ الأرض هناك يقول «طريق أسيوط الصحراوي» لا اسمَ العقدة.
+#   · `with_listings()` **لا يُرشِّح** — فأرضُ الاستصلاح تقع هناك جغرافياً
+#     **وتُباع فعلاً**، ولها صفحةٌ متى حملت إعلاناً.
+#
+# **وكان الحكمان في الكود بلا حارسٍ واحد.** وتوحيدُهما تنظيفاً — وهو ما يُغري
+# قارئَ الملفّ — لا يكسر شيئاً ظاهراً: يُسقط إعلاناً من قائمة المراكز ويُبقيه
+# في عدّاد المحافظة، **فتقول الصفحةُ «٦ إعلانات» وتعرض مراكزَ مجموعُها ٥**.
+with conn.cursor() as c:
+    c.execute("select id, parent_id, name_ar from catalog.admin_area"
+              " where level = 2 and kind = 'خارج الزمام' order by id limit 1")
+    got = c.fetchone()
+check("الشجرةُ تحمل «خارج الزمام» على مستوى المركز", got is not None,
+      "لا عقدةَ متبقّية — فلا موضعَ للحكمين أصلاً")
+
+RESIDUAL, RES_GOV = (got[0], got[1]) if got else (None, None)
+if RESIDUAL:
+    with conn.cursor() as c:
+        c.execute("select selectable from catalog.admin_area where id = %s", (RESIDUAL,))
+        check(f"وهي غيرُ قابلةٍ للاختيار ({RESIDUAL})", c.fetchone()[0] is False)
+
+    # **والغيابُ عن `children()` ترشيحٌ لا غياباً عن الشجرة.** ولولا هذا
+    # التقابلُ لمرّ الفحصُ على جدولٍ لا عقدةَ فيه أصلاً.
+    with conn.cursor() as c:
+        c.execute("select count(*), count(*) filter (where not selectable)"
+                  "  from catalog.admin_area where parent_id = %s and level = 2",
+                  (RES_GOV,))
+        in_table, hidden = c.fetchone()
+    with db_identity(str(ADMIN), "catalog_listings"):
+        listed = {n["id"] for n in areas.children(RES_GOV)}
+    check("children() يُرشِّحها", RESIDUAL not in listed,
+          f"ظهرت في قائمة اختيار {RES_GOV}")
+    # **والمحجوبُ ليس «خارج الزمام» وحدَها**: المنشآتُ الإدارية (الدوائرُ
+    # الجمركيةُ وشرطةُ الموانئ) غيرُ قابلةٍ للاختيار كذلك — فالعددُ يُقرأ من
+    # الجدول ولا يُفترَض واحداً.
+    check("وهي في الجدول مع ذلك — فالغيابُ ترشيحٌ لا نقص",
+          hidden >= 1 and in_table - hidden == len(listed),
+          f"في الجدول {in_table} · محجوبٌ {hidden} · في القائمة {len(listed)}")
+
+    # **وإعلانٌ منشورٌ عليها يظهر في `with_listings()`.** والنصُّ المهجور
+    # `markaz` يبقى على معجمه (قيدٌ أجنبيٌّ على `catalog.markaz`)، والإسنادُ
+    # الحقيقيُّ `area_id` و`area_path` — وعليهما يقع العدّ.
+    seed(RESIDUAL, [RESIDUAL, RES_GOV], 450000)
+    with db_identity(str(ADMIN), "catalog_listings"):
+        carrying = {n["id"]: n["listing_count"]
+                    for n in areas.with_listings(levels=[2], parent_id=RES_GOV)}
+    check("with_listings() لا يُرشِّحها", carrying.get(RESIDUAL, 0) >= 1,
+          f"got={carrying.get(RESIDUAL)} — أرضُ الاستصلاح تُباع ولها صفحة")
+
+print("\n=== 9. مجموعُ عدّادات المراكز = عدّادُ المحافظة ===")
+# **وهذا هو الفحصُ الذي يُمسِك الفرقَ بين العدّاد والقائمة**، ويقع بعد §8 بقصد:
+# في القاعدة الآن إعلانٌ على عقدةٍ غيرِ قابلةٍ للاختيار، فلو رُشِّحت في
+# `with_listings()` يوماً لانكسرت المطابقةُ هنا بالاسم والرقم.
+#
+# **والشرطُ السابقُ يُفحَص أولاً**: المطابقةُ ممكنةٌ فقط إن كان لكلِّ إعلانٍ
+# منشورٍ عقدةٌ من المستوى الثاني في مساره. وإعلانٌ مُسنَدٌ إلى محافظةٍ مباشرةً
+# يجعل عدّادَها أكبرَ من مجموع مراكزها **بلا أيِّ عطبٍ في الترشيح** — فيُقال
+# ذلك صراحةً بدل أن يُقرأ الأحمرُ على غير سببه.
+with conn.cursor() as c:
+    c.execute(
+        "select count(*) from listings.listing l"
+        " where l.status = 'published' and l.seller_type = 'owner'"
+        "   and not exists (select 1 from catalog.admin_area a"
+        "                    where a.id = any(l.area_path) and a.level = 2)"
+    )
+    rootless = c.fetchone()[0]
+check("كلُّ إعلانٍ منشورٍ له مركزٌ في مساره", rootless == 0,
+      f"{rootless} إعلاناً مُسنَداً إلى محافظةٍ بلا مركز — والمطابقةُ دونه لا تقوم")
+
+with db_identity(str(ADMIN), "catalog_listings"):
+    gov_totals = {n["id"]: n["listing_count"] for n in areas.with_listings(levels=[1])}
+mismatch = []
+for gov_id, total in sorted(gov_totals.items()):
+    with db_identity(str(ADMIN), "catalog_listings"):
+        kids = areas.with_listings(levels=[2], parent_id=gov_id)
+    summed = sum(k["listing_count"] for k in kids)
+    if summed != total:
+        mismatch.append(f"{gov_id}: العدّادُ {total} · المجموعُ {summed}")
+check(f"في {len(gov_totals)} محافظةً حاملةً إعلانات", len(gov_totals) > 0,
+      "لا محافظةَ تحمل إعلاناً — فالمطابقةُ فارغةٌ لا ناجحة")
+check("لا محافظةَ عدّادُها يخالف مجموعَ مراكزها", not mismatch,
+      " · ".join(mismatch[:5]))
 
 print("\n" + "=" * 48)
 print(f"نجح {ok} · فشل {fail}")

@@ -24,6 +24,14 @@ export type SeekerQuery = {
   budget?: string;
   minPrice?: string;
   maxPrice?: string;
+  /**
+   * `developments` لقسم المطوّرين، وما عداه خلاصةُ الملّاك.
+   *
+   * **والفصلُ ضابطٌ لا تصنيف** (MELK-0012): «الوسمُ وحده لا يمنع الغرق؛
+   * الفصلُ يمنعه». ووسيطُ السعر منفصلٌ كذلك، وإلا رفع المخزونُ الجديدُ
+   * وسيطَ المبنى فبدت إعلاناتُ الملّاك أرخصَ من السوق وهي ليست كذلك.
+   */
+  section?: string;
   minRooms?: string;
   minBathrooms?: string;
   finishing?: string;
@@ -115,6 +123,7 @@ export async function searchListings(query: SeekerQuery): Promise<ListingPage | 
           ...(query.q?.trim() ? { q: query.q.trim() } : {}),
           ...(query.sort && SORTS.has(query.sort) ? { sort: query.sort } : {}),
           purpose: query.purpose,
+          ...(query.section ? { section: query.section } : {}),
           ...(query.areaId ? { area_id: query.areaId } : {}),
           property_type: query.type,
           // **الحدّان الصريحان يغلبان النطاقَ المُسمّى.** شريطُ الواجهة يُرسل

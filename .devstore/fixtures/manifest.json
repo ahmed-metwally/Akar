@@ -1,0 +1,86 @@
+[
+  {
+    "person": "محمود علي عبد الرحمن حسن",
+    "kind": "national_id_front",
+    "path": ".devstore/fixtures/01-national_id_front.svg",
+    "content_hash": "15b9a338a96af25e7774c206b13cc340fe0a9a8b1f3fc78cadb35708374007ca",
+    "byte_size": 1906
+  },
+  {
+    "person": "محمود علي عبد الرحمن حسن",
+    "kind": "national_id_back",
+    "path": ".devstore/fixtures/01-national_id_back.svg",
+    "content_hash": "c654104851f475d2b0ce147b102edc65baae13041d736e073130dfa8d69e3aea",
+    "byte_size": 1910
+  },
+  {
+    "person": "محمود علي عبد الرحمن حسن",
+    "kind": "ownership_proof",
+    "path": ".devstore/fixtures/01-ownership_proof.svg",
+    "content_hash": "a1b035a7651b32969419f17044028d0483bf11c83399f273fbdb48c76ffbdfa0",
+    "byte_size": 2075
+  },
+  {
+    "person": "محمود علي عبد الرحمن حسن",
+    "kind": "liveness_frame",
+    "path": ".devstore/fixtures/01-liveness_frame.svg",
+    "content_hash": "e8b019489c00a8a077c1721b7496335d255d60b6053ac0b910d22abb0f496ef9",
+    "byte_size": 1910
+  },
+  {
+    "person": "سعاد إبراهيم محمد سليم",
+    "kind": "national_id_front",
+    "path": ".devstore/fixtures/02-national_id_front.svg",
+    "content_hash": "3c194ad1c402a55544e5bee23b7a57ef9704592949ee5f9f4f7b8d5b5cb9820f",
+    "byte_size": 1903
+  },
+  {
+    "person": "سعاد إبراهيم محمد سليم",
+    "kind": "national_id_back",
+    "path": ".devstore/fixtures/02-national_id_back.svg",
+    "content_hash": "df965aa0a00099f3a878e7615c95294fb24d946529acb8ddbac0bce735959282",
+    "byte_size": 1907
+  },
+  {
+    "person": "سعاد إبراهيم محمد سليم",
+    "kind": "ownership_proof",
+    "path": ".devstore/fixtures/02-ownership_proof.svg",
+    "content_hash": "f05e604bbd991f68df6f516fd59fa98c5e1b4fdb1424e143fdbab434dade1dca",
+    "byte_size": 2072
+  },
+  {
+    "person": "سعاد إبراهيم محمد سليم",
+    "kind": "liveness_frame",
+    "path": ".devstore/fixtures/02-liveness_frame.svg",
+    "content_hash": "8c733f3dd9b53c1bb3bc4de6d8e47d33d4aa7919bf828bb7b6c0586bd4879c72",
+    "byte_size": 1907
+  },
+  {
+    "person": "كريم فتحي عبد اللطيف زكي",
+    "kind": "national_id_front",
+    "path": ".devstore/fixtures/03-national_id_front.svg",
+    "content_hash": "b4e19d1e8d5084727898725555486c3c612f107283b8e49c9b6470908f8f9157",
+    "byte_size": 1906
+  },
+  {
+    "person": "كريم فتحي عبد اللطيف زكي",
+    "kind": "national_id_back",
+    "path": ".devstore/fixtures/03-national_id_back.svg",
+    "content_hash": "94cc86e2c338c6e635d36caba93ffb979caab08d4501db65f8d77a29c69b1ea2",
+    "byte_size": 1910
+  },
+  {
+    "person": "كريم فتحي عبد اللطيف زكي",
+    "kind": "ownership_proof",
+    "path": ".devstore/fixtures/03-ownership_proof.svg",
+    "content_hash": "3d44149ed843e75e96e12d685eaf1b7c9313fef018373816a9af409244615009",
+    "byte_size": 2075
+  },
+  {
+    "person": "كريم فتحي عبد اللطيف زكي",
+    "kind": "liveness_frame",
+    "path": ".devstore/fixtures/03-liveness_frame.svg",
+    "content_hash": "40aa8f58bf36715e8a0170c2ee9ae27f8613800b2b8fe23cbb86e8106c48722e",
+    "byte_size": 1910
+  }
+]

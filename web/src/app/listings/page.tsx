@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { AppShell } from "@/components/AppShell";
+import { SearchTabs, readSection } from "@/components/SearchTabs";
 import { FilterBar } from "@/components/FilterBar";
 import { ListingGrid } from "@/components/ListingGrid";
 import { ResultsMap } from "@/components/ResultsMap";
@@ -55,7 +56,9 @@ export default async function ListingsPage({
   // العقدةَ وما تحتها — فاختيارُ محافظةٍ وحدَها يُرجع كلَّ مراكزها.
   const governorate = one(params.gov);
   const chosenArea = one(params.area_id);
+  const section = readSection(one(params.section));
   const state = {
+    section,
     q: one(params.q),
     purpose,
     governorate,
@@ -124,6 +127,7 @@ export default async function ListingsPage({
         الأسئلةَ نفسَها، فحُذف من هناك: سطحان على شاشةٍ واحدة لا يعرف الزائرُ
         أيَّهما يعمل.
       */}
+      <SearchTabs section={section} params={Object.fromEntries(keep)} />
       <FilterBar state={state} governorates={governorates} markazes={markazes} />
 
       {/*
@@ -167,7 +171,7 @@ export default async function ListingsPage({
         </div>
       ) : null}
 
-      <ListingGrid listings={items.map(toCardView)} unavailable={page === null} />
+      <ListingGrid listings={items.map(toCardView)} unavailable={page === null} section={section} />
 
       {page && (current > 1 || page.has_next) ? (
         <nav className="pager" aria-label="صفحاتُ النتائج">

@@ -84,3 +84,37 @@ export const ClockIcon = ({ size = 16 }: P) => (
 export const SealIcon = ({ size = 18 }: P) => (
   <svg {...base(size)}><path d="M12 3l2.3 1.6 2.8-.2.9 2.7 2.3 1.6-1 2.6 1 2.6-2.3 1.6-.9 2.7-2.8-.2L12 21l-2.3-1.6-2.8.2-.9-2.7L3.7 15.3l1-2.6-1-2.6 2.3-1.6.9-2.7 2.8.2z" /><path d="M9.2 12.2l1.9 1.9 3.7-3.9" /></svg>
 );
+
+/** مشاركة — ثلاثُ عقدٍ موصولة. */
+export function ShareIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true"
+         stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" />
+      <path d="M8.6 10.5 15.4 6.6M8.6 13.5l6.8 3.9" />
+    </svg>
+  );
+}
+
+/** حمّام — مِغسلةٌ وصنبور. */
+export function BathIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true"
+         stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 12h16v3a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" />
+      <path d="M7 12V6a2 2 0 0 1 4 0" /><path d="M6 19.5 5 21M18 19.5 19 21" />
+    </svg>
+  );
+}
+
+/** واتساب — السمّاعةُ داخل فقاعة. علامةٌ تجاريةٌ لغيرنا، فتُرسم بحدٍّ أدنى
+ *  يدلّ على القناة ولا يُعيد إنتاج شعارها. */
+export function WhatsAppIcon({ size = 18 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true"
+         stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.6-4.8A8.5 8.5 0 1 1 21 11.5z" />
+      <path d="M8.8 9.2c-.2 1.9 1.3 4 3.1 5 .8.4 1.6.6 2.2.5.4-.1.7-.5.9-1 .1-.3 0-.5-.2-.7l-1.2-.7c-.3-.1-.5 0-.7.2l-.3.4c-.9-.3-1.7-1.1-2.1-2l.4-.3c.2-.2.3-.4.2-.7l-.6-1.2c-.1-.3-.4-.4-.7-.3-.5.2-.9.5-1 .8z" />
+    </svg>
+  );
+}
