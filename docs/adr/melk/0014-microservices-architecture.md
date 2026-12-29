@@ -21,7 +21,7 @@ supersedes: المونوليث المُقسَّم المذكور في SYSTEM.md 
 | `catalog` | Building، Property، Development | استعلامات مكانية (PostGIS) بطبيعة مختلفة عن باقي الأحمال |
 | `listings` | Listing، PriceEvent، MarketPeriod، HeartbeatPing | **النواة المعاملاتية** — الثوابت التي لا تتحمّل تأخراً |
 | `payments` | Payment، Subscription، webhooks البوابة | تكامل خارجي وحدود مالية |
-| `messaging` | Conversation، Message، NumberRequest، PostContactPrompt | دورة احتفاظ خاصة بها (ADR 0008) |
+| `messaging` | Conversation، Message، NumberRequest، PostContactPrompt | دورة احتفاظ خاصة بها (ADR 0008) — **لا تُبنى: MELK-0056، التواصلُ بواتساب وحده** |
 | `discovery` | البحث، SavedSearch، التنبيهات | **نموذج قراءة** يُبنى من الأحداث |
 | `analytics` | الوسيطان، مدة العرض، المؤشر الحاكم | **نموذج قراءة** يُبنى من الأحداث |
 | `moderation` | BrokerReport، إشارات الكشف السلوكي | يستهلك من الجميع ولا يكتب في أحد |
