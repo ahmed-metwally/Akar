@@ -23,9 +23,9 @@ const listing: ListingCardView = {
   price: 1450000,
   rooms: 3,
   bathrooms: 2,
-  finishing: "سوبر لوكس",
   areaSize: 120, areaUnit: "م²",
   coverPhoto: "9f1c0d2e-0000-4000-8000-00000000c0ve",
+  whatsapp: true,
 };
 
 describe("TopBar", () => {
@@ -245,7 +245,6 @@ describe("ListingCard", () => {
     // معلَّلاً بأن عنواناً ثابتاً فوق كلِّ قيمةٍ يجعل الشبكةَ تُقرأ رأسياً.
     // **والشريطةُ تحمل وحدتَها معها** («3 غرف» · «120 م²»)، فالقيمةُ لا تُقرأ
     // بلا اسمها ولو تنقّل موضعُها — وهو أكثرُ ما كان الجدولُ يحفظه.
-    expect(text).toContain("3 غرف");
     expect(text).toContain("120 م²");
     expect(text).toContain("الزقازيق");
     expect(text).toContain("للبيع");
@@ -524,18 +523,60 @@ describe("ListingCard — الصورةُ والشرائطُ والسعر", () =>
     expect(container.querySelector(".lcard__nophoto")!.textContent).toBe("بلا صورة");
   });
 
-  it("والشريطةُ تحمل وحدتَها معها، فتُقرأ بلا عنوانٍ فوقها", () => {
+  it("ثلاثُ شرائطَ بلا بيانات المطوّر، وأربعٌ حين يصل التسليم", () => {
     const { container } = render(<ListingCard listing={listing} />);
-    const chips = Array.from(container.querySelectorAll(".lcard__chip"))
-      .map((c) => c.textContent);
-    expect(chips).toEqual(["120 م²", "3 غرف", "2 حمام", "سوبر لوكس"]);
+    expect(container.querySelectorAll(".lcard__chip")).toHaveLength(3);
+    const withDelivery = render(
+      <ListingCard listing={{ ...listing, deliveryLabel: "التسليم في 2030" }} />,
+    );
+    expect(withDelivery.container.querySelectorAll(".lcard__chip")).toHaveLength(4);
+  });
+
+  it("وما لا بياناتِ له لا يُرسَم إطاراً فارغاً — الكمبوندُ وشعارُ المطوّر", () => {
+    const { container } = render(<ListingCard listing={listing} />);
+    expect(container.querySelector(".lcard__compound")).toBeNull();
+    expect(container.querySelector(".lcard__dev")).toBeNull();
+    expect(container.querySelector(".lcard__plan")).toBeNull();
+  });
+
+  it("ويظهر الكمبوندُ والقسطُ حين يصلان، والسعرُ يصير «الابتدائي»", () => {
+    const { container } = render(
+      <ListingCard
+        listing={{
+          ...listing,
+          compound: "ذا ليكس سوديك ايست",
+          plan: { perPeriod: 119943, period: "ربع سنوي", years: 10 },
+        }}
+      />,
+    );
+    expect(container.querySelector(".lcard__compound")!.textContent)
+      .toBe("ذا ليكس سوديك ايست");
+    expect(container.querySelector(".lcard__price-label")!.textContent)
+      .toBe("السعر الابتدائي");
+    expect(container.querySelector(".lcard__plan")!.textContent)
+      .toContain("119,943");
+  });
+
+  it("وزرُّ واتساب لا يحمل الرقمَ قطّ — ولا `wa.me` في المُسلَّم", () => {
+    const { container } = render(<ListingCard listing={listing} />);
+    expect(container.querySelector(".lcard__wa")).not.toBeNull();
+    expect(container.innerHTML).not.toContain("wa.me");
+    expect(container.innerHTML).not.toMatch(/\+?20\d{8,}/);
+  });
+
+  it("وبلا إذنٍ من المالك لا زرَّ واتساب، ولا وعدَ بمراسلةٍ غيرِ مبنيّة", () => {
+    const { container } = render(
+      <ListingCard listing={{ ...listing, whatsapp: false }} />,
+    );
+    expect(container.querySelector(".lcard__wa")).toBeNull();
+    expect(container.querySelector(".lcard__cta")!.textContent).toBe("التفاصيل");
   });
 
   it("والخاصيةُ الغائبةُ تُكتب ولا تُحذف — الاكتمالُ يُعرض (MELK-0016)", () => {
     const { container } = render(
-      <ListingCard listing={{ ...listing, bathrooms: null, finishing: null }} />,
+      <ListingCard listing={{ ...listing, bathrooms: null, rooms: null }} />,
     );
-    expect(container.querySelectorAll(".lcard__chip")).toHaveLength(4);
+    expect(container.querySelectorAll(".lcard__chip")).toHaveLength(3);
   });
 
   it("والسعرُ في كتلةٍ موسومة، والإيجارُ يقول «الإيجار» لا «السعر»", () => {
@@ -546,10 +587,14 @@ describe("ListingCard — الصورةُ والشرائطُ والسعر", () =>
     expect(container.querySelector(".lcard__price-unit")!.textContent).toBe("جنيه / شهر");
   });
 
-  it("ولا زرَّ حفظٍ: /saved تقول إن الحفظَ قيدُ الإعداد، فقلبٌ لا يحفظ ادّعاء", () => {
+  it("وثلاثُ أدواتٍ فوق الصورة: حفظٌ ومشابهٌ ومشاركة", () => {
     const { container } = render(<ListingCard listing={listing} />);
-    const labels = Array.from(container.querySelectorAll("button"))
+    const labels = Array.from(container.querySelectorAll(".lcard__tool"))
       .map((b) => b.getAttribute("aria-label"));
-    expect(labels).toEqual(["مشاركة الإعلان"]);
+    expect(labels).toEqual([
+      "حفظ في هذا المتصفح",
+      "عقارات مشابهة في نفس المركز",
+      "مشاركة الإعلان",
+    ]);
   });
 });

@@ -70,6 +70,11 @@ class ListingSummarySerializer(serializers.Serializer):
     # **غلافٌ واحدٌ في الملخّص، وبقيةُ الصور في التفصيل.** البطاقةُ في الفهرس
     # تعرض صورةً واحدة، فمصفوفةٌ كاملةٌ لكلِّ بطاقةٍ حمولةٌ تُرسَل ولا تُعرض.
     # و`null` حين لا صورة: الغيابُ حالةٌ تُرسَم (إطارٌ بلا صورة) لا سلسلةٌ فارغة.
+    # **الموافقةُ نعم/لا، لا الرقم** (MELK-0008): البطاقةُ تعرف أن تعرض الزرَّ،
+    # ولا تملك ما تفتحه به. والرقمُ على مسارٍ خلف المصادقة.
+    contact_whatsapp = serializers.BooleanField(
+        help_text="أذِن المالكُ بالتواصل عبر واتساب. الرقمُ ليس في هذه الحمولة.",
+    )
     cover_photo = serializers.CharField(
         allow_null=True,
         help_text="مسارُ صورةِ الغلاف — أولى صور الإعلان، أو null إن لم تكن له صورة.",
@@ -251,3 +256,9 @@ class RegistrationVerifySerializer(serializers.Serializer):
     account_id = serializers.UUIDField()
     access_token = serializers.CharField()
     created = serializers.BooleanField()
+
+
+class ListingContactSerializer(serializers.Serializer):
+    """رقمُ واتساب للإعلان — لمسجَّلٍ وحدَه."""
+
+    phone = serializers.CharField(help_text="رقمُ واتساب كما أدخله المالك.")

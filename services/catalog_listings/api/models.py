@@ -93,6 +93,9 @@ class Listing(models.Model):
     published_at = models.DateTimeField(null=True)
     created_at = models.DateTimeField()
 
+    # موافقةُ المالك على واتساب (تذكرة 263). والرقمُ في `identity` لا هنا.
+    contact_whatsapp = models.BooleanField(default=False)
+
     class Meta:
         managed = False
         db_table = 'listings"."listing'

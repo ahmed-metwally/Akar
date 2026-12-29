@@ -94,6 +94,10 @@ def _listing_view(listing: Listing, prop: dict | None, cover: str | None = None)
         # و`None` حين لا صورةَ — لا سلسلةٌ فارغة: الغيابُ حالةٌ تُرسَم (إطارٌ بلا
         # صورة)، والفارغةُ تُمرَّر إلى `src` فتطلب الصفحةَ نفسَها من الخادم.
         "cover_photo": cover,
+        # **الموافقةُ نعم/لا، والرقمُ ليس هنا** (MELK-0008، تذكرة 263): حمولةُ
+        # الفهرس تصل كلَّ زائر، ووضعُ الرقم فيها هو «عرضُ الرقم للجميع عند
+        # النشر» الذي رفضه القرار. فالبطاقةُ تعرف أن تعرض الزرَّ لا أن تفتحه.
+        "contact_whatsapp": bool(listing.contact_whatsapp),
         **(prop or {}),
     }
 
@@ -334,3 +338,25 @@ def properties_in_building(building_id: str) -> dict:
         .order_by("floor_number", "unit_number", "id")
     )
     return {"items": [_property_view(p) for p in rows]}
+
+
+def contact(listing_id: str) -> dict | None:
+    """رقمُ واتساب لهذا الإعلان — **مسارٌ داخليٌّ لا يُوجَّه من الخارج**.
+
+    البوّابةُ وحدها تناديه، وبعد أن تتحقّق من المصادقة (MELK-0014). وغيرُ
+    المنشور لا يُفرَّق عن غير الموجود: سياسةُ القراءة تُخفيه، والفرقُ نفسُه
+    معلومة.
+    """
+    row = (
+        Listing.objects.filter(id=listing_id)
+        .values_list("contact_whatsapp", "contact_whatsapp_phone")
+        .first()
+    )
+    if row is None:
+        return None
+    consented, phone = row
+    # القيدُ في الهجرة يمنع «أذِن بلا رقم»، وهذا الشرطُ يحرس الطرفَ الثاني:
+    # لو سقط القيدُ يوماً، لا يخرج من هنا إذنٌ بلا رقمٍ يُفتح به زرٌّ فارغ.
+    if not consented or not phone:
+        return {"whatsapp": False, "phone": None}
+    return {"whatsapp": True, "phone": phone}

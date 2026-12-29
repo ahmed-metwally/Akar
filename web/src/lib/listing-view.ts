@@ -57,11 +57,13 @@ export function toCardView(listing: ListingSummary): ListingCardView {
   const attributes = requiredField(listing, "attributes", "toCardView");
   const rooms = attributes?.rooms;
   const bathrooms = attributes?.bathrooms;
-  const finishing = attributes?.finishing;
   // **الغلافُ ليس إلزامياً في القيمة وإن كان في المفتاح**: `cover_photo` في
   // `required` من العقد وقيمتُه `null` حين لا صورة — فالحارسُ يمسك غيابَ
   // المفتاح (انحرافُ عقد) ولا يُحمِّر إعلاناً بلا صورةٍ وهي حالةٌ مشروعة.
   const cover = requiredField(listing, "cover_photo", "toCardView");
+  // **الموافقةُ بالحارس**: غيابُ المفتاح انحرافُ عقد، و`undefined` تُقرأ
+  // «لم يأذن» صامتةً — فيختفي زرُّ واتساب من كلِّ بطاقةٍ بلا رسالة.
+  const whatsapp = requiredField(listing, "contact_whatsapp", "toCardView");
   return {
     id: String(requiredField(listing, "listing_id", "toCardView")),
     reference: requiredField(listing, "reference", "toCardView"),
@@ -77,8 +79,8 @@ export function toCardView(listing: ListingSummary): ListingCardView {
     areaSize: Number(requiredField(listing, "area_size", "toCardView")),
     areaUnit: unitLabel(requiredField(listing, "area_unit", "toCardView")),
     bathrooms: typeof bathrooms === "number" ? bathrooms : null,
-    finishing: typeof finishing === "string" ? finishing : null,
     coverPhoto: typeof cover === "string" ? cover : null,
+    whatsapp: whatsapp === true,
   };
 }
 

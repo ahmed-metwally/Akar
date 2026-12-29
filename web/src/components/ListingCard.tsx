@@ -6,18 +6,25 @@ import {
   unitLabel,
   type Purpose,
 } from "@/lib/display";
-import { AreaIcon, BedIcon, PinIcon, ScaleIcon, TagIcon } from "./icons";
-import { ShareButton } from "./ShareButton";
+import { AreaIcon, BathIcon, BedIcon, ClockIcon } from "./icons";
+import { CardTools } from "./CardTools";
+import { ContactButton } from "./ContactButton";
 
 /**
- * ما تعرضه البطاقة. ولا رقمَ تليفون فيها (MELK-0008)، ولا نسبةَ توافق
- * (MELK-0017)، **ولا وسمَ تحقّقٍ لكلِّ إعلان**.
+ * ما تعرضه البطاقة. **ولا رقمَ تليفون فيها** — الموافقةُ نعم/لا، والرقمُ
+ * يُكشف على مسارٍ خلف المصادقة (MELK-0008، تذكرة 263). وإرسالُ الرقم في
+ * حمولة الفهرس هو بعينه ما رفضه القرار: «عرضُ الرقم للجميع عند النشر».
  *
- * وكان فيها `verifiedOwner`. وحذفُه ليس تبسيطاً: MELK-0017 حذف **محور الثقة**
- * كعمودِ مقارنة وأحلّ محلَّه سطراً ثابتاً — «كل العقارات المنشورة على مِلْك
- * مُتحقَّقة بنفس الشرط». ووسمٌ على بطاقةٍ دون أخرى يُعيد بناء السلّم الذي
- * هُدم: الباحثُ يقرأ غيابَه نقصاً، فيصير التحقُّقُ درجاتٍ بغير أن يُقرَّر ذلك.
- * والسطرُ الثابت يُعرض مرةً على الصفحة، لا على كلِّ بطاقة.
+ * **ولا نسبةَ توافق** (MELK-0017)، **ولا وسمَ تحقّقٍ لكلِّ إعلان**: MELK-0017
+ * حذف محورَ الثقة كعمودِ مقارنةٍ وأحلّ محلَّه سطراً ثابتاً على الصفحة. ووسمٌ
+ * على بطاقةٍ دون أخرى يُعيد بناء السلّم الذي هُدم.
+ *
+ * ═══ حقولٌ تنتظر بياناتها ═══
+ *
+ * `compound` · `developerLogo` · `deliveryLabel` · `plan` كلُّها من شريحة
+ * المطوّر، وكيانُ `Development` لم يُبنَ بعد (MELK-0012، تذكرة 260). فهي
+ * `null` اليوم، **وما كان `null` لا يُرسم إطاراً فارغاً**: سطرٌ خاوٍ يُقرأ
+ * نقصاً في الإعلان لا نقصاً في المنصة.
  */
 export type ListingCardView = {
   id: string;
@@ -28,38 +35,35 @@ export type ListingCardView = {
   price: number;
   rooms: number | null;
   bathrooms: number | null;
-  finishing: string | null;
   areaSize: number | null;
   areaUnit: string;
-  /** معرّفُ الغلاف، أو `null` حين لا صورة. العنوانُ يُبنى منه في الويب. */
+  /** معرّفُ الغلاف، أو `null` حين لا صورة. */
   coverPhoto: string | null;
+  /** أذِن المالكُ بواتساب. الرقمُ ليس هنا. */
+  whatsapp: boolean;
+  compound?: string | null;
+  developerLogo?: string | null;
+  developerName?: string | null;
+  deliveryLabel?: string | null;
+  plan?: { perPeriod: number; period: string; years: number } | null;
 };
 
 /** بطاقةُ إعلان.
  *
- *  ═══ الصورةُ صارت صدرَ البطاقة ═══
+ *  **الصورةُ صدرُها والسعرُ يحسم.** كانت الصورةُ شريطاً هادئاً بحجّةٍ مكتوبةٍ
+ *  هنا: «السعرُ عنوانُها» (MELK-0017). والحجّةُ صحيحةٌ ونصفُ كاملة: من يقارن
+ *  يقارن بالسعر، ومن *يتصفّح* لا يقف على بطاقةٍ بلا صورةٍ فلا يبلغ المقارنة.
+ *  ولذلك بقي السعرُ في **كتلةٍ موسومة** لا رقماً بين الشرائط.
  *
- *  كانت شريطاً هادئاً بحجّةٍ مكتوبةٍ هنا: «السعرُ عنوانُها لا الصورة»، لأن
- *  المنتجَ قائمٌ على المقارنة (MELK-0017) والعينُ تقارن بالسعر. **والحجّةُ
- *  كانت صحيحةً ونصفَ كاملة**: من يقارن يقارن بالسعر، ومن *يتصفّح* لا يقف على
- *  بطاقةٍ بلا صورةٍ أصلاً فلا يبلغ المقارنة. فالصورةُ تفتح والسعرُ يحسم —
- *  ولذلك بقي السعرُ في **كتلةٍ موسومةٍ** أسفل البطاقة لا رقماً بين الشرائط.
- *
- *  **والشرائطُ محلَّ الجدول المصغَّر** (قرارُ مالك المنتج، ٢٩ ديسمبر). وكان
- *  الجدولُ معلَّلاً بأن الشبكةَ تُقرأ رأسياً بعناوينَ ثابتة — **والشريطةُ تحمل
- *  وحدتَها معها** («١٢١ م²» · «٢ غرف»)، فالقيمةُ لا تُقرأ بلا اسمها ولو تنقّل
- *  موضعُها. وهذا ما يحفظ أكثرَ ما كان الجدولُ يحفظه.
- *
- *  **ولا زرَّ حفظٍ (قلب)**: `/saved` تقول صراحةً إن الحفظَ قيدُ الإعداد (تذكرة
- *  13)، وقلبٌ لا يحفظ ادّعاءٌ تنفيه الصفحةُ التي يقود إليها.
- *
- *  **وتملأ ارتفاعَ صفِّها** (`h-full`) وكتلةُ السعر تُدفَع إلى أسفلها
- *  (`mt-auto`): بغيرهما يتبع كلُّ سعرٍ طولَ ما فوقه فيتراقص في الصفِّ الواحد.
+ *  **وتملأ ارتفاعَ صفِّها** وكتلةُ السعر تُدفَع إلى أسفلها: بغيرهما يتبع كلُّ
+ *  سعرٍ طولَ ما فوقه فيتراقص في الصفِّ الواحد.
  */
 export function ListingCard({ listing }: { listing: ListingCardView }) {
+  const href = `/listings/${listing.id}`;
+
   // **الخاصيةُ الغائبةُ تُكتب «غير متوفر» ولا تُحذف** (MELK-0016: الاكتمالُ
   // يُعرض ولا يُرتِّب). والمرجعُ يُسقط ما ينقص، وذلك يُخفي النقصَ بدل إظهاره.
-  const chips = [
+  const chips: { key: string; icon: React.ReactNode; value: string }[] = [
     {
       key: "area",
       icon: <AreaIcon size={14} />,
@@ -71,28 +75,26 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
     {
       key: "rooms",
       icon: <BedIcon size={14} />,
-      value:
-        listing.rooms === null ? attributeOrMissing(null) : `${listing.rooms} غرف`,
+      value: listing.rooms === null ? attributeOrMissing(null) : String(listing.rooms),
     },
     {
       key: "baths",
-      icon: <ScaleIcon size={14} />,
+      icon: <BathIcon size={14} />,
       value:
-        listing.bathrooms === null
-          ? attributeOrMissing(null)
-          : `${listing.bathrooms} حمام`,
-    },
-    {
-      key: "finishing",
-      icon: <TagIcon size={14} />,
-      value: attributeOrMissing(listing.finishing),
+        listing.bathrooms === null ? attributeOrMissing(null) : String(listing.bathrooms),
     },
   ];
-
-  const href = `/listings/${listing.id}`;
+  // التسليمُ من شريحة المطوّر: يظهر حين يوجد، ولا يترك شريطةً خاوية.
+  if (listing.deliveryLabel) {
+    chips.push({
+      key: "delivery",
+      icon: <ClockIcon size={14} />,
+      value: listing.deliveryLabel,
+    });
+  }
 
   return (
-    <article className="lcard group">
+    <article className="lcard">
       <div className="lcard__media">
         {listing.coverPhoto === null ? (
           // **إطارٌ معلَنٌ لا صورةٌ مكسورة**: `src` فارغةٌ تطلب الصفحةَ نفسَها
@@ -108,17 +110,34 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
           />
         )}
         <span className="lcard__badge">{purposeLabel(listing.purpose)}</span>
-        <ShareButton href={href} label={listing.title} />
+        <CardTools
+          id={listing.id}
+          href={href}
+          label={listing.title}
+          similarHref={`/listings?markaz=${encodeURIComponent(listing.markaz)}`}
+        />
       </div>
 
       <div className="lcard__body">
-        <a className="lcard__title" href={href}>
-          {listing.title}
-        </a>
-        <p className="lcard__place">
-          <PinIcon size={13} />
-          {listing.markaz}
-        </p>
+        <div className="lcard__head">
+          <div className="lcard__names">
+            <a className="lcard__title" href={href}>
+              {listing.title}
+            </a>
+            {listing.compound ? (
+              <p className="lcard__compound">{listing.compound}</p>
+            ) : null}
+            <p className="lcard__place">{listing.markaz}</p>
+          </div>
+          {listing.developerLogo ? (
+            <img
+              className="lcard__dev"
+              src={listing.developerLogo}
+              alt={listing.developerName ?? ""}
+              loading="lazy"
+            />
+          ) : null}
+        </div>
 
         <ul className="lcard__chips">
           {chips.map((chip) => (
@@ -136,23 +155,36 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
         <div className="lcard__price">
           <div className="lcard__price-head">
             <span className="lcard__price-label">
-              {listing.purpose === "rent" ? "الإيجار" : "السعر"}
+              {listing.plan
+                ? "السعر الابتدائي"
+                : listing.purpose === "rent"
+                  ? "الإيجار"
+                  : "السعر"}
             </span>
             <strong className="lcard__price-value">
               {formatPrice(listing.price)}
               <span className="lcard__price-unit">
+                {/* **«جنيه» لا «جم»**: `check-server-rendered.sh` يُفتّش عن
+                    هذه الكلمة بعينها في المُسلَّم، فاختصارُها يُعمي حارساً
+                    قائماً على كلِّ جولة. */}
                 {listing.purpose === "rent" ? "جنيه / شهر" : "جنيه"}
               </span>
             </strong>
           </div>
+          {listing.plan ? (
+            <p className="lcard__plan">
+              ابتداءً من {formatPrice(listing.plan.perPeriod)} جنيه{" "}
+              {listing.plan.period}
+              {" | "}
+              {listing.plan.years} سنوات
+            </p>
+          ) : null}
           <p className="lcard__ref">
             رقم الإعلان <span className="select-all">{listing.reference}</span>
           </p>
         </div>
 
-        <a className="lcard__cta" href={href}>
-          التفاصيل
-        </a>
+        <ContactButton id={listing.id} href={href} whatsapp={listing.whatsapp} />
       </div>
     </article>
   );

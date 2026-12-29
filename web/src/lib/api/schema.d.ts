@@ -123,6 +123,36 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/listings/{listing_id}/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * رقمُ واتساب للإعلان، لمسجَّلٍ وحدَه
+         * @description رقمُ واتساب للإعلان — **خلف المصادقة** (قرارُ مالك المنتج، ٢٩ ديسمبر).
+         *
+         *     MELK-0008 يسمح بواتساب صراحةً ويشترط شيئاً واحداً: **«أن لا يُعرض الرقمُ
+         *     افتراضياً — فالآليةُ رضاً لا حَجر»**. فالموافقةُ على الإعلان، والكشفُ هنا.
+         *
+         *     **ولمَ مسجَّلٌ وحدَه**: القرارُ يحفظ «أن لا يتصل بالمالك ستون غريباً في
+         *     منتصف الليل». ومسارٌ عامٌّ يُفرغ الفهرسَ أرقاماً في طلباتٍ متتابعة، فيعيد
+         *     الخيارَ المرفوض من بابٍ آخر.
+         *
+         *     **ولا يُفرَّق من لم يأذن عن غير الموجود**: 404 للاثنين — والفرقُ نفسُه
+         *     معلومةٌ عن المالك.
+         */
+        get: operations["getListingContact"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/listings/{listing_id}/photos/{photo_id}": {
         parameters: {
             query?: never;
@@ -352,6 +382,11 @@ export interface components {
          * @enum {string}
          */
         KindEnum: "page_view" | "search" | "listing_view" | "save_search" | "contact_click" | "signup" | "publish_start";
+        /** @description رقمُ واتساب للإعلان — لمسجَّلٍ وحدَه. */
+        ListingContact: {
+            /** @description رقمُ واتساب كما أدخله المالك. */
+            phone: string;
+        };
         /**
          * @description إعلانٌ واحد: خصائصُه الإلزامية وصورُه وتاريخُ سعر **عقاره**.
          *
@@ -396,6 +431,8 @@ export interface components {
             area_unit: string;
             attributes: components["schemas"]["PropertyAttributes"];
             location: components["schemas"]["Location"] | null;
+            /** @description أذِن المالكُ بالتواصل عبر واتساب. الرقمُ ليس في هذه الحمولة. */
+            contact_whatsapp: boolean;
             /** @description مسارُ صورةِ الغلاف — أولى صور الإعلان، أو null إن لم تكن له صورة. */
             cover_photo: string | null;
             /** @description مساراتُ صور الإعلان بترتيب عرضها. */
@@ -459,6 +496,8 @@ export interface components {
             area_unit: string;
             attributes: components["schemas"]["PropertyAttributes"];
             location: components["schemas"]["Location"] | null;
+            /** @description أذِن المالكُ بالتواصل عبر واتساب. الرقمُ ليس في هذه الحمولة. */
+            contact_whatsapp: boolean;
             /** @description مسارُ صورةِ الغلاف — أولى صور الإعلان، أو null إن لم تكن له صورة. */
             cover_photo: string | null;
         };
@@ -753,6 +792,48 @@ export interface operations {
                 };
             };
             /** @description لا إعلانَ منشورٌ بهذا المعرّف. وغيرُ المنشور لا يُفرَّق عن غير الموجود: الفرقُ نفسُه معلومة. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض بدلاً منها شيءٌ مصنوع. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getListingContact: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                listing_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListingContact"];
+                };
+            };
+            /** @description الكشفُ للمسجَّلين — رضاً لا حَجر. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description لا إعلانَ منشورٌ بهذا المعرّف، أو لم يأذن مالكُه بواتساب. ولا يُفرَّق الحالان. */
             404: {
                 headers: {
                     [name: string]: unknown;

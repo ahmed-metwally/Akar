@@ -24,6 +24,7 @@ function summary(over: Partial<ListingSummary> = {}): ListingSummary {
     attributes: { rooms: 3, bathrooms: 2, finishing: "finished", floor: 4 },
     location: { lat: 30.5877, lon: 31.5021 },
     cover_photo: "9f1c0d2e-0000-4000-8000-00000000c0ve",
+    contact_whatsapp: true,
     ...over,
   } as ListingSummary;
 }

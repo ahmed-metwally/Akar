@@ -3,6 +3,7 @@
     GET /internal/listings            -> صفحةٌ من الإعلانات المنشورة
     GET /internal/listings/<uuid>     -> إعلانٌ واحد بهوية عقاره وتاريخ سعره
     GET /internal/listings/<uuid>/photos/<uuid> -> بايتاتُ صورةٍ واحدة
+    GET /internal/listings/<uuid>/contact -> أذِن المالكُ بواتساب؟ (بلا رقم)
     POST /internal/ownership-proof    -> قرارُ `verification` يصل، فيُنشر ما ينتظره
     GET /internal/areas               -> عقدةٌ وأبناؤها من شجرة مصر الإدارية
     GET /internal/areas/with-listings -> ما يحمل إعلاناً منشوراً، وعددُه
@@ -22,6 +23,7 @@ from catalog_listings.api.views import (
     AreaShapesView,
     AreasWithListingsView,
     AreaTreeView,
+    ListingContactView,
     ListingDetailView,
     ListingFeedView,
     ListingPhotoView,
@@ -34,6 +36,8 @@ urlpatterns = [
     # والترتيبُ مكتوبٌ كي لا يعتمد الأمرُ على تفصيلٍ في المحوّل.
     path("listings/<uuid:listing_id>/photos/<uuid:photo_id>",
          ListingPhotoView.as_view(), name="internal-listing-photo"),
+    path("listings/<uuid:listing_id>/contact",
+         ListingContactView.as_view(), name="internal-listing-contact"),
     path("listings/<uuid:listing_id>", ListingDetailView.as_view(),
          name="internal-listing-detail"),
     path("ownership-proof", OwnershipProofView.as_view(),

@@ -111,6 +111,50 @@ type Problem = { detail?: string; scope?: string; reason?: string };
  * فالنداءُ بـ`fetch` مكشوفاً — داخل هذا الملف وحدَه، حيث يسمح حارسُ البوّابة
  * الواحدة.
  */
+/**
+ * رقمُ واتساب للإعلان، أو `null` حين لم يأذن المالكُ أو لا إعلانَ بهذا
+ * المعرّف — **ولا يُفرَّق الحالان** (MELK-0008: الفرقُ نفسُه معلومة).
+ */
+/**
+ * كشفُ واتساب من المتصفح — **داخل حدِّ العميل** حيث يُسمح بالنداء الشبكيّ.
+ *
+ * ولا يكلّم البوّابةَ مباشرةً: يكلّم مسارَ الويب الذي يحمل كعكةَ الجلسة
+ * `httpOnly` عنه، فالرمزُ لا يصل حزمةَ المتصفح.
+ */
+export type Reveal =
+  | { ok: true; url: string }
+  | { ok: false; reason: "unauthenticated" | "unavailable" };
+
+/** مقصدٌ يفتحه إنسان، لا مقصدُ نداءٍ من العميل إلى خادمه. */
+const WHATSAPP = "https://wa.me/";
+
+export async function revealWhatsApp(listingId: string): Promise<Reveal> {
+  const response = await fetch(
+    `/api/listings/${encodeURIComponent(listingId)}/contact`,
+  );
+  if (response.status === 401) return { ok: false, reason: "unauthenticated" };
+  if (!response.ok) return { ok: false, reason: "unavailable" };
+  const data = (await response.json()) as { phone?: string };
+  // **الأرقامُ وحدها**: `wa.me` يرفض المسافاتِ والشرطات، و«+» تُكتب فيه ضمناً.
+  const digits = (data.phone ?? "").replace(/\D/g, "");
+  if (!digits) return { ok: false, reason: "unavailable" };
+  return { ok: true, url: `${WHATSAPP}${digits}` };
+}
+
+export async function fetchListingContact(
+  listingId: string,
+  token: string,
+): Promise<{ phone: string } | null> {
+  const { data } = await createGatewayClient().GET(
+    "/api/v1/listings/{listing_id}/contact",
+    {
+      params: { path: { listing_id: listingId } },
+      headers: { Authorization: `Bearer ${token}` },
+    },
+  );
+  return data ? { phone: data.phone } : null;
+}
+
 export async function fetchListingPhoto(
   listingId: string,
   photoId: string,
