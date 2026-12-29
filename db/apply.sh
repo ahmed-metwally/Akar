@@ -35,33 +35,33 @@ export PGCLIENTENCODING="${PGCLIENTENCODING:-UTF8}"
 # يختار المنفذ 5433 **تجنُّباً لتعارضٍ مع Postgres مثبَّت**، أي أن عدمَ
 # التثبيت متوقَّع.
 #
+# **ويُكشف بالتجربة لا بالاستجواب**: `docker ps | grep` كان يقول «لا حاويةَ
+# أصلاً» وهي تعمل منذ ساعة — جرَّبنا CRLF وتفريقَ الحالات فبقي يكذب. وكلُّ
+# استجوابٍ كهذا له طبقاتُ فشلٍ لا تُحصى (تنسيقُ الإخراج · سياقُ docker ·
+# صَدَفةٌ ترى الأمرَ وأخرى لا)، **والتجربةُ تتخطّاها جميعاً**: السؤالُ
+# «أينجح؟» لا «أتبدو ناجحة؟». وإن فشلت **طُبع خطؤها هي** بدل تخميننا.
+#
 # **والمنفذُ داخل الحاوية 5432 لا `DB_PORT`**: ذاك منفذُ المضيف المُسنَد
 # إليه. ونداءٌ من داخلها إلى 5433 لا يجد شيئاً.
 if command -v psql >/dev/null 2>&1; then
   PSQL="psql -h $DB_HOST -p $DB_PORT -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
-elif ! command -v docker >/dev/null 2>&1; then
-  echo "لا psql على الجهاز ولا docker مرئيٌّ من هذه الصدفة."
-  echo "  إن كانت القاعدة تعمل في docker فشغّل هذا من PowerShell لا من Git-Bash،"
-  echo "  أو ثبّت عميلَ PostgreSQL وضعه على PATH."
-  exit 1
-elif docker ps --format '{{.Names}}' 2>/dev/null | tr -d '\r' \
-     | grep -qx "${DB_CONTAINER:-akar-db}"; then
-  echo "psql غير مثبَّتٍ على الجهاز — أستعمل العميلَ داخل ${DB_CONTAINER:-akar-db}."
-  PSQL="docker exec -i -e PGPASSWORD=$PGPASSWORD -e PGCLIENTENCODING=$PGCLIENTENCODING"
-  PSQL="$PSQL ${DB_CONTAINER:-akar-db} psql -h 127.0.0.1 -p 5432"
-  PSQL="$PSQL -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
-elif docker ps -a --format '{{.Names}}' 2>/dev/null | tr -d '\r' \
-     | grep -qx "${DB_CONTAINER:-akar-db}"; then
-  echo "لا psql على الجهاز، وحاويةُ ${DB_CONTAINER:-akar-db} موجودةٌ لكنها واقفة:"
-  echo "    docker compose up -d db"
-  echo "  وإن أبت الإقلاع فانظر سببَه:   docker compose logs db --tail 20"
-  exit 1
 else
-  echo "لا psql على الجهاز ولا حاويةَ ${DB_CONTAINER:-akar-db} أصلاً:"
-  echo "    docker compose up -d db"
-  echo "  (من داخل D:\\Akarat — compose يقرأ .env من مجلدك الحاليّ لا من مجلد المشروع.)"
-  echo "  أو ثبّت عميلَ PostgreSQL وضعه على PATH."
-  exit 1
+  VIA_DOCKER="docker exec -i -e PGPASSWORD=$PGPASSWORD -e PGCLIENTENCODING=$PGCLIENTENCODING"
+  VIA_DOCKER="$VIA_DOCKER ${DB_CONTAINER:-akar-db} psql -h 127.0.0.1 -p 5432"
+  VIA_DOCKER="$VIA_DOCKER -U $MIGRATION_DB_USER -d $DB_NAME -v ON_ERROR_STOP=1 -q"
+  if $VIA_DOCKER -c 'select 1' >/dev/null 2>&1; then
+    echo "psql غير مثبَّتٍ على الجهاز — أستعمل العميلَ داخل ${DB_CONTAINER:-akar-db}."
+    PSQL="$VIA_DOCKER"
+  else
+    echo "لا psql على الجهاز، ونداءُ العميل داخل ${DB_CONTAINER:-akar-db} فشل:"
+    echo
+    $VIA_DOCKER -c 'select 1' 2>&1 | sed 's/^/    /' | head -8
+    echo
+    echo "  إن كانت الحاويةُ واقفة:   docker compose up -d db"
+    echo "  وإن كانت تعمل فالخطأُ أعلاه هو السبب — لا تخميناً مني."
+    echo "  أو ثبّت عميلَ PostgreSQL وضعه على PATH."
+    exit 1
+  fi
 fi
 
 echo "في انتظار قاعدة البيانات…"
