@@ -988,6 +988,36 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 /* **البلاطاتُ رماديةٌ على صفحة الخريطة** (تذكرة 281): الدبابيسُ هي ما يُبحث عنه. */
 .melk-tiles--muted { filter: grayscale(1) brightness(1.04) contrast(.92); }
 
+/* ═══ مصرُ مقسّمةً، والبحثُ بالمكان (تذكرة 281) ═══ */
+.mappage__crumbs { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
+.mappage__crumbs a { font-weight: 600; color: var(--brand-deep, #14487f); }
+.mappage__crumbs span { color: var(--muted, #667385); }
+.mapsearch { position: relative; display: flex; align-items: center; gap: 8px;
+  width: min(320px, 100%); padding: 7px 12px; border: 1px solid var(--hair, #e8e8ea);
+  border-radius: 10px; background: var(--paper, #fff); color: var(--muted, #667385); }
+.mapsearch:focus-within { border-color: var(--brand, #2b7fd4); }
+.mapsearch__input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent;
+  font: inherit; font-size: 14px; color: var(--ink, #35414f); }
+.mapsearch__list, .mapsearch__none { position: absolute; inset-inline: 0; top: calc(100% + 6px);
+  z-index: 1200; margin: 0; padding: 6px; list-style: none; border: 1px solid var(--hair, #e8e8ea);
+  border-radius: 12px; background: var(--card, #fff); box-shadow: 0 18px 40px -24px rgb(17 24 39 / .45); }
+.mapsearch__none { padding: 12px; font-size: 13px; }
+.mapsearch__list a { display: flex; justify-content: space-between; gap: 10px; padding: 8px 10px;
+  border-radius: 8px; color: var(--ink, #35414f); font-size: 14px; }
+.mapsearch__list a:hover { background: var(--mist, #f2f5f9); text-decoration: none; }
+.mapsearch__list small { color: var(--muted, #667385); }
+.melk-region { cursor: pointer; }
+.leaflet-tooltip.melk-region__label { display: flex; flex-direction: column; align-items: center;
+  padding: 3px 9px; border: 0; border-radius: 8px; background: rgb(255 255 255 / .9);
+  box-shadow: 0 4px 12px -6px rgb(17 24 39 / .5); color: var(--title, #1b2430);
+  font-size: 12px; line-height: 1.35; white-space: nowrap; pointer-events: none; }
+.leaflet-tooltip.melk-region__label::before { display: none; }
+.melk-region__label span { display: flex; flex-direction: column; align-items: center; }
+.melk-far .melk-region__label { padding: 1px 7px; border-radius: 999px; }
+.melk-far .melk-region__label b, .melk-far .melk-region__label em { display: none; }
+.melk-region__label em { font-style: normal; }
+.melk-region__label small { color: var(--brand-deep, #14487f); font-weight: 700; font-size: 11px; }
+
 /* شريطُ الأنواع فوق الخريطة: يمرّر أفقياً على العرض الضيّق بدل أن يلتفّ سطرين. */
 .mapchips { display: flex; gap: 8px; padding: 10px 20px; overflow-x: auto;
   background: var(--card, #fff); border-bottom: 1px solid var(--hair, #e8e8ea);

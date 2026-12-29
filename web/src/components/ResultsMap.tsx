@@ -62,6 +62,27 @@ export type MapListing = {
   areaLabel?: string | null;
 };
 
+/**
+ * منطقةٌ على الخريطة — محافظةٌ أو مركز (تذكرة 281).
+ *
+ * الخريطةُ تُفتح على مصر مقسّمةً، وعلى كلِّ منطقةٍ عددُ ما فيها، ونقرُها يفتحها.
+ * **فلا ألفُ دبّوسٍ متراكمٍ على بلدٍ كامل**: الدبابيسُ تظهر حين يُختار مكانٌ يُقرأ فيه.
+ */
+export type MapRegion = {
+  id: string;
+  name: string;
+  /** [حلقة][نقطة] = [lon, lat]، كما في `AreaShape.rings`. */
+  rings: [number, number][][];
+  count: number;
+  /** وجهةُ النقر. وبغيرها لا تُنقر المنطقة — المنطقةُ المفتوحةُ نفسُها. */
+  href?: string;
+  /** موضعُ الاسم الرسميُّ من المصدر، وبغيره وسطُ الحدود. */
+  lat?: number | null;
+  lon?: number | null;
+  /** المنطقةُ المختارة: حدٌّ أبرز بلا تعبئة. */
+  selected?: boolean;
+};
+
 /** دبوسٌ بلون الهوية. المرساةُ عند رأسه السفليِّ لا في وسطه.
  *
  *  **واللونُ من التوكن لا مكتوبٌ هنا**: كان ‎#714b67‎ صريحاً، فحين تغيّر
@@ -98,6 +119,8 @@ export function ResultsMap({
   fill = false,
   view = null,
   inPlace = false,
+  regions = [],
+  focus = null,
 }: {
   listings: readonly MapListing[];
   /** يُقرأ على الخادم من `TILE_URL`؛ الخاليةُ تعني «غير مضبوطة». */
@@ -115,12 +138,16 @@ export function ResultsMap({
    * البطاقة يفتح التفاصيلَ فوق الخريطة (`?listing=`) لا صفحةَ الإعلان.
    */
   inPlace?: boolean;
+  /** حدودُ المناطق وأعدادُها. وبها تُرسم الخريطةُ ولو بلا دبّوسٍ واحد. */
+  regions?: readonly MapRegion[];
+  /** حلقاتُ المكان المفتوح: الخريطةُ تُحيط به لا بالدبابيس. */
+  focus?: [number, number][][] | null;
 }) {
   const host = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const el = host.current;
-    if (!el || !listings.length || !tileUrl || !tileAttribution) return;
+    if (!el || (!listings.length && !regions.length) || !tileUrl || !tileAttribution) return;
 
     let cancelled = false;
     let map: import("leaflet").Map | null = null;
@@ -137,7 +164,7 @@ export function ResultsMap({
       // موضعٌ أوّليٌّ يُستبدَل فوراً بـ`fitBounds` على النتائج.
       // **العجلةُ تُكبّر على صفحة الخريطة وحدَها**: داخل صفحة نتائجٍ تُمرَّر، عجلةٌ
       // تُكبّر الخريطةَ تحبس التمريرَ فيها كلما مرّ المؤشّرُ فوقها.
-      map = L.map(el, { scrollWheelZoom: inPlace, attributionControl: true })
+      map = L.map(el, { scrollWheelZoom: inPlace, attributionControl: true, zoomSnap: inPlace ? 0.25 : 1 })
         .setView(view ? [view.lat, view.lng] : [26.8, 30.8], view ? view.zoom : 6);
       const streets = L.tileLayer(tileUrl, {
         attribution: tileAttribution,
@@ -161,6 +188,62 @@ export function ResultsMap({
             { collapsed: false, position: "topleft" },
           )
           .addTo(map);
+      }
+
+      // **المناطقُ تحت الدبابيس**: طبقةُ المضلّعات تحت طبقة العلامات في ليفليت،
+      // فنقرُ الدبّوس يبقى للدبّوس، ونقرُ ما حوله يفتح المنطقة.
+      const peak = Math.max(1, ...regions.map((r) => r.count));
+      const shapes = regions.map((region) => {
+        const latlngs = region.rings.map((ring) => ring.map(([lon, lat]) => [lat, lon] as [number, number]));
+        const shade = region.count ? 0.14 + 0.36 * Math.sqrt(region.count / peak) : 0.03;
+        const shape = L.polygon(latlngs, {
+          color: region.selected ? "#16314f" : "#5b6b7f",
+          weight: region.selected ? 2.6 : 1.1,
+          opacity: region.selected ? 0.95 : 0.7,
+          fillColor: "#2b7fd4",
+          fillOpacity: region.selected ? 0 : shade,
+          interactive: Boolean(region.href),
+          className: region.href ? "melk-region" : "",
+        }).addTo(map!);
+        if (region.href) {
+          const target = region.href;
+          shape.on("click", () => window.location.assign(target));
+          shape.on("mouseover", () => shape.setStyle({ weight: 2.4, color: "#16314f" }));
+          shape.on("mouseout", () => shape.setStyle({ weight: 1.1, color: "#5b6b7f" }));
+        }
+        // الاسمُ والعددُ على المنطقة نفسِها، لا في قائمةٍ تحتاج عيناً ثانية.
+        // **وحين تظهر الدبابيسُ يظهر عند المرور وحدَه**: اسمٌ ثابتٌ فوق كلِّ مركزٍ
+        // يُغطّي فقاعاتِ الأسعار، وهي ما فتح الباحثُ المكانَ ليراه.
+        if (!region.selected && listings.length) {
+          shape.bindTooltip(`${region.name} · ${region.count} عقار`, { sticky: true, direction: "top" });
+        } else if (!region.selected) {
+          const at: [number, number] =
+            region.lat != null && region.lon != null
+              ? [region.lat, region.lon]
+              : [shape.getBounds().getCenter().lat, shape.getBounds().getCenter().lng];
+          const label = document.createElement("span");
+          const name = document.createElement("b");
+          name.textContent = region.name;
+          const count = document.createElement("small");
+          const unit = document.createElement("em");
+          unit.textContent = " عقار";
+          count.append(String(region.count), unit);
+          label.append(name, count);
+          L.tooltip({ permanent: true, direction: "center", className: "melk-region__label", interactive: false })
+            .setLatLng(at)
+            .setContent(label)
+            .addTo(map!);
+        }
+        return shape;
+      });
+
+      // **وعلى البُعد العددُ وحدَه**: محافظاتُ الدلتا متلاصقة، واسمٌ لكلٍّ منها على
+      // مقياس بلدٍ كاملٍ يتراكب حتى لا يُقرأ منها شيء. والاسمُ يعود مع التكبير.
+      if (shapes.length) {
+        const live = map;
+        const far = () => el.classList.toggle("melk-far", live.getZoom() < 7);
+        live.on("zoomend", far);
+        far();
       }
 
       // **أيقونةٌ لكلِّ إعلانٍ لا واحدةٌ للجميع**: الفقاعةُ تحمل سعرَه.
@@ -187,6 +270,13 @@ export function ResultsMap({
       // والموضعُ من الرابط يغلبهما: من عاد من التفاصيل أو من الدخول يعود إلى ما كان يراه.
       if (view) {
         // فُتحت عليه أعلاه.
+      } else if (focus?.length) {
+        map.fitBounds(
+          L.polygon(focus.map((ring) => ring.map(([lon, lat]) => [lat, lon] as [number, number]))).getBounds(),
+          { padding: [24, 24] },
+        );
+      } else if (!pins.length && shapes.length) {
+        map.fitBounds(L.featureGroup(shapes).getBounds(), { padding: [12, 12] });
       } else if (pins.length === 1) map.setView([listings[0]!.lat, listings[0]!.lon], 15);
       else map.fitBounds(L.featureGroup(pins).getBounds(), { padding: [34, 34] });
 
@@ -207,9 +297,9 @@ export function ResultsMap({
     // `view` يُقرأ عند البناء وحدَه: الخريطةُ تكتبه في الرابط عند كلِّ تحريك، ولو
     // أعاد بناءها لقفزت إليه في كلِّ مرة.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listings, tileUrl, tileAttribution, satelliteUrl, satelliteAttribution, inPlace]);
+  }, [listings, tileUrl, tileAttribution, satelliteUrl, satelliteAttribution, inPlace, regions, focus]);
 
-  if (!listings.length) return null;
+  if (!listings.length && !regions.length) return null;
 
   if (!tileUrl || !tileAttribution) {
     return (

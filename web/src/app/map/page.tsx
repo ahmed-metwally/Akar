@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { MapDetailPanel, MapLoginGate } from "@/components/MapDetail";
-import { ResultsMap } from "@/components/ResultsMap";
+import { MapSearch, type MapPlace } from "@/components/MapSearch";
+import { ResultsMap, type MapRegion } from "@/components/ResultsMap";
+import { fetchAreaChildren, fetchAreaShapes, fetchGovernorates, type AreaShape } from "@/lib/api/areas";
+import { countByRegion } from "@/lib/geo";
 import { parseView } from "@/lib/map-view";
 import { TopBar } from "@/components/TopBar";
 import { lookupListing, searchForMap } from "@/lib/api/listings";
@@ -46,22 +49,70 @@ export default async function MapPage({
   const type = PROPERTY_TYPES.some((t) => t.value === typeParam) ? typeParam : undefined;
   const view = parseView(one(params.v));
   const listingId = one(params.listing);
+  const areaParam = one(params.area);
 
   // الرابطُ هو الحالة: الغرضُ والنوعُ والموضع. وكلُّ رابطٍ هنا يحفظ ما لم يغيّره.
   const href = (change: Record<string, string | undefined>) => {
     const next = new URLSearchParams();
-    const merged = { purpose: purpose === "rent" ? "rent" : undefined, type, v: one(params.v), ...change };
+    const merged = { purpose: purpose === "rent" ? "rent" : undefined, type, area: areaParam, v: one(params.v), ...change };
     for (const [k, v] of Object.entries(merged)) if (v) next.set(k, v);
     const qs = next.toString();
     return qs ? `/map?${qs}` : "/map";
   };
 
-  // **كلُّ ما وافق البحثَ لا أحدثُ عشرين** (تذكرة 281): الخريطةُ تُقرأ بالكثافة.
-  const results = await searchForMap({ purpose, type, sort: "newest" });
-  const pins = (results?.items ?? [])
+  // ═══ مصرُ مقسّمةً، ثم المكانُ المختار (تذكرة 281) ═══
+  // بلا `area`: المحافظاتُ وعلى كلٍّ عددُها، ولا دبّوس — ألفُ دبّوسٍ على بلدٍ كاملٍ
+  // كتلةٌ لا تُقرأ. ومحافظةٌ: مراكزُها ودبابيسُها. ومركزٌ: هو بين جيرانه، ودبابيسُه.
+  const [governorates, markazes, govShapes] = await Promise.all([
+    fetchGovernorates(),
+    fetchAreaChildren(undefined, "2"),
+    fetchAreaShapes({ level: 1 }),
+  ]);
+  const govById = new Map(governorates.map((g) => [g.id, g]));
+  const area = areaParam
+    ? (governorates.find((g) => g.id === areaParam) ?? markazes.find((m) => m.id === areaParam) ?? null)
+    : null;
+  const gov = area ? (area.level === 1 ? area : (govById.get(area.parent_id ?? "") ?? null)) : null;
+  // الموضعُ القديمُ لا يُفتح على مكانٍ جديد: من اختار محافظةً يريد أن يراها كلَّها.
+  const areaHref = (id: string | undefined) => href({ area: id, v: undefined, listing: undefined });
+
+  // **كلُّ ما وافق البحثَ لا أحدثُ عشرين**: الخريطةُ تُقرأ بالكثافة. وعلى مستوى
+  // مصر تُجلب كذلك — لتُعَدّ بها المحافظاتُ عدّاً يتبع الغرضَ والنوع.
+  const [results, childShapes] = await Promise.all([
+    searchForMap({ purpose, type, sort: "newest", ...(area ? { areaId: area.id } : {}) }),
+    gov ? fetchAreaShapes({ parentId: gov.id }) : Promise.resolve([] as AreaShape[]),
+  ]);
+  const points = (results?.items ?? [])
     .map(toMapView)
     .filter((m): m is NonNullable<typeof m> => m !== null);
   const total = results?.total ?? 0;
+  const pins = area ? points : [];
+
+  const layer = gov ? childShapes : govShapes;
+  const counts = countByRegion(layer, points);
+  const regions: MapRegion[] = layer.map((shape) => ({
+    id: shape.id,
+    name: shape.name_ar,
+    rings: shape.rings,
+    count: counts[shape.id] ?? 0,
+    lat: shape.lat,
+    lon: shape.lon,
+    selected: shape.id === area?.id,
+    href: shape.id === area?.id ? undefined : areaHref(shape.id),
+  }));
+  const focusShape = area
+    ? (area.level === 1 ? govShapes : childShapes).find((s) => s.id === area.id)
+    : undefined;
+
+  const places: MapPlace[] = [
+    ...governorates.map((g) => ({ id: g.id, name: g.name_ar, href: areaHref(g.id) })),
+    ...markazes.map((m) => ({
+      id: m.id,
+      name: m.name_ar,
+      parent: govById.get(m.parent_id ?? "")?.name_ar,
+      href: areaHref(m.id),
+    })),
+  ];
 
   // **التفاصيلُ فوق الخريطة، وللمسجَّل** (MELK-0056 ⑤). وجودُ الجلسة يكفي هنا:
   // ما في اللوحة عامٌّ في صفحة الإعلان، والرقمُ وحدَه تحرسه البوّابة.
@@ -75,7 +126,23 @@ export default async function MapPage({
       <TopBar current="/map" />
       <main className="mappage">
         <div className="mappage__bar">
-          <h1 className="mappage__title">الخريطة</h1>
+          {/* **أين أنا**: مصر ‹ المحافظة ‹ المركز — وكلُّ خطوةٍ رابطٌ يرجع إليها. */}
+          <nav className="mappage__crumbs" aria-label="المكان">
+            {area ? <a href={areaHref(undefined)}>مصر</a> : <h1 className="mappage__title">مصر</h1>}
+            {gov && area && area.level !== 1 ? (
+              <>
+                <span aria-hidden="true">‹</span>
+                <a href={areaHref(gov.id)}>{gov.name_ar}</a>
+              </>
+            ) : null}
+            {area ? (
+              <>
+                <span aria-hidden="true">‹</span>
+                <h1 className="mappage__title">{area.name_ar}</h1>
+              </>
+            ) : null}
+          </nav>
+          <MapSearch places={places} />
           <nav className="mappage__modes" aria-label="الغرض">
             <a className={`mappage__mode${purpose === "sale" ? " is-on" : ""}`} href={href({ purpose: undefined })}>
               للبيع
@@ -85,7 +152,9 @@ export default async function MapPage({
             </a>
           </nav>
           <p className="mappage__count">
-            {pins.length
+            {results !== null && !area && total
+              ? `${total} عقاراً في مصر — اختر محافظةً من الخريطة أو من البحث`
+              : pins.length
               ? pins.length < total
                 ? `${pins.length} من ${total} عقاراً على الخريطة`
                 : `${pins.length} عقاراً على الخريطة`
@@ -93,7 +162,10 @@ export default async function MapPage({
                 ? "تعذّر الوصولُ إلى الخدمة الآن"
                 : "لا عقاراتٍ معروضةً بهذا البحث"}
           </p>
-          <a className="mappage__list" href={`/listings?purpose=${purpose}${type ? `&type=${type}` : ""}`}>
+          <a
+            className="mappage__list"
+            href={`/listings?purpose=${purpose}${type ? `&type=${type}` : ""}${area ? `&area_id=${area.id}` : ""}`}
+          >
             عرضُ القائمة
           </a>
         </div>
@@ -125,6 +197,8 @@ export default async function MapPage({
             fill
             inPlace
             view={view}
+            regions={regions}
+            focus={focusShape?.rings ?? null}
           />
           {listingId && signedIn && detail ? (
             <MapDetailPanel listing={detail} closeHref={closeHref} />
