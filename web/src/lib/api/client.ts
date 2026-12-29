@@ -68,3 +68,94 @@ export async function postVisitEvent(body: VisitEventBody): Promise<VisitAck | n
     return null;
   }
 }
+
+// ═════════════ التسجيل (تذكرة #252 · #65) ═════════════
+//
+// **نداءا خادمٍ لا متصفّح**: الصفحةُ تُرسل نموذجاً إلى مُعالِجٍ على أصلِنا،
+// والمُعالِجُ ينادي البوّابةَ بالعميل المولَّد. فالرمزُ لا يمرّ بالمتصفح، ولا
+// يُحقَن عنوانُ البوّابة في حزمته.
+//
+// **ولا يُعاد نصُّ الجارة إلى الصفحة**: الحالةُ تُترجَم إلى رمزٍ مُعدَّد
+// (`RegistrationFailure`) تُصيِّره الشاشةُ بنصِّها. ونصٌّ يأتي من الشبكة ويُكتب
+// في الصفحة بابُ حقنٍ، **والتفريقُ الذي تطلبه التذكرة يبقى**: حدُّ الرقم غيرُ
+// حدِّ الجهاز، وتعطُّلُ المزوّد غيرُ الرمزِ الخاطئ.
+
+export type RegistrationFailure =
+  | "bad_phone"
+  | "rate_phone"
+  | "rate_device"
+  | "provider_down"
+  | "invalid_code"
+  | "unavailable";
+
+export type StartResult =
+  | { ok: true; challengeId: string; expiresIn: number }
+  | { ok: false; failure: RegistrationFailure };
+
+export type VerifyResult =
+  | { ok: true; accountId: string; accessToken: string; created: boolean }
+  | { ok: false; failure: RegistrationFailure };
+
+/** ما تُرجعه البوّابةُ عند الرفض: `detail` دائماً، و`scope`/`reason` بحسبها. */
+type Problem = { detail?: string; scope?: string; reason?: string };
+
+export async function startRegistration(
+  phone: string,
+  deviceHash: string,
+): Promise<StartResult> {
+  const { data, error, response } = await createGatewayClient().POST(
+    "/api/v1/registration/start",
+    { body: { phone, device_hash: deviceHash } },
+  );
+  if (data) {
+    return { ok: true, challengeId: data.challenge_id, expiresIn: data.expires_in };
+  }
+  const problem = (error ?? {}) as Problem;
+  if (response?.status === 429) {
+    // **و`scope` هو الفرق**: «جرّب بعد قليل» على الرقم غيرُها على الجهاز —
+    // والثانيةُ تعني أن الجهازَ نفسَه بلغ الحدَّ بأرقامٍ عدة.
+    return { ok: false, failure: problem.scope === "device" ? "rate_device" : "rate_phone" };
+  }
+  if (response?.status === 503) return { ok: false, failure: "provider_down" };
+  if (response?.status === 400) return { ok: false, failure: "bad_phone" };
+  return { ok: false, failure: "unavailable" };
+}
+
+export type VerifyInput = {
+  challengeId: string;
+  code: string;
+  givenName: string;
+  fatherName: string;
+  grandfatherName: string;
+  familyName: string;
+  accountType: "owner" | "developer";
+};
+
+export async function verifyRegistration(input: VerifyInput): Promise<VerifyResult> {
+  const { data, response } = await createGatewayClient().POST(
+    "/api/v1/registration/verify",
+    {
+      body: {
+        challenge_id: input.challengeId,
+        code: input.code,
+        given_name: input.givenName,
+        father_name: input.fatherName,
+        grandfather_name: input.grandfatherName,
+        family_name: input.familyName,
+        account_type: input.accountType,
+      },
+    },
+  );
+  if (data) {
+    return {
+      ok: true,
+      accountId: data.account_id,
+      accessToken: data.access_token,
+      created: data.created,
+    };
+  }
+  // **ورمزٌ خاطئٌ ومنتهٍ ومُستهلَكٌ واحد**: الجارةُ لا تُفرّقها بقصد، فلا
+  // تُفرَّق هنا — وتفريقُها يقول للمحاوِل أيَّ طرفٍ أصاب.
+  if (response?.status === 400) return { ok: false, failure: "invalid_code" };
+  return { ok: false, failure: "unavailable" };
+}

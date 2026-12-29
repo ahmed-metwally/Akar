@@ -352,6 +352,73 @@ paths:
         '503':
           description: A service behind the Gateway could not be reached, so the request
             could not be authorised. Nobody is let through.
+  /api/v1/registration/start:
+    post:
+      operationId: startRegistration
+      description: 'يبدأ التسجيل: رقمٌ وبصمةُ جهازٍ ⟵ تحدٍّ.'
+      summary: يبدأ التسجيل برقم موبايل، ويُرسل رمزاً لمرة واحدة
+      tags:
+      - registration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationStartRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationStart'
+          description: ''
+        '400':
+          description: رقمٌ غيرُ صالح أو بصمةُ جهازٍ ناقصة.
+        '429':
+          description: 'تجاوزُ الحدّ. و`scope` يقول: الرقمُ أم الجهاز.'
+        '503':
+          description: تعطُّلُ مزوّد الرسائل — **ولا تسجيلَ جديد**. و`reason` يسمّي
+            السبب.
+  /api/v1/registration/verify:
+    post:
+      operationId: verifyRegistration
+      description: |-
+        يُتمّ التسجيل: رمزٌ واسمٌ رباعيٌّ ونوعُ حساب ⟵ حسابٌ ورمزُ وصول.
+
+        **ورسالةُ الرمز واحدةٌ للخاطئ والمنتهي والمُستهلَك** في الجارة بقصد، ولا
+        تُفصَّل هنا: تفريقُها يقول للمحاوِل أيَّ طرفٍ أصاب.
+      summary: يتحقق من الرمز ويُنشئ الحساب بالاسم الرباعي ونوعه
+      tags:
+      - registration
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegistrationVerifyRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationVerify'
+          description: ''
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegistrationVerify'
+          description: ''
+        '400':
+          description: رمزٌ غيرُ صالح أو منتهٍ، أو حقلٌ ناقص. **ورسالةٌ واحدةٌ للثلاثة
+            بقصد.**
+        '503':
+          description: الوحدةُ خلف الـ Gateway لم تُجب، فلا نتائجَ تُعرض. ولا يُعرض
+            بدلاً منها شيءٌ مصنوع.
   /api/v1/visits:
     post:
       operationId: recordVisitEvent
@@ -399,6 +466,14 @@ components:
           description: The account this access token belongs to.
       required:
       - account_id
+    AccountTypeEnum:
+      enum:
+      - owner
+      - developer
+      type: string
+      description: |-
+        * `owner` - owner
+        * `developer` - developer
     AreaCount:
       type: object
       description: |-
@@ -767,6 +842,81 @@ components:
       - finishing
       - floor
       - rooms
+    RegistrationStart:
+      type: object
+      properties:
+        challenge_id:
+          type: string
+          format: uuid
+        expires_in:
+          type: integer
+      required:
+      - challenge_id
+      - expires_in
+    RegistrationStartRequestRequest:
+      type: object
+      properties:
+        phone:
+          type: string
+          minLength: 1
+          maxLength: 32
+        device_hash:
+          type: string
+          minLength: 1
+          maxLength: 128
+      required:
+      - device_hash
+      - phone
+    RegistrationVerify:
+      type: object
+      properties:
+        account_id:
+          type: string
+          format: uuid
+        access_token:
+          type: string
+        created:
+          type: boolean
+      required:
+      - access_token
+      - account_id
+      - created
+    RegistrationVerifyRequestRequest:
+      type: object
+      properties:
+        challenge_id:
+          type: string
+          format: uuid
+        code:
+          type: string
+          minLength: 1
+          maxLength: 16
+        given_name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        father_name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        grandfather_name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        family_name:
+          type: string
+          minLength: 1
+          maxLength: 64
+        account_type:
+          $ref: '#/components/schemas/AccountTypeEnum'
+      required:
+      - account_type
+      - challenge_id
+      - code
+      - family_name
+      - father_name
+      - given_name
+      - grandfather_name
     VisitAck:
       type: object
       description: |-
