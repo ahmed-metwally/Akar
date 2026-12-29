@@ -237,6 +237,15 @@ print("\n=== 6. والنشرُ يُمنع — ورسالتان لأن العلا
 
 PROP_AREA = scalar("select id from catalog.admin_area where level = 2"
                    " order by id limit 1")
+# **واسمُ المركز يُقرأ من العقدة نفسِها لا يُكتب نصّاً.** كنتُ ثبّتُّ «أبوكبير»
+# بينما العقدةُ تُقرأ من الشجرة، فسقط الفحصُ في CI بـ`CheckViolation: المركزُ
+# «أبوكبير» لا يوافق العقدة EG001001` — وقيمتان إحداهما من البيانات والأخرى من
+# يدي تتباعدان كلَّما تغيّرت الشجرة.
+#
+# **ومنذ #273 يُشتقُّ المركزُ من العقدة** ولا يُقيَّد بمعجم الشرقية، فقراءتُه من
+# `name_ar` هي عينُ ما تفعله القاعدة.
+PROP_MARKAZ = scalar("select name_ar from catalog.admin_area where id = %s",
+                     PROP_AREA)
 
 # **واسمُ الحساب يُكتب بالشكل القائم، لا بشكلٍ مُفترَض.** الأجزاءُ الأربعةُ
 # تأتي مع #190، وقبله يحمل `app_user` عمودَ `display_name` وحدَه. **وجلساتٌ
@@ -289,10 +298,10 @@ try:
             "insert into catalog.property (owner_id, type, markaz, area_id,"
             " area_size, area_unit, location, approx_radius_m, attributes,"
             " public_listing_count, entered_by, entered_at, created_at)"
-            " values (%s,'apartment','أبوكبير',%s,120,'sqm',"
+            " values (%s,'apartment',%s,%s,120,'sqm',"
             "   public.st_point(31.67,30.72)::public.geography,500,'{}'::jsonb,1,"
             "   %s, now(), now()) returning id",
-            (owner, PROP_AREA, owner))
+            (owner, PROP_MARKAZ, PROP_AREA, owner))
         prop = c.fetchone()[0]
         c.execute("insert into listings.listing (property_id, owner_id, purpose,"
                   " price, ownership_proven) values (%s,%s,'sale',1000000,true)"
@@ -347,10 +356,10 @@ try:
             "insert into catalog.property (owner_id, type, markaz, area_id,"
             " area_size, area_unit, location, approx_radius_m, attributes,"
             " public_listing_count, entered_by, entered_at, created_at)"
-            " values (%s,'apartment','أبوكبير',%s,120,'sqm',"
+            " values (%s,'apartment',%s,%s,120,'sqm',"
             "   public.st_point(31.67,30.72)::public.geography,500,'{}'::jsonb,1,"
             "   %s, now(), now()) returning id",
-            (owner, PROP_AREA, owner))
+            (owner, PROP_MARKAZ, PROP_AREA, owner))
         prop = c.fetchone()[0]
         c.execute("insert into listings.listing (property_id, owner_id, purpose,"
                   " price, ownership_proven) values (%s,%s,'sale',1000000,true)"
@@ -380,7 +389,7 @@ try:
                   " where level = 2 order by id limit 1")
         mk_id, mk_gov = c.fetchone()
     full = {"area_id": mk_id, "area_path": [mk_gov, mk_id],
-            "markaz": "أبوكبير", "property_type": "apartment"}
+            "markaz": PROP_MARKAZ, "property_type": "apartment"}
     for missing in ("area_id", "area_path", "markaz", "property_type"):
         vals = dict(full)
         vals[missing] = None
