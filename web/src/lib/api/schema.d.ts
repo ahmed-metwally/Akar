@@ -896,7 +896,7 @@ export interface operations {
                 page?: number;
                 /** @description عددُ العناصر في الصفحة. */
                 page_size?: number;
-                /** @description من معجم `catalog`: apartment · house · villa · building_land · farm_land · shop. */
+                /** @description قسمٌ من معجم `catalog` (MELK-0057): apartment · house · villa · building · building_land · farm_land · shop · pharmacy · office · studio · room · kiosk · rest_house · warehouse · compound · workshop · farm · factory · station · tower. */
                 property_type?: string;
                 /** @description `sale` أو `rent`. */
                 purpose?: string;

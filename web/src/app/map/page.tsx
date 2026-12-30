@@ -182,7 +182,7 @@ export default async function MapPage({
               className={`mapchips__chip${type === t.value ? " is-on" : ""}`}
               href={href({ type: t.value })}
             >
-              {t.label}
+              {`${t.plural} ${purpose === "rent" ? "للإيجار" : "للبيع"}`}
             </a>
           ))}
         </nav>
