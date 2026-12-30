@@ -1033,18 +1033,24 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   font: inherit; font-weight: 700; color: var(--on-dark, #fff); background: var(--brand-deep, #14487f); }
 .mapfilters__clear { font-size: 13px; color: var(--muted, #667385); }
 
-/* أيقوناتُ الأقسام والخصائص (تذكرة 286): بجانب النصّ لا فوقه، وبلونه. */
-.mapchips__chip { display: inline-flex; align-items: center; gap: 7px; }
+/* أيقوناتُ الأقسام والخصائص (تذكرة 286 · 288): **كبيرةٌ وفي دائرةٍ ملوّنة** — بحجم
+   النصّ كانت ١٦ بكسلاً بخطٍّ رفيع، فلا تُقرأ أشكالُها، وقال مالكُ المنتج «غير معبّرة». */
+.mapchips__chip { display: inline-flex; align-items: center; gap: 8px; padding-block: 5px; }
+.mapchips__chip .melk-icon { flex: none; color: var(--brand-deep, #14487f); }
+.mapchips__chip.is-on .melk-icon { color: currentColor; }
 .mapchips, .mappage__bar { flex: none; }
-.lcard__title { display: inline-flex; align-items: center; gap: 7px; }
-.lcard__title .melk-icon { flex: none; color: var(--brand-deep, #14487f); }
-.mapchips__chip .melk-icon { flex: none; opacity: .85; }
-.facts dt { display: inline-flex; align-items: center; gap: 6px; }
-.facts dt .melk-icon { flex: none; color: var(--brand-deep, #14487f); }
+.facts dt { display: inline-flex; align-items: center; gap: 8px; }
+.facts dt .melk-icon { flex: none; box-sizing: content-box; width: 20px; height: 20px; padding: 7px;
+  border-radius: 999px; color: var(--brand-deep, #14487f); background: rgb(43 127 212 / .1); }
+.lcard__title { display: inline-flex; align-items: center; gap: 8px; }
+.lcard__title .melk-icon { flex: none; box-sizing: content-box; width: 20px; height: 20px; padding: 6px;
+  border-radius: 10px; color: var(--brand-deep, #14487f); background: rgb(43 127 212 / .1); }
+.lcard .melk-icon { color: var(--brand-deep, #14487f); }
 .mapdetail__kind { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.mapdetail__kind .melk-icon { width: 22px; height: 22px; color: var(--brand-deep, #14487f); }
 .melk-peek__facts { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .melk-peek__facts span { display: inline-flex; align-items: center; gap: 4px; }
-.melk-peek__facts svg { flex: none; color: var(--brand-deep, #14487f); }
+.melk-peek__facts svg { flex: none; width: 16px; height: 16px; color: var(--brand-deep, #14487f); }
 
 .melk-region { cursor: pointer; }
 .leaflet-tooltip.melk-region__label { display: flex; flex-direction: column; align-items: center;
