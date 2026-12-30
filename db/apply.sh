@@ -74,6 +74,10 @@ POST_SERVICE_SERIES=(
   # و0013 محجوزٌ لـ#162 في فرعٍ لم يُدمج بعد.
   db/migrations/0012_outbox_and_consumed.sql
 
+  # وبعدها: أقسامُ العقارات (MELK-0057 · #284). 0013–0015 محجوزةٌ لـ#162 و#276
+  # و#279 في فروعٍ لم تُدمج، فأخذت هذه 0016.
+  db/migrations/0016_property_sections.sql
+
   # **و`0012_registration_limit_settings` سقطت مع مسار الرمز** (MELK-0042: OTP غيرُ
   # مستخدم). لم تدخل `main`، فلا قاعدةَ مشتركةٌ تحملها.
 )

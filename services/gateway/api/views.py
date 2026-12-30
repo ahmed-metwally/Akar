@@ -179,8 +179,12 @@ class ListingSearchView(APIView):
             OpenApiParameter("min_area", str, description="أقلُّ مساحة."),
             OpenApiParameter("max_area", str, description="أكبرُ مساحة."),
             OpenApiParameter("property_type", str,
-                             description="من معجم `catalog`: apartment · house · "
-                                         "villa · building_land · farm_land · shop."),
+                             description="قسمٌ من معجم `catalog` (MELK-0057): "
+                                         "apartment · house · villa · building · "
+                                         "building_land · farm_land · shop · pharmacy · "
+                                         "office · studio · room · kiosk · rest_house · "
+                                         "warehouse · compound · workshop · farm · "
+                                         "factory · station · tower."),
             OpenApiParameter("min_price", str, description="أدنى سعرٍ مقبول."),
             OpenApiParameter("max_price", str, description="أقصى سعرٍ مقبول."),
             OpenApiParameter("page", int, description="رقمُ الصفحة، يبدأ من واحد."),

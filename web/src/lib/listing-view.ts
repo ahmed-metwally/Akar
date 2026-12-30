@@ -4,15 +4,13 @@ import { compactPrice, formatArea, formatPrice } from "@/lib/display";
 import type { Purpose } from "@/lib/display";
 import type { ListingCardView } from "@/components/ListingCard";
 import { requiredField } from "@/lib/contract-guard";
+import { PROPERTY_TYPES } from "@/lib/search-filters";
 
-const TYPE_LABEL: Record<string, string> = {
-  apartment: "شقة",
-  house: "بيت",
-  villa: "فيلا",
-  building_land: "أرض بناء",
-  farm_land: "أرض زراعية",
-  shop: "محل",
-};
+// **من القائمة نفسِها لا نسخةٌ ثانية**: كانت ستَّ كلماتٍ مكتوبةً هنا وفي المرشِّحات،
+// فقسمٌ يُضاف هناك يظهر هنا بقيمته الإنجليزية («pharmacy في الزقازيق»).
+const TYPE_LABEL: Record<string, string> = Object.fromEntries(
+  PROPERTY_TYPES.map((t) => [t.value, t.label]),
+);
 
 const UNIT_LABEL: Record<string, string> = { sqm: "م²", feddan: "فدان" };
 

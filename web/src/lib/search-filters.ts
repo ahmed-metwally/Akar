@@ -14,13 +14,34 @@
  * المعجم، و«أرض» واحدةٌ تقابل قيمتين. فكان البحثُ سيرجع فارغاً لأحدها ويُقرأ
  * «لا عقارَ من هذا النوع» — وهو كذبٌ لا خطأ.
  */
+/**
+ * **وصار عشرين قسماً** (MELK-0057 · `db/migrations/0016`): أقسامُ السوق كما يبحث بها
+ * الناس — «شقق للبيع»، «محلات للإيجار»، «أكشاك للإيجار». والترتيبُ ترتيبُ الطلب:
+ * السكنيُّ أولاً، ثم التجاريّ، ثم ما يقلّ البحثُ عنه.
+ *
+ * **والجمعُ مكتوبٌ لا مُشتقّ**: «فيلا» تُجمع «فلل» و«كشك» «أكشاك» — لا قاعدةَ تولّدها.
+ */
 export const PROPERTY_TYPES = [
-  { value: "apartment", label: "شقة" },
-  { value: "house", label: "بيت" },
-  { value: "villa", label: "فيلا" },
-  { value: "building_land", label: "أرض بناء" },
-  { value: "farm_land", label: "أرض زراعية" },
-  { value: "shop", label: "محل" },
+  { value: "apartment", label: "شقة", plural: "شقق" },
+  { value: "villa", label: "فيلا", plural: "فلل" },
+  { value: "house", label: "بيت", plural: "بيوت" },
+  { value: "building", label: "عمارة", plural: "عمارات" },
+  { value: "building_land", label: "أرض بناء", plural: "أراضي بناء" },
+  { value: "farm_land", label: "أرض زراعية", plural: "أراضٍ زراعية" },
+  { value: "shop", label: "محل", plural: "محلات" },
+  { value: "pharmacy", label: "صيدلية", plural: "صيدليات" },
+  { value: "office", label: "مكتب إداري", plural: "مكاتب إدارية" },
+  { value: "studio", label: "استوديو", plural: "استوديوهات" },
+  { value: "room", label: "غرفة", plural: "غرف" },
+  { value: "rest_house", label: "استراحة", plural: "استراحات" },
+  { value: "kiosk", label: "كشك", plural: "أكشاك" },
+  { value: "warehouse", label: "مستودع", plural: "مستودعات" },
+  { value: "compound", label: "مجمع", plural: "مجمعات" },
+  { value: "workshop", label: "ورشة", plural: "ورش" },
+  { value: "farm", label: "مزرعة", plural: "مزارع" },
+  { value: "factory", label: "مصنع", plural: "مصانع" },
+  { value: "station", label: "محطة", plural: "محطات" },
+  { value: "tower", label: "برج", plural: "أبراج" },
 ] as const;
 
 export const BUDGET_BANDS = [

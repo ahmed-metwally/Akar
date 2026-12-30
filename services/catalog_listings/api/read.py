@@ -42,9 +42,12 @@ MANDATORY_ATTRIBUTES = ("rooms", "bathrooms", "finishing", "floor")
 # معجمُ أنواع العقار هو معجمُ القاعدة (`property_type` في `0001_init.sql`)، لا
 # قائمةً تُكتب في الواجهة. وقيمةٌ خارجه تُرَدّ عند الحدّ بدل أن تُرسَل استعلاماً
 # يرجع فارغاً فيبدو كأن لا عقارَ من ذلك النوع.
-PROPERTY_TYPES = frozenset(
-    {"apartment", "house", "villa", "building_land", "farm_land", "shop"}
-)
+# وصار عشرين قسماً بـMELK-0057 (`db/migrations/0016`).
+PROPERTY_TYPES = frozenset({
+    "apartment", "house", "villa", "building", "building_land", "farm_land",
+    "shop", "pharmacy", "office", "studio", "room", "kiosk", "rest_house",
+    "warehouse", "compound", "workshop", "farm", "factory", "station", "tower",
+})
 
 
 def _page_size(requested) -> int:

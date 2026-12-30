@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { MapDetailPanel, MapLoginGate } from "@/components/MapDetail";
+import { MapFilters, type MapFilterState } from "@/components/MapFilters";
 import { MapSearch, type MapPlace } from "@/components/MapSearch";
 import { ResultsMap, type MapRegion } from "@/components/ResultsMap";
 import { fetchAreaChildren, fetchAreaShapes, fetchGovernorates, type AreaShape } from "@/lib/api/areas";
@@ -9,7 +10,7 @@ import { parseView } from "@/lib/map-view";
 import { TopBar } from "@/components/TopBar";
 import { lookupListing, searchForMap } from "@/lib/api/listings";
 import { toMapView } from "@/lib/listing-view";
-import { PROPERTY_TYPES } from "@/lib/search-filters";
+import { FINISHING_KINDS, PROPERTY_TYPES } from "@/lib/search-filters";
 import { SESSION_COOKIE } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -19,6 +20,11 @@ export const metadata: Metadata = {
 
 type Params = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
+/** رقمٌ موجبٌ صحيحٌ أو لا شيء — الحقلُ الفارغُ من النموذج يصل `""`. */
+const count = (v: string | string[] | undefined) => {
+  const raw = one(v);
+  return raw && /^[1-9]\d{0,9}$/.test(raw) ? raw : undefined;
+};
 
 /**
  * الخريطةُ صفحةٌ قائمةٌ بذاتها (تذكرة 269).
@@ -50,11 +56,37 @@ export default async function MapPage({
   const view = parseView(one(params.v));
   const listingId = one(params.listing);
   const areaParam = one(params.area);
+  const finishingParam = one(params.finishing);
+  const filters: MapFilterState = {
+    purpose,
+    type,
+    area: areaParam,
+    minPrice: count(params.min_price),
+    maxPrice: count(params.max_price),
+    minArea: count(params.min_area),
+    maxArea: count(params.max_area),
+    rooms: count(params.rooms),
+    baths: count(params.baths),
+    finishing: FINISHING_KINDS.some((f) => f.value === finishingParam) ? finishingParam : undefined,
+  };
 
   // الرابطُ هو الحالة: الغرضُ والنوعُ والموضع. وكلُّ رابطٍ هنا يحفظ ما لم يغيّره.
   const href = (change: Record<string, string | undefined>) => {
     const next = new URLSearchParams();
-    const merged = { purpose: purpose === "rent" ? "rent" : undefined, type, area: areaParam, v: one(params.v), ...change };
+    const merged = {
+      purpose: purpose === "rent" ? "rent" : undefined,
+      type,
+      area: areaParam,
+      min_price: filters.minPrice,
+      max_price: filters.maxPrice,
+      min_area: filters.minArea,
+      max_area: filters.maxArea,
+      rooms: filters.rooms,
+      baths: filters.baths,
+      finishing: filters.finishing,
+      v: one(params.v),
+      ...change,
+    };
     for (const [k, v] of Object.entries(merged)) if (v) next.set(k, v);
     const qs = next.toString();
     return qs ? `/map?${qs}` : "/map";
@@ -79,7 +111,19 @@ export default async function MapPage({
   // **كلُّ ما وافق البحثَ لا أحدثُ عشرين**: الخريطةُ تُقرأ بالكثافة. وعلى مستوى
   // مصر تُجلب كذلك — لتُعَدّ بها المحافظاتُ عدّاً يتبع الغرضَ والنوع.
   const [results, childShapes] = await Promise.all([
-    searchForMap({ purpose, type, sort: "newest", ...(area ? { areaId: area.id } : {}) }),
+    searchForMap({
+      purpose,
+      type,
+      sort: "newest",
+      minPrice: filters.minPrice,
+      maxPrice: filters.maxPrice,
+      minArea: filters.minArea,
+      maxArea: filters.maxArea,
+      minRooms: filters.rooms,
+      minBathrooms: filters.baths,
+      finishing: filters.finishing,
+      ...(area ? { areaId: area.id } : {}),
+    }),
     gov ? fetchAreaShapes({ parentId: gov.id }) : Promise.resolve([] as AreaShape[]),
   ]);
   const points = (results?.items ?? [])
@@ -143,6 +187,13 @@ export default async function MapPage({
             ) : null}
           </nav>
           <MapSearch places={places} />
+          <MapFilters
+            state={filters}
+            clearHref={href({
+              type: undefined, min_price: undefined, max_price: undefined, min_area: undefined,
+              max_area: undefined, rooms: undefined, baths: undefined, finishing: undefined,
+            })}
+          />
           <nav className="mappage__modes" aria-label="الغرض">
             <a className={`mappage__mode${purpose === "sale" ? " is-on" : ""}`} href={href({ purpose: undefined })}>
               للبيع
@@ -182,7 +233,7 @@ export default async function MapPage({
               className={`mapchips__chip${type === t.value ? " is-on" : ""}`}
               href={href({ type: t.value })}
             >
-              {t.label}
+              {`${t.plural} ${purpose === "rent" ? "للإيجار" : "للبيع"}`}
             </a>
           ))}
         </nav>
