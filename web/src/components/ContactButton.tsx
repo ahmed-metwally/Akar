@@ -1,11 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { revealWhatsApp } from "@/lib/api/client";
-import { WhatsAppIcon } from "./icons";
+import { revealContact, type ContactChannel } from "@/lib/api/client";
+import { PhoneIcon, WhatsAppIcon } from "./icons";
 
 /**
- * التواصلُ عبر واتساب.
+ * التواصلُ عبر واتساب أو مكالمة — زرّان بجوار بعضهما، والرقمُ واحد (تذكرة 292).
  *
  * **والرقمُ لا يصل البطاقةَ قطّ.** البطاقةُ تحمل «للإعلان رقمٌ» (نعم/لا، MELK-0056)، والرقمُ
  * يُطلب عند الضغط من مسارٍ **خلف المصادقة** — فلا يُرسَل رقمُ المالك إلى كلِّ
@@ -27,7 +27,7 @@ export function ContactButton({
 }) {
   const [busy, setBusy] = useState(false);
 
-  // لا رقمَ للإعلان: لا زرَّ واتساب — ولا وعدَ بمراسلةٍ غيرِ مبنيّة.
+  // لا رقمَ للإعلان: لا واتساب ولا اتصال — ولا وعدَ بمراسلةٍ غيرِ مبنيّة.
   if (!whatsapp) {
     return (
       <a className="lcard__cta" href={href}>
@@ -36,16 +36,18 @@ export function ContactButton({
     );
   }
 
-  async function open() {
+  async function open(channel: ContactChannel) {
     setBusy(true);
     try {
-      const reveal = await revealWhatsApp(id);
+      const reveal = await revealContact(id, channel);
       if (reveal.ok) {
-        window.open(reveal.url, "_blank", "noopener,noreferrer");
+        // المكالمةُ يفتحها تطبيقُ الهاتف في نفس النافذة؛ وواتساب في نافذةٍ جديدة.
+        if (channel === "call") window.location.href = reveal.url;
+        else window.open(reveal.url, "_blank", "noopener,noreferrer");
         return;
       }
       // **التسجيلُ ثم العودةُ إلى الإعلان**، لا إلى الرئيسية: من ضغط «واتساب»
-      // يريد هذا الإعلانَ بعينه. وما عدا ذلك يُفتح الإعلانُ بلا رسالةِ عطب.
+      // أو «اتصال» يريد هذا الإعلانَ بعينه. وما عدا ذلك يُفتح الإعلانُ بلا رسالةِ عطب.
       window.location.href =
         reveal.reason === "unauthenticated"
           ? `/register?next=${encodeURIComponent(href)}`
@@ -56,9 +58,15 @@ export function ContactButton({
   }
 
   return (
-    <button type="button" className="lcard__wa" onClick={open} disabled={busy}>
-      <WhatsAppIcon size={18} />
-      <span>واتساب</span>
-    </button>
+    <div className="lcard__contact">
+      <button type="button" className="lcard__wa" onClick={() => open("whatsapp")} disabled={busy}>
+        <WhatsAppIcon size={18} />
+        <span>واتساب</span>
+      </button>
+      <button type="button" className="lcard__call" onClick={() => open("call")} disabled={busy}>
+        <PhoneIcon size={18} />
+        <span>اتصال</span>
+      </button>
+    </div>
   );
 }

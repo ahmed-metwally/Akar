@@ -492,7 +492,15 @@ describe("ListingCard — الصورةُ والشرائطُ والسعر", () =>
     const { container } = render(<ListingCard listing={listing} />);
     expect(container.querySelector(".lcard__wa")).not.toBeNull();
     expect(container.innerHTML).not.toContain("wa.me");
+    expect(container.innerHTML).not.toContain("tel:");
     expect(container.innerHTML).not.toMatch(/\+?20\d{8,}/);
+  });
+
+  it("وزرُّ «اتصال» بجوار واتساب — في نفس الصفّ (تذكرة 292)", () => {
+    const { container } = render(<ListingCard listing={listing} />);
+    const row = container.querySelector(".lcard__contact")!;
+    expect(row.querySelector(".lcard__wa")).not.toBeNull();
+    expect(row.querySelector(".lcard__call")!.textContent).toBe("اتصال");
   });
 
   it("وبلا إذنٍ من المالك لا زرَّ واتساب، ولا وعدَ بمراسلةٍ غيرِ مبنيّة", () => {
@@ -500,6 +508,7 @@ describe("ListingCard — الصورةُ والشرائطُ والسعر", () =>
       <ListingCard listing={{ ...listing, whatsapp: false }} />,
     );
     expect(container.querySelector(".lcard__wa")).toBeNull();
+    expect(container.querySelector(".lcard__call")).toBeNull();
     expect(container.querySelector(".lcard__cta")!.textContent).toBe("التفاصيل");
   });
 

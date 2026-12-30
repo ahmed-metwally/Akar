@@ -117,7 +117,13 @@ export type Reveal =
 /** مقصدٌ يفتحه إنسان، لا مقصدُ نداءٍ من العميل إلى خادمه. */
 const WHATSAPP = "https://wa.me/";
 
-export async function revealWhatsApp(listingId: string): Promise<Reveal> {
+/** الوسيلتان خارج المنصة (MELK-0056 ⑦): واتساب أو مكالمة — والرقمُ واحد. */
+export type ContactChannel = "whatsapp" | "call";
+
+export async function revealContact(
+  listingId: string,
+  channel: ContactChannel,
+): Promise<Reveal> {
   const response = await fetch(
     `/api/listings/${encodeURIComponent(listingId)}/contact`,
   );
@@ -127,7 +133,10 @@ export async function revealWhatsApp(listingId: string): Promise<Reveal> {
   // **الأرقامُ وحدها**: `wa.me` يرفض المسافاتِ والشرطات، و«+» تُكتب فيه ضمناً.
   const digits = (data.phone ?? "").replace(/\D/g, "");
   if (!digits) return { ok: false, reason: "unavailable" };
-  return { ok: true, url: `${WHATSAPP}${digits}` };
+  return {
+    ok: true,
+    url: channel === "call" ? `tel:+${digits}` : `${WHATSAPP}${digits}`,
+  };
 }
 
 export async function fetchListingContact(
