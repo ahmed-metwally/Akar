@@ -74,12 +74,18 @@ POST_SERVICE_SERIES=(
   # و0013 محجوزٌ لـ#162 في فرعٍ لم يُدمج بعد.
   db/migrations/0012_outbox_and_consumed.sql
 
+  # **و`0012_registration_limit_settings` سقطت مع مسار الرمز** (MELK-0042: OTP غيرُ
+  # مستخدم). لم تدخل `main`، فلا قاعدةَ مشتركةٌ تحملها.
+
+  # وبعده بقصد كذلك: يبذر في `payments.setting` الذي يُنشئه 0008، وفي
+  # `payments.method_fee` الذي تُنشئه `payments/0002_payment.sql` (MELK-0055).
+  # **ورقمُه 0015**: 0013 محجوزٌ لـ#162 أعلاه، و0014 فتحه `fix/0012-collision`
+  # للرقم الذي سقط — والتفصيلُ في ترويسة الملف.
+  db/migrations/0015_listing_fee_and_method_fees.sql
+
   # وبعدها: أقسامُ العقارات (MELK-0057 · #284). 0013–0015 محجوزةٌ لـ#162 و#276
   # و#279 في فروعٍ لم تُدمج، فأخذت هذه 0016.
   db/migrations/0016_property_sections.sql
-
-  # **و`0012_registration_limit_settings` سقطت مع مسار الرمز** (MELK-0042: OTP غيرُ
-  # مستخدم). لم تدخل `main`، فلا قاعدةَ مشتركةٌ تحملها.
 )
 
 # الحدود التسع (MELK-0014). وحداتُ النشر قد تكون أقل، والمخططات تسعةٌ بلا نقصان
