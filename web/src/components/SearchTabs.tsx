@@ -11,8 +11,8 @@
  * فالتبويبان واجهةٌ لما هو منفَّذٌ، لا وعدٌ بما سيُبنى.
  */
 export const SECTIONS = [
-  { key: "", label: "وحدات", note: "إعلاناتُ الملّاك" },
-  { key: "developments", label: "كمبوندات", note: "وحداتُ المطوّرين" },
+  { key: "", label: "وحدات", note: "إعلانات الملاك" },
+  { key: "developments", label: "كمبوندات", note: "وحدات المطورين" },
 ] as const;
 
 export function SearchTabs({
@@ -23,7 +23,7 @@ export function SearchTabs({
   params?: Record<string, string>;
 }) {
   return (
-    <nav className="stabs" aria-label="قسمُ البحث">
+    <nav className="stabs" aria-label="قسم البحث">
       {SECTIONS.map((tab) => {
         // **ويُحمل ما اختاره الباحثُ معه بين التبويبين.** السعرُ والمساحةُ
         // والغرفُ تعني الشيءَ نفسَه في القسمين، وإسقاطُها عند التبديل يجعل

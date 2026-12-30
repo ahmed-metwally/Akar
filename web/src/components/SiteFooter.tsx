@@ -80,12 +80,12 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
               <span className="text-brand" aria-hidden="true"><PinIcon size={15} /></span>
               القاهرة — مصر
             </li>
-            <li><a className={linkCls} href="/contact">نموذجُ التواصل</a></li>
+            <li><a className={linkCls} href="/contact">نموذج التواصل</a></li>
           </ul>
         </section>
 
         <section>
-          <h2 className={headCls}><PinIcon size={17} /> تصفَّح بالمكان</h2>
+          <h2 className={headCls}><PinIcon size={17} /> تصفح بالمكان</h2>
           <ul className="grid gap-2.5 text-small">
             {browse.map((a) => (
               <li key={a.id}>
@@ -101,7 +101,7 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
             {browse.slice(0, 6).map((a) => (
               <li key={a.id}>
                 <a className={linkCls} href={`/listings?purpose=sale&area_id=${encodeURIComponent(a.id)}`}>
-                  عقاراتٌ للبيع في {a.name_ar}
+                  عقارات للبيع في {a.name_ar}
                 </a>
               </li>
             ))}
@@ -114,7 +114,7 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
             {browse.slice(0, 6).map((a) => (
               <li key={a.id}>
                 <a className={linkCls} href={`/listings?purpose=rent&area_id=${encodeURIComponent(a.id)}`}>
-                  عقاراتٌ للإيجار في {a.name_ar}
+                  عقارات للإيجار في {a.name_ar}
                 </a>
               </li>
             ))}
@@ -122,13 +122,13 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
         </section>
 
         <section>
-          <h2 className={headCls}><GridIcon size={16} /> المنصّة</h2>
+          <h2 className={headCls}><GridIcon size={16} /> المنصة</h2>
           <ul className="grid gap-2.5 text-small">
-            <li><a className={linkCls} href="/intelligence">ذكاءُ السوق العقاري</a></li>
-            <li><a className={linkCls} href="/owners">مالكُ عقار</a></li>
-            <li><a className={linkCls} href="/developers">مطوّرٌ عقاري</a></li>
+            <li><a className={linkCls} href="/intelligence">ذكاء السوق العقاري</a></li>
+            <li><a className={linkCls} href="/owners">مالك عقار</a></li>
+            <li><a className={linkCls} href="/developers">مطور عقاري</a></li>
             <li><a className={linkCls} href="/about">عن مِلْك</a></li>
-            <li><a className={linkCls} href="/blog">المدوّنة</a></li>
+            <li><a className={linkCls} href="/blog">المدونة</a></li>
             <li><a className={linkCls} href="/account">الدخول والتسجيل</a></li>
           </ul>
         </section>
@@ -145,18 +145,18 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
             </span>
           </p>
           <p className="mt-3 border-t border-hair pt-3 text-small font-semibold text-brand-deep">
-            سوقُ العقارات في مصر
+            سوق العقارات في مصر
           </p>
           <p className="mt-2 text-small leading-relaxed text-muted">
-            نربط بين الملّاك والباحثين مباشرةً: إعلانٌ من صاحبه، بإثبات ملكيةٍ قبل
-            النشر، وتاريخِ سعرٍ لا يُمحى.
+            نربط بين الملاك والباحثين مباشرة: إعلان من صاحبه، بإثبات ملكية قبل
+            النشر، وتاريخ سعر لا يمحى.
           </p>
           <a
             href="/intelligence"
             className="mt-4 inline-flex items-center gap-2 rounded-full border border-brand/40 px-4 py-2 text-small font-semibold text-brand-deep no-underline hover:border-brand-deep hover:bg-brand-wash hover:no-underline"
           >
             <ScaleIcon size={16} />
-            ذكاءُ السوق العقاري
+            ذكاء السوق العقاري
           </a>
         </section>
       </div>
@@ -168,10 +168,10 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-5 text-micro">
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
             {[
-              { icon: <PinIcon size={15} />, t: "أدقُّ البيانات على الخريطة" },
-              { icon: <SealIcon size={15} />, t: "مراجعةٌ واعتمادٌ موثوق" },
-              { icon: <ScaleIcon size={15} />, t: "مؤشّراتٌ وتحليلاتٌ دقيقة" },
-              { icon: <ShieldIcon size={15} />, t: "بياناتٌ آمنةٌ ومحمية" },
+              { icon: <PinIcon size={15} />, t: "أدق البيانات على الخريطة" },
+              { icon: <SealIcon size={15} />, t: "مراجعة واعتماد موثوق" },
+              { icon: <ScaleIcon size={15} />, t: "مؤشرات وتحليلات دقيقة" },
+              { icon: <ShieldIcon size={15} />, t: "بيانات آمنة ومحمية" },
             ].map((c) => (
               <li key={c.t} className="flex items-center gap-2 text-on-dark/85">
                 <span className="text-brand-lift" aria-hidden="true">{c.icon}</span>
@@ -179,8 +179,8 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
               </li>
             ))}
           </ul>
-          <span data-brand className="font-display text-small text-on-dark">مِلْك — سوقُ العقارات في مصر</span>
-          <span className="text-on-dark/75">التواصلُ داخل المنصة: لا يُعرض رقمُ تليفونٍ على أي صفحة.</span>
+          <span data-brand className="font-display text-small text-on-dark">مِلْك — سوق العقارات في مصر</span>
+          <span className="text-on-dark/75">التواصل داخل المنصة: لا يعرض رقم تليفون على أي صفحة.</span>
         </div>
       </div>
     </footer>

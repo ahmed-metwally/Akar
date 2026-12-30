@@ -35,7 +35,7 @@ if [ ! -f "$CONTRACT" ]; then
 fi
 
 if [ ! -f "$DEPOSITED" ]; then
-  echo "العميل المولَّد غير مودَع: $DEPOSITED — شغّل: npm run generate:client" >&2
+  echo "العميل المولد غير مودع: $DEPOSITED — شغل: npm run generate:client" >&2
   exit 1
 fi
 
@@ -57,17 +57,17 @@ if ! npx --no-install openapi-typescript "$CONTRACT" -o "$FRESH" >/dev/null; the
 fi
 
 if [ ! -s "$FRESH" ]; then
-  echo "التوليد أنتج ملفاً فارغاً من العقد: $CONTRACT" >&2
+  echo "التوليد أنتج ملفا فارغا من العقد: $CONTRACT" >&2
   exit 1
 fi
 
 if ! diff -u --strip-trailing-cr "$DEPOSITED" "$FRESH"; then
   echo "" >&2
-  echo "العميل المودَع يفترق عن العقد. أعِد التوليد: npm run generate:client" >&2
+  echo "العميل المودع يفترق عن العقد. أعد التوليد: npm run generate:client" >&2
   exit 1
 fi
 
-echo "العميل المودَع مطابقٌ للعقد."
+echo "العميل المودع مطابق للعقد."
 
 # ── والحمولةُ المكتوبةُ بيد ─────────────────────────────────────────────────
 # **بعد مقارنة العميل لا قبلها**: عقدٌ تغيّر ولم يُعَد التوليدُ منه يُقال مرةً

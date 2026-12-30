@@ -305,10 +305,10 @@ export function ResultsMap({
   if (!tileUrl || !tileAttribution) {
     return (
       <p className="border border-hair bg-panel p-6 text-center text-small text-muted">
-        الخريطةُ غيرُ مضبوطة: مصدرُ البلاطات يُقرأ من{" "}
+        الخريطة غير مضبوطة: مصدر البلاطات يقرأ من{" "}
         <code className="font-semibold">TILE_URL</code> و
         <code className="font-semibold">TILE_ATTRIBUTION</code> في بيئة الخادم.
-        والنتائجُ معروضةٌ كاملةً تحتها.
+        والنتائج معروضة كاملة تحتها.
       </p>
     );
   }
@@ -320,7 +320,7 @@ export function ResultsMap({
       // صفرٍ تُنشئ خريطةً لا تُرسم ولا تُخطئ.
       className={fill ? "mappage__canvas w-full bg-panel" : "h-[520px] w-full border border-hair bg-panel"}
       role="application"
-      aria-label="خريطةُ نتائج البحث — موضعُ كلِّ عقار"
+      aria-label="خريطة نتائج البحث — موضع كل عقار"
     />
   );
 }

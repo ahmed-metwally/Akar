@@ -276,7 +276,7 @@ export function EgyptMap({
             className="block h-auto w-full touch-none select-none"
             style={{ cursor: box ? "grab" : "default" }}
             role="img"
-            aria-label="خريطةُ مصر: المحافظاتُ التي فيها إعلاناتٌ منشورة"
+            aria-label="خريطة مصر: المحافظات التي فيها إعلانات منشورة"
             onPointerDown={(e) => {
               if (!box) return;
               drag.current = { px: e.clientX, py: e.clientY, x: vb.x, y: vb.y, k: vb.w / e.currentTarget.clientWidth };
@@ -421,7 +421,7 @@ export function EgyptMap({
             </span>
             <span className="leading-tight">
               <span className="block text-small font-bold text-brand-deep">مصر</span>
-              <span className="block text-micro text-muted">جميعُ المحافظات</span>
+              <span className="block text-micro text-muted">جميع المحافظات</span>
             </span>
           </span>
 
@@ -500,7 +500,7 @@ export function EgyptMap({
               href={allHref}
               className="inline-flex items-center gap-2 rounded-full border border-brand/40 px-5 py-2 text-small font-semibold text-brand-deep no-underline transition-colors duration-150 hover:border-brand-deep hover:bg-brand-wash hover:no-underline"
             >
-              عرض كلِّ المحافظات
+              عرض كل المحافظات
               <ChevronIcon size={14} flipped />
             </a>
           </div>
@@ -509,7 +509,7 @@ export function EgyptMap({
 
       {/* نسبةُ المصدر واجبةُ ترخيصٍ لا زينة. */}
       <p className="mt-3 text-micro text-faint">
-        الحدودُ رسمية — المصدر CAPMAS عبر OCHA COD-AB. وصورةُ القمر الصناعي:{" "}
+        الحدود رسمية — المصدر CAPMAS عبر OCHA COD-AB. وصورة القمر الصناعي:{" "}
         <a className="text-faint underline" href="https://s2maps.eu">Sentinel-2 cloudless</a>{" "}
         by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017).
       </p>

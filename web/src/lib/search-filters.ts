@@ -27,7 +27,7 @@ export const PROPERTY_TYPES = [
   { value: "house", label: "بيت", plural: "بيوت" },
   { value: "building", label: "عمارة", plural: "عمارات" },
   { value: "building_land", label: "أرض بناء", plural: "أراضي بناء" },
-  { value: "farm_land", label: "أرض زراعية", plural: "أراضٍ زراعية" },
+  { value: "farm_land", label: "أرض زراعية", plural: "أراض زراعية" },
   { value: "shop", label: "محل", plural: "محلات" },
   { value: "pharmacy", label: "صيدلية", plural: "صيدليات" },
   { value: "office", label: "مكتب إداري", plural: "مكاتب إدارية" },

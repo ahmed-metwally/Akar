@@ -13,22 +13,22 @@ export default function ContactPage() {
         <article className="card card--step">
           <h2 className="card__title">الإبلاغ عن إعلان</h2>
           <p className="card__body">
-            كلُّ إعلانٍ عليه زرُّ إبلاغ يصل المراجِع مباشرةً. وهو أسرعُ طريقٍ
-            لإخراج إعلانٍ مخالف.
+            كل إعلان عليه زر إبلاغ يصل المراجع مباشرة. وهو أسرع طريق
+            لإخراج إعلان مخالف.
           </p>
         </article>
         <article className="card card--step">
-          <h2 className="card__title">مشكلةٌ في التحقّق</h2>
+          <h2 className="card__title">مشكلة في التحقق</h2>
           <p className="card__body">
-            إن رُفض إثباتُ ملكيتك، يصلك سببٌ قابلٌ للتصرّف ويمكنك التقديم من
-            جديد بورقٍ أفضل.
+            إن رفض إثبات ملكيتك، يصلك سبب قابل للتصرف ويمكنك التقديم من
+            جديد بورق أفضل.
           </p>
         </article>
         <article className="card card--step">
-          <h2 className="card__title">قناةُ التواصل</h2>
+          <h2 className="card__title">قناة التواصل</h2>
           <p className="card__body">
-            الرسائلُ داخل المنصة هي القناة المعتمدة. ونموذجُ التواصل العام
-            يُفتح مع تذكرة الرسائل.
+            الرسائل داخل المنصة هي القناة المعتمدة. ونموذج التواصل العام
+            يفتح مع تذكرة الرسائل.
           </p>
         </article>
       </div>

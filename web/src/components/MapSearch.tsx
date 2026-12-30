@@ -35,8 +35,8 @@ export function MapSearch({ places }: { places: readonly MapPlace[] }) {
         type="search"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder="ابحث عن محافظةٍ أو مركز"
-        aria-label="ابحث عن محافظةٍ أو مركز"
+        placeholder="ابحث عن محافظة أو مركز"
+        aria-label="ابحث عن محافظة أو مركز"
         autoComplete="off"
       />
       {hits.length ? (
@@ -51,7 +51,7 @@ export function MapSearch({ places }: { places: readonly MapPlace[] }) {
           ))}
         </ul>
       ) : query ? (
-        <p className="mapsearch__none">لا مكانَ بهذا الاسم</p>
+        <p className="mapsearch__none">لا مكان بهذا الاسم</p>
       ) : null}
     </form>
   );

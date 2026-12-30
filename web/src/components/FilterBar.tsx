@@ -15,13 +15,13 @@ import { AreaPicker } from "./AreaPicker";
 import { ChevronIcon, SearchIcon } from "./icons";
 
 const SORTS = [
-  { value: "newest", label: "الأحدث نشراً" },
-  { value: "price_asc", label: "الأقلّ سعراً" },
-  { value: "price_desc", label: "الأعلى سعراً" },
+  { value: "newest", label: "الأحدث نشرا" },
+  { value: "price_asc", label: "الأقل سعرا" },
+  { value: "price_desc", label: "الأعلى سعرا" },
   // صارا ممكنين بإسقاط المساحة على الإعلان: كان الفرزُ بها يستلزم قراءةَ كلِّ
   // المطابق من المخططين ثم فرزَه في الذاكرة، فيسقط الترقيم.
-  { value: "area_desc", label: "الأكبر مساحةً" },
-  { value: "area_asc", label: "الأصغر مساحةً" },
+  { value: "area_desc", label: "الأكبر مساحة" },
+  { value: "area_asc", label: "الأصغر مساحة" },
 ] as const;
 
 export type FilterState = {
@@ -107,27 +107,27 @@ function RangePanel({
 
       <div className="range__boxes">
         <label className="range__box">
-          <span className="range__cap">الحدُّ الأدنى</span>
+          <span className="range__cap">الحد الأدنى</span>
           <input
             name={nameLow}
             type="number"
             min={0}
             inputMode="numeric"
             defaultValue={low ?? ""}
-            placeholder="الحدُّ الأدنى"
+            placeholder="الحد الأدنى"
             className="range__input"
           />
         </label>
         <span className="range__dash" aria-hidden="true">—</span>
         <label className="range__box">
-          <span className="range__cap">الحدُّ الأقصى</span>
+          <span className="range__cap">الحد الأقصى</span>
           <input
             name={nameHigh}
             type="number"
             min={0}
             inputMode="numeric"
             defaultValue={high ?? ""}
-            placeholder="الحدُّ الأقصى"
+            placeholder="الحد الأقصى"
             className="range__input"
           />
         </label>
@@ -139,7 +139,7 @@ function RangePanel({
         الباحثُ أيُّهما سيُرسَل.
       */}
       <div className="range__lists">
-        <ul className="range__list" aria-label={`قيمٌ جاهزة لـ${title} — الحدّ الأدنى`}>
+        <ul className="range__list" aria-label={`قيم جاهزة لـ${title} — الحد الأدنى`}>
           {steps.map((s) => (
             <li key={s.value}>
               <button type="button" className="range__step" data-fill={nameLow} value={s.value}>
@@ -148,7 +148,7 @@ function RangePanel({
             </li>
           ))}
         </ul>
-        <ul className="range__list" aria-label={`قيمٌ جاهزة لـ${title} — الحدّ الأقصى`}>
+        <ul className="range__list" aria-label={`قيم جاهزة لـ${title} — الحد الأقصى`}>
           {steps.map((s) => (
             <li key={s.value}>
               <button type="button" className="range__step" data-fill={nameHigh} value={s.value}>
@@ -218,7 +218,7 @@ function CountRow({
             value=""
             defaultChecked={!value}
           />
-          أيّ عدد
+          أي عدد
         </label>
       </div>
     </fieldset>
@@ -312,7 +312,7 @@ export function FilterBar({
   const areaSummary = rangeSummary(state.minArea, state.maxArea, (n) => `${n} م²`);
   const roomsSummary = [
     state.minRooms ? `+${state.minRooms} غرف` : "",
-    state.minBathrooms ? `+${state.minBathrooms} حمّام` : "",
+    state.minBathrooms ? `+${state.minBathrooms} حمام` : "",
   ]
     .filter(Boolean)
     .join(" · ");
@@ -381,7 +381,7 @@ export function FilterBar({
       <div className="filterbar__chips">
         <Chip id="price" label="السعر" summary={priceSummary} active={!!priceSummary}>
           <RangePanel
-            title="نطاقُ السعر"
+            title="نطاق السعر"
             nameLow="min_price"
             nameHigh="max_price"
             low={state.minPrice}
@@ -400,7 +400,7 @@ export function FilterBar({
           <div className="panelstack">
             <CountRow
               title="عدد غرف النوم"
-              caption="غرف النوم — والرقمُ أقلُّ عددٍ لا عدداً بعينه."
+              caption="غرف النوم — والرقم أقل عدد لا عددا بعينه."
               name="min_rooms"
               value={state.minRooms}
             />
@@ -416,7 +416,7 @@ export function FilterBar({
 
         <Chip id="area" label="المساحة (م²)" summary={areaSummary} active={!!areaSummary}>
           <RangePanel
-            title="نطاقُ المساحة"
+            title="نطاق المساحة"
             nameLow="min_area"
             nameHigh="max_area"
             low={state.minArea}
@@ -440,7 +440,7 @@ export function FilterBar({
             <PickList
               name="finishing"
               value={state.finishing}
-              anyLabel="أيُّ تشطيب"
+              anyLabel="أي تشطيب"
               options={FINISHING_KINDS}
             />
             <button type="submit" className="btn btn--sm">تطبيق</button>
@@ -465,12 +465,12 @@ export function FilterBar({
           </div>
         </Chip>
 
-        <Chip id="type" label="نوعُ العقار" summary={typeLabel} active={!!typeLabel}>
+        <Chip id="type" label="نوع العقار" summary={typeLabel} active={!!typeLabel}>
           <div className="panelstack">
             <PickList
               name="type"
               value={state.type}
-              anyLabel="كلُّ الأنواع"
+              anyLabel="كل الأنواع"
               options={PROPERTY_TYPES}
             />
             <button type="submit" className="btn btn--sm">تطبيق</button>
@@ -494,7 +494,7 @@ export function FilterBar({
           </div>
         </Chip>
 
-        <a className="filterbar__reset" href="/listings">مسحُ الكل</a>
+        <a className="filterbar__reset" href="/listings">مسح الكل</a>
       </div>
     </form>
   );

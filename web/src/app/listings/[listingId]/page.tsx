@@ -36,7 +36,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   // في نتائج البحث — وهو أسوأُ من إسقاطه.
   if (found.state !== "found") {
     return {
-      title: "إعلانٌ غيرُ متاح — مِلْك",
+      title: "إعلان غير متاح — مِلْك",
       robots: { index: false, follow: true },
     };
   }
@@ -49,7 +49,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     )} في ${listing.markaz}، ` +
     `${formatArea(listing.area_size)} ${unitLabel(listing.area_unit)}، ` +
     `${attributeOrMissing(listing.attributes?.rooms ?? null)} غرف. ` +
-    "على مِلْك — من المالك مباشرةً، بلا وسيط.";
+    "على مِلْك — من المالك مباشرة، بلا وسيط.";
 
   return {
     title,
@@ -77,15 +77,15 @@ export default async function ListingPage({ params }: Props) {
         <Band tone="light">
           <div className="mx-auto max-w-[60ch] text-center">
             <h1 className="font-display text-display text-title">
-              تعذّر عرضُ هذا الإعلان
+              تعذر عرض هذا الإعلان
             </h1>
             <p className="mt-4 text-body text-muted">
-              الخدمةُ لا تستجيب الآن. الإعلانُ لم يُحذف، والرابطُ صحيح — أعِد
-              المحاولةَ بعد قليل.
+              الخدمة لا تستجيب الآن. الإعلان لم يحذف، والرابط صحيح — أعد
+              المحاولة بعد قليل.
             </p>
             <div className="mt-8">
               <a className={btnClass("outline")} href="/listings">
-                تصفَّح باقي الإعلانات
+                تصفح باقي الإعلانات
               </a>
             </div>
           </div>
@@ -124,7 +124,7 @@ export default async function ListingPage({ params }: Props) {
 
         <div className="detail__media" aria-hidden={listing.photos.length === 0}>
           {listing.photos.length === 0
-            ? "لا صورَ على هذا الإعلان"
+            ? "لا صور على هذا الإعلان"
             : `${listing.photos.length} صورة`}
         </div>
 
@@ -153,7 +153,7 @@ export default async function ListingPage({ params }: Props) {
           </dl>
           {/* الاكتمالُ يُعرض ولا يُرتِّب (MELK-0016 §4). */}
           <p className="section__hint">
-            ما لم يذكره المالك يُكتب «غير متوفر»، ولا يتغيّر به ترتيبُ النتائج.
+            ما لم يذكره المالك يكتب «غير متوفر»، ولا يتغير به ترتيب النتائج.
           </p>
         </section>
 
@@ -164,8 +164,8 @@ export default async function ListingPage({ params }: Props) {
           <p className="detail__body">
             {listing.markaz}
             {listing.location
-              ? " — والدبوسُ على الخريطة موضعُ العقار نفسُه."
-              : " — ولا موضعَ مسجَّلٌ لهذا العقار على الخريطة."}
+              ? " — والدبوس على الخريطة موضع العقار نفسه."
+              : " — ولا موضع مسجل لهذا العقار على الخريطة."}
           </p>
         </section>
 
@@ -175,8 +175,8 @@ export default async function ListingPage({ params }: Props) {
               لا يُرسَل مع الصفحة — يُكشف عند النقر لمن دخل، ومن لم يدخل يُطلب منه ثم يعود. */}
           <p className="detail__body">
             {listing.contact_whatsapp
-              ? "تواصلْ مع المالك على واتساب أو بالاتصال مباشرةً — الرقمُ يظهر للمسجَّلين."
-              : "لم يُضِف المالكُ رقمَ واتساب لهذا الإعلان بعد."}
+              ? "تواصل مع المالك على واتساب أو بالاتصال مباشرة — الرقم يظهر للمسجلين."
+              : "لم يضف المالك رقم واتساب لهذا الإعلان بعد."}
           </p>
           {listing.contact_whatsapp ? (
             <div className="detail__contact">

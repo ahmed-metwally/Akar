@@ -90,14 +90,14 @@ export function requiredField<T extends object, K extends keyof T & string>(
   // **والحمولةُ نفسُها تُفحص قبل مفاتيحها**: `key in null` يرمي `TypeError`
   // برسالةٍ عن اللغة لا عن العقد — فيبدو العطبُ في الكود وهو في الحمولة.
   if (payload === null || typeof payload !== "object") {
-    raise(`${where}: الحمولةُ ليست كائناً، فلا يُقرأ منها «${key}».`);
+    raise(`${where}: الحمولة ليست كائنا، فلا يقرأ منها «${key}».`);
     return undefined as T[K];
   }
   if (!(key in payload)) {
     raise(
-      `${where}: الحقلُ «${key}» غائبٌ عن الحمولة، والعقدُ يُدرجه في required. ` +
-        `وأشيعُ سببٍ: بناءُ الويب أقدمُ من contracts/openapi.yaml — ` +
-        `أعِد البناء، وأعِد توليدَ العميل: npm run generate:client`,
+      `${where}: الحقل «${key}» غائب عن الحمولة، والعقد يدرجه في required. ` +
+        `وأشيع سبب: بناء الويب أقدم من contracts/openapi.yaml — ` +
+        `أعد البناء، وأعد توليد العميل: npm run generate:client`,
     );
     return undefined as T[K];
   }

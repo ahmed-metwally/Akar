@@ -96,7 +96,7 @@ export function AreaPicker({
             setArea("");
           }}
         >
-          <option value="">كلُّ المحافظات</option>
+          <option value="">كل المحافظات</option>
           {governorates.map((g) => (
             <option key={g.id} value={g.id}>{g.name_ar}</option>
           ))}
@@ -118,7 +118,7 @@ export function AreaPicker({
           disabled={options.length === 0}
         >
           <option value="">
-            {options.length === 0 ? "اختر المحافظة أولاً" : "كلُّ المراكز"}
+            {options.length === 0 ? "اختر المحافظة أولا" : "كل المراكز"}
           </option>
           {options.map((m) => (
             <option key={m.id} value={m.id}>{m.name_ar}</option>

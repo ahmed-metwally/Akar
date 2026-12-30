@@ -18,10 +18,10 @@ export function ResultsToolbar({
           ? "—"
           : countLabel(count, {
               zero: "لا إعلانات",
-              one: "إعلانٌ واحد",
+              one: "إعلان واحد",
               two: "إعلانان",
               few: "# إعلانات",
-              many: "# إعلاناً",
+              many: "# إعلانا",
               other: "# إعلان",
             })} ·{" "}
         <span className="toolbar__order">{orderLabel}</span>

@@ -29,10 +29,10 @@ export function AreaRail({ areas, limit = 8 }: { areas: readonly AreaCount[]; li
             <span className="arearail__count">
               {countLabel(area.listing_count ?? 0, {
                 zero: "لا عقارات",
-                one: "عقارٌ واحد",
+                one: "عقار واحد",
                 two: "عقاران",
                 few: "# عقارات",
-                many: "# عقاراً",
+                many: "# عقارا",
                 other: "# عقار",
               })}
             </span>

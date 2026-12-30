@@ -19,7 +19,7 @@ export function CtaBand() {
         </svg>
       </div>
       <div className="relative flex flex-wrap items-center justify-between gap-6 px-[38px] py-[34px]">
-        <h2 className="text-[26px] text-white">مِلْك .. لأن بيتك أهمّ</h2>
+        <h2 className="text-[26px] text-white">مِلْك .. لأن بيتك أهم</h2>
         <a className={btnClass("accent", "lg")} href="/listings">
           ابدأ البحث الآن
           <ArrowIcon />

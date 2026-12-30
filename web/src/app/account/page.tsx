@@ -48,8 +48,8 @@ export default async function AccountPage({
       <PageShell current="/account" title="حسابي">
         <Notice tone="error">
           {result.failure === "blocked"
-            ? "هذا الحسابُ موقوف. والدخولُ ثانيةً لا يغيّر ذلك."
-            : "تعذّر تحميلُ حسابك الآن. حاول بعد قليل."}
+            ? "هذا الحساب موقوف. والدخول ثانية لا يغير ذلك."
+            : "تعذر تحميل حسابك الآن. حاول بعد قليل."}
         </Notice>
       </PageShell>
     );
@@ -61,7 +61,7 @@ export default async function AccountPage({
     <PageShell current="/account" title="حسابي">
       <section className="card mt-[22px] flex flex-wrap items-center justify-between gap-4 p-5">
         <div>
-          <p className="m-0 text-[12.5px] text-muted">الاسمُ الرباعيّ</p>
+          <p className="m-0 text-[12.5px] text-muted">الاسم الرباعي</p>
           <h2 className="m-0 mt-1 text-[20px] font-bold text-title">{account.displayName}</h2>
           <p className="m-0 mt-2">
             <span className="badge-muted">{`حساب ${ACCOUNT_TYPE_LABEL[account.accountType]}`}</span>
@@ -97,33 +97,33 @@ function SignedOut({
     <PageShell
       current="/account"
       title="الدخول والتسجيل"
-      lead="بريدُك وكلمةُ مرور. والتسجيلُ مرةً: اسمُك الرباعيّ وموبايلك وبريدك، ثم رابطٌ يصل بريدَك."
+      lead="بريدك وكلمة مرور. والتسجيل مرة: اسمك الرباعي وموبايلك وبريدك، ثم رابط يصل بريدك."
     >
-      {expired ? <Notice tone="info">انتهت جلستك. ادخل ثانيةً.</Notice> : null}
+      {expired ? <Notice tone="info">انتهت جلستك. ادخل ثانية.</Notice> : null}
       {outcome ? <Notice tone={outcome.ok ? "info" : "error"}>{outcome.text}</Notice> : null}
       <SocialButtons providers={enabledSocialProviders()} />
       <div className="mt-[22px] grid gap-[18px] md:grid-cols-2">
         <article className="card p-5">
-          <h2 className="m-0 text-[17px] font-bold text-title">لك حسابٌ من قبل؟</h2>
+          <h2 className="m-0 text-[17px] font-bold text-title">لك حساب من قبل؟</h2>
           <p className="mt-2 text-[14px] text-muted">
-            ادخل ببريدك وكلمة مرورك. ونسيتَها؟ يصلك رابطٌ على بريدك.
+            ادخل ببريدك وكلمة مرورك. ونسيتها؟ يصلك رابط على بريدك.
           </p>
           <a className={btnClass("accent", "md")} href="/login">
             ادخل
           </a>
         </article>
         <article className="card p-5">
-          <h2 className="m-0 text-[17px] font-bold text-title">حسابٌ جديد</h2>
+          <h2 className="m-0 text-[17px] font-bold text-title">حساب جديد</h2>
           <p className="mt-2 text-[14px] text-muted">
-            لمن يبحث فيحفظ بحثَه، ولمن يعرض عقاراً يملكه، وللمطوّر العقاري. والتصفُّحُ
-            لا يحتاج حساباً أصلاً.
+            لمن يبحث فيحفظ بحثه، ولمن يعرض عقارا يملكه، وللمطور العقاري. والتصفح
+            لا يحتاج حسابا أصلا.
           </p>
           <div className="flex flex-wrap gap-2">
             <a className={btnClass("outline", "md")} href="/register">
-              أنشئ حساباً
+              أنشئ حسابا
             </a>
             <a className={btnClass("outline", "md")} href="/listings">
-              تصفَّح الإعلانات
+              تصفح الإعلانات
             </a>
           </div>
         </article>
@@ -144,10 +144,10 @@ function SocialButtons({ providers }: { providers: SocialProvider[] }) {
   if (providers.length === 0) return null;
   return (
     <section className="card mt-[22px] p-5">
-      <h2 className="m-0 text-[17px] font-bold text-title">أسرعُ طريق</h2>
+      <h2 className="m-0 text-[17px] font-bold text-title">أسرع طريق</h2>
       <p className="mt-2 text-[14px] text-muted">
-        ادخل أو أنشئ حسابك بحساب Google. وفي أول مرةٍ نسألك عمّا ينقص فقط: اسمُك الرباعيّ
-        وموبايلك ونوعُ حسابك.
+        ادخل أو أنشئ حسابك بحساب Google. وفي أول مرة نسألك عما ينقص فقط: اسمك الرباعي
+        وموبايلك ونوع حسابك.
       </p>
       <div className="flex flex-wrap gap-2">
         {providers.map((p) => (
@@ -165,14 +165,14 @@ function SeekerCard() {
     <article className="card p-5">
       <h2 className="m-0 text-[17px] font-bold text-title">البحث</h2>
       <p className="mt-2 text-[14px] text-muted">
-        احفظ بحثك ويصلك التنبيهُ عند نشر أول إعلانٍ يطابقه، لا بعده بيومين.
+        احفظ بحثك ويصلك التنبيه عند نشر أول إعلان يطابقه، لا بعده بيومين.
       </p>
       <p className="m-0 mb-3">
-        <span className="badge-muted">حفظُ البحث قيدَ الإعداد</span>
+        <span className="badge-muted">حفظ البحث قيد الإعداد</span>
       </p>
       <div className="flex flex-wrap gap-2">
         <a className={btnClass("outline", "sm")} href="/listings">
-          تصفَّح الإعلانات
+          تصفح الإعلانات
         </a>
         <a className={btnClass("outline", "sm")} href="/saved">
           بحثي المحفوظ
@@ -185,12 +185,12 @@ function SeekerCard() {
 function OwnerCard() {
   return (
     <article className="card p-5">
-      <h2 className="m-0 text-[17px] font-bold text-title">عرضُ عقارك</h2>
+      <h2 className="m-0 text-[17px] font-bold text-title">عرض عقارك</h2>
       <p className="mt-2 text-[14px] text-muted">
-        تُضيف إعلانَك، ومعه مستندُ ملكيةِ العقار ليراجعه إنسان قبل النشر. ولا رفضَ آليّ،
-        والمراجعةُ مجانية.
+        تضيف إعلانك، ومعه مستند ملكية العقار ليراجعه إنسان قبل النشر. ولا رفض آلي،
+        والمراجعة مجانية.
       </p>
-      <span className="badge-muted">إضافةُ الإعلان قيدَ الإعداد</span>
+      <span className="badge-muted">إضافة الإعلان قيد الإعداد</span>
     </article>
   );
 }
@@ -200,10 +200,10 @@ function DeveloperCard() {
     <article className="card p-5">
       <h2 className="m-0 text-[17px] font-bold text-title">مشروعاتك</h2>
       <p className="mt-2 text-[14px] text-muted">
-        يُثبت المطوّرُ كيانَه مرةً، ثم مستنداً لكل مشروع. وتُعرض وحداتُه في قسم
-        المشاريع منفصلةً عن إعلانات الأفراد.
+        يثبت المطور كيانه مرة، ثم مستندا لكل مشروع. وتعرض وحداته في قسم
+        المشاريع منفصلة عن إعلانات الأفراد.
       </p>
-      <span className="badge-muted">مسارُ المطوّرين قيدَ الإعداد</span>
+      <span className="badge-muted">مسار المطورين قيد الإعداد</span>
     </article>
   );
 }

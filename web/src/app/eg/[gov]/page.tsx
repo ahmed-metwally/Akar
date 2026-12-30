@@ -50,15 +50,15 @@ async function load(gov: string) {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { gov } = await params;
   const data = await load(gov);
-  if (!data) return { title: "لم تُوجد المحافظة — مِلْك" };
+  if (!data) return { title: "لم توجد المحافظة — مِلْك" };
 
   const name = data.area.node.name_ar;
   return {
     title: `عقارات ${name} — مِلْك`,
     description:
       data.total > 0
-        ? `${data.total} إعلاناً في ${name}، كلُّها من مُلّاكها. تصفَّح بالمركز، وقارِن بالسعر وتاريخِه.`
-        : `مراكزُ ${name} على مِلْك. لا إعلاناتِ منشورةً بعد.`,
+        ? `${data.total} إعلانا في ${name}، كلها من ملاكها. تصفح بالمركز، وقارن بالسعر وتاريخه.`
+        : `مراكز ${name} على مِلْك. لا إعلانات منشورة بعد.`,
     // الفارغُ يُفتح ولا يُفهرَس — MELK-0038.
     robots: data.total > 0 ? undefined : { index: false, follow: true },
   };
@@ -80,7 +80,7 @@ export default async function GovernoratePage({ params }: Params) {
       <TopBar current="/listings" />
 
       <Band tone="mist">
-        <nav aria-label="فتاتُ الخبز" className="mb-5 text-small text-muted">
+        <nav aria-label="فتات الخبز" className="mb-5 text-small text-muted">
           <a className="hover:text-title" href="/">مصر</a>
           <span className="mx-2 text-faint" aria-hidden="true">/</span>
           <span className="text-title">{name}</span>
@@ -91,8 +91,8 @@ export default async function GovernoratePage({ params }: Params) {
         </h1>
         <p className="mt-3 max-w-[62ch] text-body text-muted">
           {total > 0
-            ? `${total} إعلاناً منشوراً في ${stocked} من ${area.children.length} مركزاً وقسماً. اختر مركزك من الخريطة أو القائمة.`
-            : `لا إعلاناتِ منشورةً في ${name} بعد. والمراكزُ ${area.children.length} — اختر مركزك لتعرف حين يُنشر فيه.`}
+            ? `${total} إعلانا منشورا في ${stocked} من ${area.children.length} مركزا وقسما. اختر مركزك من الخريطة أو القائمة.`
+            : `لا إعلانات منشورة في ${name} بعد. والمراكز ${area.children.length} — اختر مركزك لتعرف حين ينشر فيه.`}
         </p>
       </Band>
 
@@ -105,7 +105,7 @@ export default async function GovernoratePage({ params }: Params) {
             shapes={shapes}
             counts={counts}
             hrefs={Object.fromEntries(shapes.map((s) => [s.id, `/eg/${gov}/${s.slug}`]))}
-            listTitle={`مراكزُ ${name} وأقسامُها`}
+            listTitle={`مراكز ${name} وأقسامها`}
           />
         </Band>
       ) : null}
@@ -114,7 +114,7 @@ export default async function GovernoratePage({ params }: Params) {
           يرى. والمركزُ الفارغُ رابطٌ أيضاً: صفحتُه تُفتح ولا تُفهرَس. */}
       <Band tone="mist">
         <h2 className="mb-5 font-display text-title text-title">
-          كلُّ مراكز {name} وأقسامها
+          كل مراكز {name} وأقسامها
         </h2>
         <ul className="grid gap-x-6 gap-y-1 sm:grid-cols-2 lg:grid-cols-3">
           {area.children.map((child) => {
@@ -139,7 +139,7 @@ export default async function GovernoratePage({ params }: Params) {
       {page && page.items.length ? (
         <Band tone="paper">
           <h2 className="mb-5 font-display text-title text-title">
-            أحدثُ ما نُشر في {name}
+            أحدث ما نشر في {name}
           </h2>
           <ListingGrid listings={page.items.slice(0, 6).map(toCardView)} />
           <p className="mt-7">
@@ -147,7 +147,7 @@ export default async function GovernoratePage({ params }: Params) {
               className="inline-flex min-h-11 items-center border border-edge px-6 text-small font-semibold text-title hover:border-shell hover:bg-shell hover:text-on-dark hover:no-underline"
               href={`/listings?area_id=${encodeURIComponent(area.node.id)}`}
             >
-              كلُّ إعلانات {name}
+              كل إعلانات {name}
             </a>
           </p>
         </Band>

@@ -114,7 +114,7 @@ export default async function HomePage({
             eyebrow="ابدأ من هنا"
             lead="ادخل من"
             accent="بابك"
-            note="ثلاثةُ أبوابٍ لثلاثة أغراض — ولكلٍّ منها صفحتُه وقواعدُه."
+            note="ثلاثة أبواب لثلاثة أغراض — ولكل منها صفحته وقواعده."
           />
         </div>
         <DoorGrid />
@@ -133,9 +133,9 @@ export default async function HomePage({
             <div>
               <SectionHeading
                 eyebrow="أين المعروض"
-                lead="مصرُ على"
+                lead="مصر على"
                 accent="الخريطة"
-                note="الحدودُ هي نفسُها التي يُرشَّح عليها البحث — فما تراه هنا هو ما يُرجعه الترشيح."
+                note="الحدود هي نفسها التي يرشح عليها البحث — فما تراه هنا هو ما يرجعه الترشيح."
               />
             </div>
             <img
@@ -152,7 +152,7 @@ export default async function HomePage({
             shapes={shapes}
             counts={govCounts}
             hrefs={Object.fromEntries(shapes.map((s) => [s.id, `/eg/${s.slug}`]))}
-            listTitle="أكثرُ المحافظات محتوى"
+            listTitle="أكثر المحافظات محتوى"
           />
 
           {/* ═══ شريطُ الفعل ═══
@@ -168,9 +168,9 @@ export default async function HomePage({
             </a>
             <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-small font-semibold text-ink">
               {[
-                { icon: <HomeIcon size={19} />, text: "تجربةٌ سهلة" },
-                { icon: <BoltIcon size={19} />, text: "بحثٌ سريع" },
-                { icon: <ShieldIcon size={19} />, text: "بياناتٌ موثوقة" },
+                { icon: <HomeIcon size={19} />, text: "تجربة سهلة" },
+                { icon: <BoltIcon size={19} />, text: "بحث سريع" },
+                { icon: <ShieldIcon size={19} />, text: "بيانات موثوقة" },
               ].map((claim, i) => (
                 <li key={claim.text} className="flex items-center gap-2.5">
                   {i > 0 ? (
@@ -191,10 +191,10 @@ export default async function HomePage({
         <div className="grid items-center gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div>
             <SectionHeading
-              eyebrow="عمليةٌ سهلةٌ ومضمونة"
+              eyebrow="عملية سهلة ومضمونة"
               lead="كيف تعمل"
               accent="المنصة؟"
-              note="من تسجيل المالك إلى إعلانٍ موثوقٍ وتواصلٍ مباشر."
+              note="من تسجيل المالك إلى إعلان موثوق وتواصل مباشر."
             />
           </div>
           <img
@@ -217,16 +217,16 @@ export default async function HomePage({
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
           <div>
             <SectionHeading
-              eyebrow="شفافيةٌ كاملة"
-              lead="تابِع حالةَ"
+              eyebrow="شفافية كاملة"
+              lead="تابع حالة"
               accent="عقارك"
-              note="كلُّ خطوةٍ بتاريخها: تعرف أين وصل إعلانُك، ولماذا توقّف إن توقّف — بلا مكالمةٍ ولا وساطة."
+              note="كل خطوة بتاريخها: تعرف أين وصل إعلانك، ولماذا توقف إن توقف — بلا مكالمة ولا وساطة."
             />
             <ul className="grid gap-4">
               {[
-                { t: "لا تنتظر مكالمة", b: "الحالةُ معروضةٌ لحظةً بلحظة، ولا تحتاج أن تسأل أحداً عنها." },
-                { t: "سببُ الرفض مكتوب", b: "يكتب المراجِعُ القاعدةَ التي حكم بها — فتعرف ما تُصلحه بالضبط." },
-                { t: "وسجلٌّ لا يُمحى", b: "كلُّ تغيُّرِ سعرٍ وكلُّ موافقةٍ محفوظةٌ بتاريخها على العقار نفسِه." },
+                { t: "لا تنتظر مكالمة", b: "الحالة معروضة لحظة بلحظة، ولا تحتاج أن تسأل أحدا عنها." },
+                { t: "سبب الرفض مكتوب", b: "يكتب المراجع القاعدة التي حكم بها — فتعرف ما تصلحه بالضبط." },
+                { t: "وسجل لا يمحى", b: "كل تغير سعر وكل موافقة محفوظة بتاريخها على العقار نفسه." },
               ].map((f) => (
                 <li key={f.t} className="flex items-start gap-3">
                   <span className="mt-1 shrink-0 text-brand" aria-hidden="true">
@@ -252,15 +252,15 @@ export default async function HomePage({
       {sampleCards.length ? (
         <Band tone="paper">
           <SectionHeading
-            eyebrow="المعروضُ الآن"
-            lead="أحدثُ ما"
-            accent="نُشر"
-            note="إعلاناتٌ قائمةٌ هذه اللحظة — وكلُّها عدّى بوّابةَ التحقّق نفسَها."
+            eyebrow="المعروض الآن"
+            lead="أحدث ما"
+            accent="نشر"
+            note="إعلانات قائمة هذه اللحظة — وكلها عدى بوابة التحقق نفسها."
           />
           <ListingGrid listings={sampleCards} />
           <div className="mt-7 text-center">
             <a className="arearail__more" href="/listings">
-              كلُّ المعروض
+              كل المعروض
             </a>
           </div>
         </Band>
@@ -273,9 +273,9 @@ export default async function HomePage({
         <Band tone="mist">
           <SectionHeading
             eyebrow="أين تبحث"
-            lead="المناطقُ"
-            accent="الأكثرُ عرضاً"
-            note="العددُ محسوبٌ من المنشور الآن، لا رقمٌ مكتوب."
+            lead="المناطق"
+            accent="الأكثر عرضا"
+            note="العدد محسوب من المنشور الآن، لا رقم مكتوب."
           />
           <AreaRail areas={govCounts} />
         </Band>

@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import { visibleText } from "./visible-text.mjs";
 
 describe("visibleText", () => {
-  it("يُسقط اسمَ الصِنف ويُبقي النصَّ — وهو سببُ وجوده", () => {
+  it("يسقط اسم الصنف ويبقي النص — وهو سبب وجوده", () => {
     const text = visibleText(
-      '<span class="badge badge--verification" data-testid="verification-badge">موثَّق</span>',
+      '<span class="badge badge--verification" data-testid="verification-badge">موثق</span>',
     );
-    expect(text).toBe("موثَّق");
+    expect(text).toBe("موثق");
     expect(text).not.toContain("verification");
   });
 
-  it("يُبقي قيمَ السمات التي يراها المستخدم", () => {
+  it("يبقي قيم السمات التي يراها المستخدم", () => {
     const html = [
       '<img src="/i.png" alt="لقطة من catalog" />',
       '<button title="من discovery">زر</button>',
@@ -24,23 +24,23 @@ describe("visibleText", () => {
     expect(text).toContain("analytics");
   });
 
-  it("يُبقي وصفَ الصفحة لأنه يُفهرَس", () => {
+  it("يبقي وصف الصفحة لأنه يفهرس", () => {
     expect(
-      visibleText('<meta name="description" content="وصفٌ فيه catalog" />'),
+      visibleText('<meta name="description" content="وصف فيه catalog" />'),
     ).toContain("catalog");
   });
 
-  it("يُسقط السكربتَ والأنماطَ والتعليقات", () => {
+  it("يسقط السكربت والأنماط والتعليقات", () => {
     const text = visibleText(
       '<script>self.__next_f.push(["catalog"])</script>' +
         "<style>.catalog{color:red}</style>" +
         "<!-- catalog -->" +
-        "<p>نصّ</p>",
+        "<p>نص</p>",
     );
-    expect(text).toBe("نصّ");
+    expect(text).toBe("نص");
   });
 
-  it("يطوي المسافات فيلتصق النصُّ العربي بما بعده كما هو", () => {
+  it("يطوي المسافات فيلتصق النص العربي بما بعده كما هو", () => {
     expect(visibleText("<p>خدمة</p><p>catalog</p>")).toBe("خدمة catalog");
   });
 });

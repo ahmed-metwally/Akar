@@ -177,7 +177,7 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
           </div>
           {listing.plan ? (
             <p className="lcard__plan">
-              ابتداءً من {formatPrice(listing.plan.perPeriod)} جنيه{" "}
+              ابتداء من {formatPrice(listing.plan.perPeriod)} جنيه{" "}
               {listing.plan.period}
               {" | "}
               {listing.plan.years} سنوات

@@ -18,8 +18,8 @@ const ISSUER = ["http", "://kc.test/realms/melk"].join("");
 const env = { KEYCLOAK_ISSUER: ISSUER, KEYCLOAK_CLIENT_ID: "melk-web" };
 const ORIGIN = ["http", "://web.test"].join("");
 
-describe("الدخولُ والتسجيلُ بـKeycloak (MELK-0042)", () => {
-  it("التسجيلُ صفحةُ `registrations` والدخولُ صفحةُ `auth`", () => {
+describe("الدخول والتسجيل بـKeycloak (MELK-0042)", () => {
+  it("التسجيل صفحة `registrations` والدخول صفحة `auth`", () => {
     const opts = { origin: ORIGIN, state: "s", challenge: "c", env };
     expect(authorizeUrl("register", opts)).toContain(
       `${ISSUER}/protocol/openid-connect/registrations?`,
@@ -37,12 +37,12 @@ describe("الدخولُ والتسجيلُ بـKeycloak (MELK-0042)", () => {
     expect(url.searchParams.get("response_type")).toBe("code");
   });
 
-  it("ولا سرَّ عميلٍ في العنوان ولا في الويب — السرُّ في البوّابة", () => {
+  it("ولا سر عميل في العنوان ولا في الويب — السر في البوابة", () => {
     const url = authorizeUrl("login", { origin: ORIGIN, state: "s", challenge: "c", env });
     expect(url).not.toContain("secret");
   });
 
-  it("التحدّي بصمةُ المُتحقِّق، والمُتحقِّقُ في حدود RFC 7636", () => {
+  it("التحدي بصمة المتحقق، والمتحقق في حدود RFC 7636", () => {
     const { verifier, challenge } = pkce();
     expect(verifier.length).toBeGreaterThanOrEqual(43);
     expect(verifier.length).toBeLessThanOrEqual(128);
@@ -50,22 +50,22 @@ describe("الدخولُ والتسجيلُ بـKeycloak (MELK-0042)", () => {
     expect(pkce().verifier).not.toBe(verifier);
   });
 
-  it("وstate عشوائيٌّ في كل مرة", () => {
+  it("وstate عشوائي في كل مرة", () => {
     expect(newState()).not.toBe(newState());
   });
 
-  it("وبلا KEYCLOAK_ISSUER يرمي خطأً صريحاً لا عنواناً ناقصاً", () => {
+  it("وبلا KEYCLOAK_ISSUER يرمي خطأ صريحا لا عنوانا ناقصا", () => {
     expect(() =>
       authorizeUrl("login", { origin: ORIGIN, state: "s", challenge: "c", env: {} }),
     ).toThrow(AuthMisconfigured);
   });
 
-  it("وأصلُ الويب من البيئة أولاً — `redirect_uri` يُطابَق حرفاً", () => {
+  it("وأصل الويب من البيئة أولا — `redirect_uri` يطابق حرفا", () => {
     expect(webOrigin("http://127.0.0.1:3000", { WEB_ORIGIN: ORIGIN + "/" })).toBe(ORIGIN);
     expect(webOrigin(ORIGIN, {})).toBe(ORIGIN);
   });
 
-  it("والخروجُ من جلسة Keycloak نفسِها، بـid_token_hint إن وُجد", () => {
+  it("والخروج من جلسة Keycloak نفسها، بـid_token_hint إن وجد", () => {
     const withHint = new URL(logoutUrl({ origin: ORIGIN, idToken: "idt", env }));
     expect(withHint.pathname).toBe("/realms/melk/protocol/openid-connect/logout");
     expect(withHint.searchParams.get("id_token_hint")).toBe("idt");
@@ -74,7 +74,7 @@ describe("الدخولُ والتسجيلُ بـKeycloak (MELK-0042)", () => {
     expect(without.searchParams.get("client_id")).toBe("melk-web");
   });
 
-  it("Google: kc_idp_hint يذهب مباشرةً إلى المزوّد", () => {
+  it("Google: kc_idp_hint يذهب مباشرة إلى المزود", () => {
     const url = new URL(
       authorizeUrl("login", { origin: ORIGIN, state: "s", challenge: "c", idp: "google", env }),
     );
@@ -83,7 +83,7 @@ describe("الدخولُ والتسجيلُ بـKeycloak (MELK-0042)", () => {
     expect(plain.searchParams.has("kc_idp_hint")).toBe(false);
   });
 
-  it("ولا زرَّ إلا لمزوّدٍ مُفعَّل، ومن القائمة المغلقة وحدَها", () => {
+  it("ولا زر إلا لمزود مفعل، ومن القائمة المغلقة وحدها", () => {
     expect(enabledSocialProviders({})).toEqual([]);
     expect(enabledSocialProviders({ SOCIAL_PROVIDERS: " google " })).toEqual(["google"]);
     // Facebook سُحب (قرارُ ٢٨ ديسمبر): ضبطُه في البيئة لا يُظهر زرّاً.

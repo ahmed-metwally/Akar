@@ -85,7 +85,7 @@ export function CardTools({
         type="button"
         className="lcard__tool"
         onClick={share}
-        aria-label={copied ? "نُسخ الرابط" : "مشاركة الإعلان"}
+        aria-label={copied ? "نسخ الرابط" : "مشاركة الإعلان"}
       >
         <ShareIcon size={17} />
       </button>

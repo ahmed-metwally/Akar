@@ -89,8 +89,8 @@ export function HomeSearch({
 
   const bedsLabel =
     rooms || baths
-      ? [rooms && `${rooms}+ غرف`, baths && `${baths}+ حمّام`].filter(Boolean).join(" · ")
-      : "الغرف والحمّامات";
+      ? [rooms && `${rooms}+ غرف`, baths && `${baths}+ حمام`].filter(Boolean).join(" · ")
+      : "الغرف والحمامات";
 
   return (
     <form
@@ -192,7 +192,7 @@ export function HomeSearch({
           {bedsOpen ? (
             <div className="absolute inset-x-0 top-full z-30 mt-1.5 min-w-[17rem] rounded-[12px] border border-hair bg-paper p-4 shadow-[0_16px_36px_-18px_rgb(17_24_39/0.4)]">
               <Choice label="غرف النوم" options={ROOMS} value={rooms} onChange={setRooms} />
-              <Choice label="الحمّامات" options={BATHS} value={baths} onChange={setBaths} />
+              <Choice label="الحمامات" options={BATHS} value={baths} onChange={setBaths} />
             </div>
           ) : null}
         </div>

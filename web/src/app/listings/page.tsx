@@ -16,11 +16,11 @@ type Params = Record<string, string | string[] | undefined>;
 
 /** ما يُقرأ على شريط النتائج مقابلَ ما يُرسَل في الرابط. */
 const ORDER_LABEL: Record<string, string> = {
-  newest: "الأحدث نشراً",
-  price_asc: "الأقلّ سعراً",
-  price_desc: "الأعلى سعراً",
-  area_desc: "الأكبر مساحةً",
-  area_asc: "الأصغر مساحةً",
+  newest: "الأحدث نشرا",
+  price_asc: "الأقل سعرا",
+  price_desc: "الأعلى سعرا",
+  area_desc: "الأكبر مساحة",
+  area_asc: "الأصغر مساحة",
 };
 
 /** أولُ قيمةٍ فقط: `?area_id=أ&area_id=ب` لا يُوسِّع البحثَ من خلف المرشِّح. */
@@ -148,10 +148,10 @@ export default async function ListingsPage({
           <a href={otherHref}>
             {countLabel(otherTotal, {
               zero: "",
-              one: "وإعلانٌ واحد",
+              one: "وإعلان واحد",
               two: "وإعلانان",
               few: "و# إعلانات",
-              many: "و# إعلاناً",
+              many: "و# إعلانا",
               other: "و# إعلان",
             })}{" "}
             {otherPurpose === "rent" ? "للإيجار" : "للبيع"} في نفس البحث ←
@@ -165,7 +165,7 @@ export default async function ListingsPage({
       */}
       {page && items.length > 0 ? (
         <p className="section__hint" style={{ marginBottom: 14 }}>
-          كلُّ العقارات المنشورة على مِلْك مُتحقَّقة بنفس الشرط.
+          كل العقارات المنشورة على مِلْك متحققة بنفس الشرط.
         </p>
       ) : null}
 
@@ -181,7 +181,7 @@ export default async function ListingsPage({
         <ViewSwitch view={view} hrefFor={viewHref} />
         {view === "map" ? (
           <p className="text-small text-muted">
-            كلُّ دبوسٍ موضعُ عقارٍ معروض.
+            كل دبوس موضع عقار معروض.
           </p>
         ) : null}
       </div>
@@ -203,10 +203,10 @@ export default async function ListingsPage({
       <ListingGrid listings={items.map(toCardView)} unavailable={page === null} section={section} />
 
       {page && (current > 1 || page.has_next) ? (
-        <nav className="pager" aria-label="صفحاتُ النتائج">
+        <nav className="pager" aria-label="صفحات النتائج">
           {current > 1 ? (
             <a className={btnClass("outline", "sm")} href={pageHref(current - 1)}>
-              الصفحةُ السابقة
+              الصفحة السابقة
             </a>
           ) : (
             <span />
@@ -214,7 +214,7 @@ export default async function ListingsPage({
           <span className="pager__at">صفحة {current}</span>
           {page.has_next ? (
             <a className={btnClass("outline", "sm")} href={pageHref(current + 1)}>
-              الصفحةُ التالية
+              الصفحة التالية
             </a>
           ) : (
             <span />

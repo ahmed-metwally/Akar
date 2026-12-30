@@ -33,22 +33,22 @@ const guard = () => {
 
 describe("check-single-gateway", () => {
   // الاختبارُ السلبيُّ أولاً: حارسٌ لا يَرصد لا قيمةَ له، ولو مرّ أخضر.
-  it("يرصد عنوانَ بوّابةٍ مكتوباً في href — وهذا ما يجعل تمريرَ الإسناد آمناً", () => {
+  it("يرصد عنوان بوابة مكتوبا في href — وهذا ما يجعل تمرير الإسناد آمنا", () => {
     put("Bad.tsx", '<a href="https://api.melk.eg/v1/listings">الإعلانات</a>');
     expect(guard()).toBe(false);
   });
 
-  it("يرصد نداءً إلى المضيف المعلَن نفسِه — فالإعلانُ للعرض لا للنداء", () => {
+  it("يرصد نداء إلى المضيف المعلن نفسه — فالإعلان للعرض لا للنداء", () => {
     put("Bad.tsx", 'const r = await fetch("https://s2maps.eu/api");');
     expect(guard()).toBe(false);
   });
 
-  it("يرصد مضيفاً يبدأ بالمعلَن ويزيد عليه — s2maps.eu.evil.com ليس s2maps.eu", () => {
+  it("يرصد مضيفا يبدأ بالمعلن ويزيد عليه — s2maps.eu.evil.com ليس s2maps.eu", () => {
     put("Bad.tsx", '<a href="https://s2maps.eu.evil.com/x">خدعة</a>');
     expect(guard()).toBe(false);
   });
 
-  it("ولا يرصد إسنادَ الصور الواجبَ بـCC BY 4.0 — حذفُه مخالفةُ رخصة", () => {
+  it("ولا يرصد إسناد الصور الواجب بـCC BY 4.0 — حذفه مخالفة رخصة", () => {
     put("Ok.tsx", '<a className="text-faint underline" href="https://s2maps.eu">Sentinel-2 cloudless</a>');
     expect(guard()).toBe(true);
   });
