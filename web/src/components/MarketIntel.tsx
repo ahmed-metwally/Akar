@@ -33,7 +33,7 @@ import { useReveal } from "./useReveal";
 const S = (p: number) =>
   `color-mix(in oklab, var(--color-brand) ${p}%, var(--color-paper))`;
 
-const ar = (n: number) => n.toLocaleString("ar-EG");
+const ar = (n: number) => n.toLocaleString("en-US");
 
 /** اتجاهُ سعر المتر — ستّةُ أشهر، بالآلاف. */
 const TREND = [16.2, 16.6, 16.9, 17.6, 18.2, 18.8];

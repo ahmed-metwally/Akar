@@ -402,7 +402,7 @@ export function EgyptMap({
                 </span>
                 <span className="mt-0.5 flex items-center justify-center gap-1.5 text-micro font-semibold text-muted tabular-nums">
                   <HomeIcon size={13} />
-                  {topCount.toLocaleString("ar-EG")}
+                  {topCount.toLocaleString("en-US")}
                 </span>
               </span>
               <span
@@ -464,7 +464,7 @@ export function EgyptMap({
                       عندنا، والقائمةُ تُرتَّب بالبيانات فتتغيّر محافظاتُها. وشكلُ
                       المحافظة جرّبتُه فرأيتُه في 40×28 بكسلاً لطخةً لا تُعرَّف. */}
                   <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-brand-wash text-small font-bold text-brand-deep tabular-nums" aria-hidden="true">
-                    {(i + 1).toLocaleString("ar-EG")}
+                    {(i + 1).toLocaleString("en-US")}
                   </span>
                   <span className="min-w-0 flex-1 truncate text-start font-semibold">{s.name_ar}</span>
                   <span
@@ -473,7 +473,7 @@ export function EgyptMap({
                       n > 0 ? "bg-brand-wash text-brand-deep" : "bg-panel text-faint",
                     ].join(" ")}
                   >
-                    <span className="text-small font-bold">{n > 0 ? n.toLocaleString("ar-EG") : "—"}</span>
+                    <span className="text-small font-bold">{n > 0 ? n.toLocaleString("en-US") : "—"}</span>
                     <HomeIcon size={14} />
                   </span>
                 </>
