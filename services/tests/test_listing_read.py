@@ -317,6 +317,16 @@ check(f"والبحثُ بجزءٍ من الاسم «{part}» يوافق {whole}"
       by_name["total"] >= 1 and all(i["markaz"] == whole for i in by_name["items"]),
       f"total={by_name['total']}")
 
+# والهمزةُ والمسافةُ لا تفرّقان (تذكرة 296): المحفوظُ «أبوكبير» والباحثُ يكتب
+# «ابو كبير». فيُكتب اسمُ المركز بهمزةٍ زائدةٍ أولَه ومسافةٍ في وسطه، ويُطلب أن يجده.
+for spelled in ("أ" + whole[1:] if whole[0] == "ا" else whole.replace("أ", "ا"),
+                whole[:2] + " " + whole[2:]):
+    with db_identity():
+        folded = read.feed(q=spelled, page_size=50)
+    check(f"«{spelled}» يجد ما يجده «{whole}»",
+          folded["total"] >= 1 and all(i["markaz"] == whole for i in folded["items"]),
+          f"total={folded['total']}")
+
 # المرشِّحُ الصريحُ يغلب الصندوقَ الحرّ، فلا يُوسِّع الحرُّ بحثاً ضُيِّق.
 with db_identity():
     both = read.feed(q="قنا", markaz=whole, page_size=50)

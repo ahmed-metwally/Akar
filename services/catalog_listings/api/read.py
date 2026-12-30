@@ -13,6 +13,7 @@ import re
 from decimal import Decimal, InvalidOperation
 
 from django.conf import settings
+from django.db.models import F, Func, TextField, Value
 
 from catalog_listings.api.models import Listing, ListingPhoto, PriceEvent, Property
 
@@ -33,6 +34,17 @@ DEFAULT_ORDERING = "newest"
 
 # رقمُ الإعلان: ستُّ خاناتٍ عشرية. وما سواه يُقرأ اسمَ مركز.
 REFERENCE = re.compile(r"^\s*(\d{6})\s*$")
+
+# **الهمزاتُ والتاءُ المربوطةُ والألفُ المقصورةُ والمسافةُ لا تفرّق اسمين** (تذكرة 296):
+# المحفوظُ «أبوكبير» والباحثُ يكتب «ابو كبير»، وكلاهما مركزٌ واحد. فيُوحَّد الطرفان
+# بالقاعدة نفسها: في Python للمكتوب، وبـ`translate` في Postgres للمحفوظ.
+FOLD_FROM, FOLD_TO = "أإآةى ", "اااهي"
+
+
+def fold_arabic(text):
+    """«أبو كبير» → «ابوكبير». ما في `FOLD_FROM` بلا مقابلٍ في `FOLD_TO` يُحذف."""
+    table = {ord(c): (FOLD_TO[i] if i < len(FOLD_TO) else None) for i, c in enumerate(FOLD_FROM)}
+    return text.translate(table)
 
 # الخصائصُ الإلزامية الأربع (MELK-0016 §1). تُسقَط بأسمائها صراحةً: الغائبُ منها
 # يُرسَل `null` فتكتبه الواجهةُ «غير متوفر»، ولا يُرسَل الباقي كما هو كي لا تتسرّب
@@ -216,7 +228,12 @@ def feed(
     # العقدةَ فقد حسم المكان.
     if markaz and not area_id:
         # `icontains` لا `exact`: الباحثُ يكتب «الزقازيق» وقد يكتب «زقازيق».
-        rows = rows.filter(markaz_p__icontains=markaz)
+        rows = rows.annotate(
+            markaz_folded=Func(
+                F("markaz_p"), Value(FOLD_FROM), Value(FOLD_TO), function="translate",
+                output_field=TextField(),
+            )
+        ).filter(markaz_folded__icontains=fold_arabic(markaz))
     kind = property_type if property_type in PROPERTY_TYPES else None
     if kind:
         rows = rows.filter(property_type_p=kind)

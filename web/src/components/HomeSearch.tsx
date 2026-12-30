@@ -65,8 +65,16 @@ export function HomeSearch({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    // اسمٌ مكتوبٌ يطابق مكاناً بعينه يُعامَل كأنه اختير من القائمة.
-    const exact = area ?? places.find((p) => normalizeArabic(p.name) === query);
+    // اسمٌ مكتوبٌ يطابق مكاناً بعينه يُعامَل كأنه اختير من القائمة — **وكذا
+    // اقتراحٌ وحيد** (تذكرة 296): من كتب «ابوكبير» وضغط «بحث» يريد المكانَ الذي
+    // لم تقترح القائمةُ غيرَه، لا نصّاً حرّاً.
+    const matches = query
+      ? places.filter((p) => normalizeArabic(p.name).includes(query))
+      : [];
+    const exact =
+      area ??
+      places.find((p) => normalizeArabic(p.name) === query) ??
+      (matches.length === 1 ? matches[0] : undefined);
     if (exact) {
       data.delete("q");
       data.set("area_id", exact.id);
