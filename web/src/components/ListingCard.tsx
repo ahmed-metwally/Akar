@@ -6,7 +6,8 @@ import {
   unitLabel,
   type Purpose,
 } from "@/lib/display";
-import { AreaIcon, BathIcon, BedIcon, ClockIcon } from "./icons";
+import { ClockIcon } from "./icons";
+import { FactIcon, TypeIcon } from "./type-icons";
 import { CardTools } from "./CardTools";
 import { ContactButton } from "./ContactButton";
 
@@ -30,6 +31,8 @@ export type ListingCardView = {
   id: string;
   reference: string;
   title: string;
+  /** قيمةُ `property_type` — لأيقونة القسم بجانب العنوان (تذكرة 286). */
+  propertyType?: string;
   markaz: string;
   purpose: Purpose;
   price: number;
@@ -66,7 +69,7 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
   const chips: { key: string; icon: React.ReactNode; value: string }[] = [
     {
       key: "area",
-      icon: <AreaIcon size={14} />,
+      icon: <FactIcon fact="area" size={14} />,
       value:
         listing.areaSize === null
           ? attributeOrMissing(null)
@@ -74,12 +77,12 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
     },
     {
       key: "rooms",
-      icon: <BedIcon size={14} />,
+      icon: <FactIcon fact="bedroom" size={14} />,
       value: listing.rooms === null ? attributeOrMissing(null) : String(listing.rooms),
     },
     {
       key: "baths",
-      icon: <BathIcon size={14} />,
+      icon: <FactIcon fact="bathroom" size={14} />,
       value:
         listing.bathrooms === null ? attributeOrMissing(null) : String(listing.bathrooms),
     },
@@ -122,6 +125,7 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
         <div className="lcard__head">
           <div className="lcard__names">
             <a className="lcard__title" href={href}>
+              {listing.propertyType ? <TypeIcon type={listing.propertyType} size={17} /> : null}
               {listing.title}
             </a>
             {listing.compound ? (

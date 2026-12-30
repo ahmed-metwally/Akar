@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { formatView, type MapView } from "@/lib/map-view";
+import { factIconMarkup, type Fact } from "./type-icons";
 
 /**
  * خريطةُ النتائج — دبابيسُ على المواضع الدقيقة.
@@ -388,12 +389,22 @@ function popupOf(item: MapListing, inPlace: boolean) {
   body.append(title, place, price);
 
   // الشرائطُ تظهر بما وُجد: ما لا بيانَ له لا يُرسَم خانةً فارغة.
-  const facts = [item.areaLabel, chip(item.rooms, "غرف"), chip(item.bathrooms, "حمام")]
-    .filter((x): x is string => Boolean(x));
+  // **وكلُّ خاصيةٍ بأيقونتها** (تذكرة 286): الأيقونةُ نصٌّ ثابتٌ من `type-icons`،
+  // والقيمةُ وحدَها من الإعلان — فتُكتب `textContent` لا HTML.
+  const facts = [
+    ["area", item.areaLabel],
+    ["bedroom", chip(item.rooms, "غرف")],
+    ["bathroom", chip(item.bathrooms, "حمام")],
+  ].filter((x): x is [Fact, string] => Boolean(x[1]));
   if (facts.length) {
     const row = document.createElement("p");
     row.className = "melk-peek__facts";
-    row.textContent = facts.join(" · ");
+    for (const [fact, value] of facts) {
+      const cell = document.createElement("span");
+      cell.innerHTML = factIconMarkup(fact, 13);
+      cell.append(value);
+      row.append(cell);
+    }
     body.append(row);
   }
 

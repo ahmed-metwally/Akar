@@ -12,7 +12,8 @@ import {
   countLabel,
   readPurpose,
 } from "@/lib/display";
-import { listingTitle, typeLabel, unitLabel } from "@/lib/listing-view";
+import { finishingLabel, listingTitle, typeLabel, unitLabel } from "@/lib/listing-view";
+import { FactIcon, TypeIcon } from "@/components/type-icons";
 import { btnClass } from "@/components/Btn";
 import { Band } from "@/components/Band";
 import { SiteFooter } from "@/components/SiteFooter";
@@ -131,19 +132,22 @@ export default async function ListingPage({ params }: Props) {
           <h2 className="detail__h2">الخصائص</h2>
           <dl className="facts">
             <div><dt>المركز</dt><dd>{listing.markaz}</dd></div>
-            <div><dt>النوع</dt><dd>{typeLabel(listing.property_type)}</dd></div>
             <div>
-              <dt>المساحة</dt>
+              <dt><TypeIcon type={listing.property_type} size={16} />النوع</dt>
+              <dd>{typeLabel(listing.property_type)}</dd>
+            </div>
+            <div>
+              <dt><FactIcon fact="area" />المساحة</dt>
               <dd>{formatArea(listing.area_size)} {unitLabel(listing.area_unit)}</dd>
             </div>
-            <div><dt>الغرف</dt><dd>{attributeOrMissing(rooms)}</dd></div>
-            <div><dt>الحمامات</dt><dd>{attributeOrMissing(baths)}</dd></div>
+            <div><dt><FactIcon fact="bedroom" />غرف النوم</dt><dd>{attributeOrMissing(rooms)}</dd></div>
+            <div><dt><FactIcon fact="bathroom" />الحمامات</dt><dd>{attributeOrMissing(baths)}</dd></div>
             <div>
-              <dt>التشطيب</dt>
-              <dd>{attributeOrMissing(listing.attributes?.finishing ?? null)}</dd>
+              <dt><FactIcon fact="finishing" />التشطيب</dt>
+              <dd>{attributeOrMissing(finishingLabel(listing.attributes?.finishing))}</dd>
             </div>
             <div>
-              <dt>الطابق</dt>
+              <dt><FactIcon fact="floor" />الطابق</dt>
               <dd>{attributeOrMissing(listing.attributes?.floor ?? null)}</dd>
             </div>
           </dl>

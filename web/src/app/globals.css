@@ -1033,6 +1033,19 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   font: inherit; font-weight: 700; color: var(--on-dark, #fff); background: var(--brand-deep, #14487f); }
 .mapfilters__clear { font-size: 13px; color: var(--muted, #667385); }
 
+/* أيقوناتُ الأقسام والخصائص (تذكرة 286): بجانب النصّ لا فوقه، وبلونه. */
+.mapchips__chip { display: inline-flex; align-items: center; gap: 7px; }
+.mapchips, .mappage__bar { flex: none; }
+.lcard__title { display: inline-flex; align-items: center; gap: 7px; }
+.lcard__title .melk-icon { flex: none; color: var(--brand-deep, #14487f); }
+.mapchips__chip .melk-icon { flex: none; opacity: .85; }
+.facts dt { display: inline-flex; align-items: center; gap: 6px; }
+.facts dt .melk-icon { flex: none; color: var(--brand-deep, #14487f); }
+.mapdetail__kind { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.melk-peek__facts { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.melk-peek__facts span { display: inline-flex; align-items: center; gap: 4px; }
+.melk-peek__facts svg { flex: none; color: var(--brand-deep, #14487f); }
+
 .melk-region { cursor: pointer; }
 .leaflet-tooltip.melk-region__label { display: flex; flex-direction: column; align-items: center;
   padding: 3px 9px; border: 0; border-radius: 8px; background: rgb(255 255 255 / .9);
