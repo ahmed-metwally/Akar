@@ -1006,6 +1006,33 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   border-radius: 8px; color: var(--ink, #35414f); font-size: 14px; }
 .mapsearch__list a:hover { background: var(--mist, #f2f5f9); text-decoration: none; }
 .mapsearch__list small { color: var(--muted, #667385); }
+/* قائمةُ الفلاتر المنسدلة (تذكرة 284): لوحةٌ تطفو فوق الخريطة لا صفحةٌ تُخرج منها. */
+.mapfilters { position: relative; }
+.mapfilters__toggle { display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
+  list-style: none; padding: 7px 16px; border: 1px solid var(--hair, #e8e8ea); border-radius: 10px;
+  font-size: 14px; font-weight: 600; color: var(--ink, #35414f); background: var(--paper, #fff); }
+.mapfilters__toggle::-webkit-details-marker { display: none; }
+.mapfilters__toggle::after { content: "▾"; font-size: 11px; color: var(--muted, #667385); }
+.mapfilters[open] .mapfilters__toggle { border-color: var(--brand, #2b7fd4); }
+.mapfilters__count { min-width: 20px; padding: 0 6px; border-radius: 999px; text-align: center;
+  font-size: 12px; line-height: 20px; color: var(--on-dark, #fff); background: var(--brand-deep, #14487f); }
+.mapfilters__panel { position: absolute; inset-inline-start: 0; top: calc(100% + 8px); z-index: 1300;
+  display: grid; gap: 12px; width: min(360px, 92vw); padding: 16px;
+  border: 1px solid var(--hair, #e8e8ea); border-radius: 14px; background: var(--card, #fff);
+  box-shadow: 0 24px 48px -28px rgb(17 24 39 / .5); }
+.mapfilters__field { display: grid; gap: 6px; font-size: 13px; font-weight: 600; color: var(--title, #1b2430); }
+.mapfilters__pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0; padding: 0; border: 0; }
+.mapfilters__pair legend { grid-column: 1 / -1; margin-bottom: 6px; font-size: 13px; font-weight: 600;
+  color: var(--title, #1b2430); }
+.mapfilters select { width: 100%; padding: 8px 10px; border: 1px solid var(--hair, #e8e8ea);
+  border-radius: 9px; font: inherit; font-size: 14px; font-weight: 400; background: var(--paper, #fff);
+  color: var(--ink, #35414f); }
+.mapfilters__actions { display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding-top: 4px; }
+.mapfilters__apply { flex: 1; padding: 10px; border: 0; border-radius: 10px; cursor: pointer;
+  font: inherit; font-weight: 700; color: var(--on-dark, #fff); background: var(--brand-deep, #14487f); }
+.mapfilters__clear { font-size: 13px; color: var(--muted, #667385); }
+
 .melk-region { cursor: pointer; }
 .leaflet-tooltip.melk-region__label { display: flex; flex-direction: column; align-items: center;
   padding: 3px 9px; border: 0; border-radius: 8px; background: rgb(255 255 255 / .9);
