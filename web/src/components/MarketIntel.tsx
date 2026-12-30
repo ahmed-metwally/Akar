@@ -62,7 +62,7 @@ export function MarketIntel() {
           <p className="flex items-baseline gap-2">
             {/* أرقامٌ متناسبةٌ لا جدولية: الرقمُ الكبيرُ المفرد يبدو مفكّكاً
                 بعرضِ خانةٍ موحّد. */}
-            <span className="font-display text-[2.5rem] leading-none font-bold text-title">
+            <span className="font-display text-[2rem] leading-none font-bold text-title">
               {ar(18500)}
             </span>
             <span className="text-small text-muted">ج.م / م²</span>
@@ -124,7 +124,7 @@ export function MarketIntel() {
         <Tile icon={<ClockIcon size={18} />} title="مؤشر السيولة" note="متوسط مدة بقاء الإعلان حتى البيع" full>
           <div className="mt-1 flex flex-wrap items-center gap-x-8 gap-y-2">
             <p className="flex items-baseline gap-2">
-              <span className="font-display text-[2.5rem] leading-none font-bold text-title">{ar(42)}</span>
+              <span className="font-display text-[2rem] leading-none font-bold text-title">{ar(42)}</span>
               <span className="text-small text-muted">يوما</span>
             </p>
             <div className="min-w-[14rem] flex-1">

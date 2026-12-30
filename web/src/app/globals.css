@@ -98,7 +98,9 @@
   /* ── المقاسات: أودو ضخمٌ وثقيل ──
      H1 عنده 88 بكسلاً بوزن 700، وH2 ‏76 — ومتنُه 20. والسلّمُ هنا يتمدّد
      بالشاشة كي لا يكسر 88 بكسلاً شاشةَ هاتف. */
-  --text-display: clamp(2.25rem, 5.5vw, 4.5rem);  --text-display--line-height: 1.08;
+  /* **عناوينُ الأقسام على المرجع** (تذكرة 302): كانت تبلغ 72 بكسلاً فتطغى على
+     الصفحة، ومرجعُ مالك المنتج نحو 32. */
+  --text-display: clamp(1.75rem, 2.6vw, 2.25rem); --text-display--line-height: 1.25;
   --text-title:   clamp(1.5rem, 2.2vw, 2rem);     --text-title--line-height: 1.2;
   --text-body:    1.0625rem;  --text-body--line-height: 1.7;
   --text-small:   0.875rem;   --text-small--line-height: 1.6;
