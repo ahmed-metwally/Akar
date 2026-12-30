@@ -7,7 +7,7 @@ import { ResultsMap } from "@/components/ResultsMap";
 import { ViewSwitch } from "@/components/ViewSwitch";
 import { ResultsToolbar } from "@/components/ResultsToolbar";
 import { searchListings } from "@/lib/api/listings";
-import { readPurpose } from "@/lib/display";
+import { countLabel, readPurpose } from "@/lib/display";
 import { toCardView, toMapView } from "@/lib/listing-view";
 import { fetchAreaChildren, fetchGovernorates } from "@/lib/api/areas";
 import { btnClass } from "@/components/Btn";
@@ -74,7 +74,11 @@ export default async function ListingsPage({
     sort: one(params.sort),
   };
   const sort = state.sort;
-  const [page, governorates, markazes] = await Promise.all([
+  // **والغرضُ الآخرُ يُعدّ** (تذكرة 296): من بحث «أبوكبير للبيع» فوجد إعلانين
+  // لا يعرف أن فيه أربعةً للإيجار، فيظنّ السوقَ كلَّه إعلانين. والسعرُ لا يُحمل
+  // إليه: ميزانيةُ البيع بالملايين وإيجارُ الشهر بالآلاف، فحملُها يُرجع صفراً.
+  const otherPurpose = purpose === "rent" ? "sale" : "rent";
+  const [page, governorates, markazes, other] = await Promise.all([
     searchListings({
       ...state,
       // `budget` نطاقٌ مُسمّى يُرسله شريطُ الواجهة وحدَه، ويغلبه الحدّان.
@@ -83,6 +87,7 @@ export default async function ListingsPage({
     }),
     fetchGovernorates(),
     governorate ? fetchAreaChildren(governorate, "2") : Promise.resolve([]),
+    searchListings({ ...state, purpose: otherPurpose, minPrice: undefined, maxPrice: undefined }),
   ]);
 
   const items = page?.items ?? [];
@@ -101,6 +106,15 @@ export default async function ListingsPage({
     const query = q.toString();
     return query ? `/listings?${query}` : "/listings";
   };
+
+  const otherTotal = other?.total ?? 0;
+  const otherHref = (() => {
+    const next = new URLSearchParams(keep);
+    for (const key of ["purpose", "min_price", "max_price", "budget"]) next.delete(key);
+    if (otherPurpose === "rent") next.set("purpose", "rent");
+    const query = next.toString();
+    return query ? `/listings?${query}` : "/listings";
+  })();
 
   const pageHref = (number: number) => {
     const next = new URLSearchParams(keep);
@@ -129,6 +143,21 @@ export default async function ListingsPage({
       */}
       <SearchTabs section={section} params={Object.fromEntries(keep)} />
       <FilterBar state={state} governorates={governorates} markazes={markazes} />
+      {otherTotal > 0 ? (
+        <p className="otherpurpose">
+          <a href={otherHref}>
+            {countLabel(otherTotal, {
+              zero: "",
+              one: "وإعلانٌ واحد",
+              two: "وإعلانان",
+              few: "و# إعلانات",
+              many: "و# إعلاناً",
+              other: "و# إعلان",
+            })}{" "}
+            {otherPurpose === "rent" ? "للإيجار" : "للبيع"} في نفس البحث ←
+          </a>
+        </p>
+      ) : null}
 
       {/*
         السطرُ الثابت من MELK-0017: يُعرض مرةً على الصفحة، **لا وسماً على كل

@@ -1157,3 +1157,9 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   font-weight: 600; color: var(--brand, #2b7fd4); }
 .detail__contact { max-width: 360px; margin-top: 10px; }
 .mapdetail__nowa { flex: 1; font-size: 13px; color: var(--faint, #8a94a3); }
+
+/* «و٤ إعلانات للإيجار في نفس البحث» تحت شريط التصفية (تذكرة 296). */
+.otherpurpose { margin: 10px 0 0; }
+.otherpurpose a { display: inline-flex; padding: 8px 14px; border-radius: 999px;
+  background: var(--color-brand-wash, #f6eef8); color: var(--color-brand); font-weight: 600; font-size: 14px; }
+.otherpurpose a:hover { text-decoration: none; filter: brightness(.97); }
