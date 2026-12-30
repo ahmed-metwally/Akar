@@ -85,8 +85,21 @@ rm -rf "$WORK"; mkdir -p "$WORK"
 SERVER_PID=""
 STUB_PID=""
 
+# **الخادمُ يُشغَّل بـ`node` مباشرةً لا عبر `npx`، ويُوقَف بشجرته** (تذكرة 298): على
+# ويندوز كان `kill` يقتل غلافَ `npx` ويترك `next` يعمل يتيماً على منفذه — فكان كلُّ
+# فحصٍ يُبقي خادمين، وتراكمت عشرون عمليةً في يومٍ واحد. و`taskkill /T` احتياطٌ لما
+# قد يُفرّعه. ولا يمسّ إلا خادمَ الفحص المؤقّت الذي شغّله — لا خادمَ المنصة.
+kill_tree() {
+  local pid="$1"
+  [ -n "$pid" ] || return 0
+  if command -v taskkill >/dev/null 2>&1 && [ -r "/proc/$pid/winpid" ]; then
+    taskkill //F //T //PID "$(cat "/proc/$pid/winpid")" >/dev/null 2>&1 || true
+  fi
+  kill "$pid" 2>/dev/null || true
+}
+
 cleanup() {
-  [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true
+  kill_tree "$SERVER_PID"
   [ -n "$STUB_PID" ] && kill "$STUB_PID" 2>/dev/null || true
   rm -rf "$WORK"
 }
@@ -144,7 +157,7 @@ start_server() {
   local base="$1"
   PORT="$(free_port)"
   START_LOG="${WORK}/start.log"
-  GATEWAY_BASE_URL="$base" npx --no-install next start -p "$PORT" >"$START_LOG" 2>&1 &
+  GATEWAY_BASE_URL="$base" node node_modules/next/dist/bin/next start -p "$PORT" >"$START_LOG" 2>&1 &
   SERVER_PID=$!
 
   local ready=0
@@ -163,7 +176,7 @@ start_server() {
 }
 
 stop_server() {
-  [ -n "$SERVER_PID" ] && kill "$SERVER_PID" 2>/dev/null || true
+  kill_tree "$SERVER_PID"
   wait "$SERVER_PID" 2>/dev/null || true
   SERVER_PID=""
 }
