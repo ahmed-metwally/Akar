@@ -234,7 +234,7 @@ export default async function MapPage({
               className={`mapchips__chip${type === t.value ? " is-on" : ""}`}
               href={href({ type: t.value })}
             >
-              <TypeIcon type={t.value} size={17} />
+              <TypeIcon type={t.value} size={22} />
               {`${t.plural} ${purpose === "rent" ? "للإيجار" : "للبيع"}`}
             </a>
           ))}

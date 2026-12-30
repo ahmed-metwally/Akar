@@ -69,7 +69,7 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
   const chips: { key: string; icon: React.ReactNode; value: string }[] = [
     {
       key: "area",
-      icon: <FactIcon fact="area" size={14} />,
+      icon: <FactIcon fact="area" size={17} />,
       value:
         listing.areaSize === null
           ? attributeOrMissing(null)
@@ -77,12 +77,12 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
     },
     {
       key: "rooms",
-      icon: <FactIcon fact="bedroom" size={14} />,
+      icon: <FactIcon fact="bedroom" size={17} />,
       value: listing.rooms === null ? attributeOrMissing(null) : String(listing.rooms),
     },
     {
       key: "baths",
-      icon: <FactIcon fact="bathroom" size={14} />,
+      icon: <FactIcon fact="bathroom" size={17} />,
       value:
         listing.bathrooms === null ? attributeOrMissing(null) : String(listing.bathrooms),
     },
