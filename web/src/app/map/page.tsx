@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { MapDetailPanel, MapLoginGate } from "@/components/MapDetail";
 import { MapFilters, type MapFilterState } from "@/components/MapFilters";
+import { TypeIcon } from "@/components/type-icons";
 import { MapSearch, type MapPlace } from "@/components/MapSearch";
 import { ResultsMap, type MapRegion } from "@/components/ResultsMap";
 import { fetchAreaChildren, fetchAreaShapes, fetchGovernorates, type AreaShape } from "@/lib/api/areas";
@@ -233,6 +234,7 @@ export default async function MapPage({
               className={`mapchips__chip${type === t.value ? " is-on" : ""}`}
               href={href({ type: t.value })}
             >
+              <TypeIcon type={t.value} size={17} />
               {`${t.plural} ${purpose === "rent" ? "للإيجار" : "للبيع"}`}
             </a>
           ))}

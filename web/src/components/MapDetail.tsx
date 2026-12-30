@@ -6,7 +6,8 @@ import {
   purposeLabel,
   readPurpose,
 } from "@/lib/display";
-import { listingTitle, typeLabel, unitLabel } from "@/lib/listing-view";
+import { finishingLabel, listingTitle, typeLabel, unitLabel } from "@/lib/listing-view";
+import { FactIcon, TypeIcon } from "./type-icons";
 import { ContactButton } from "./ContactButton";
 
 /**
@@ -51,6 +52,7 @@ export function MapDetailPanel({
 
         <div className="mapdetail__body">
           <p className="mapdetail__kind">
+            <TypeIcon type={listing.property_type} size={16} />
             {typeLabel(listing.property_type)} {purposeLabel(purpose)}
             <span> · {listing.markaz}</span>
           </p>
@@ -72,20 +74,20 @@ export function MapDetailPanel({
 
           <dl className="facts mapdetail__facts">
             <div>
-              <dt>المساحة</dt>
+              <dt><FactIcon fact="area" />المساحة</dt>
               <dd>{formatArea(listing.area_size)} {unitLabel(listing.area_unit)}</dd>
             </div>
-            <div><dt>الغرف</dt><dd>{attributeOrMissing(listing.attributes?.rooms ?? null)}</dd></div>
+            <div><dt><FactIcon fact="bedroom" />غرف النوم</dt><dd>{attributeOrMissing(listing.attributes?.rooms ?? null)}</dd></div>
             <div>
-              <dt>الحمامات</dt>
+              <dt><FactIcon fact="bathroom" />الحمامات</dt>
               <dd>{attributeOrMissing(listing.attributes?.bathrooms ?? null)}</dd>
             </div>
             <div>
-              <dt>التشطيب</dt>
-              <dd>{attributeOrMissing(listing.attributes?.finishing ?? null)}</dd>
+              <dt><FactIcon fact="finishing" />التشطيب</dt>
+              <dd>{attributeOrMissing(finishingLabel(listing.attributes?.finishing))}</dd>
             </div>
             <div>
-              <dt>الطابق</dt>
+              <dt><FactIcon fact="floor" />الطابق</dt>
               <dd>{attributeOrMissing(listing.attributes?.floor ?? null)}</dd>
             </div>
             <div><dt>رقم الإعلان</dt><dd>{listing.reference}</dd></div>

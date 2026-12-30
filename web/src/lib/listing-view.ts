@@ -4,7 +4,7 @@ import { compactPrice, formatArea, formatPrice } from "@/lib/display";
 import type { Purpose } from "@/lib/display";
 import type { ListingCardView } from "@/components/ListingCard";
 import { requiredField } from "@/lib/contract-guard";
-import { PROPERTY_TYPES } from "@/lib/search-filters";
+import { FINISHING_KINDS, PROPERTY_TYPES } from "@/lib/search-filters";
 
 // **من القائمة نفسِها لا نسخةٌ ثانية**: كانت ستَّ كلماتٍ مكتوبةً هنا وفي المرشِّحات،
 // فقسمٌ يُضاف هناك يظهر هنا بقيمته الإنجليزية («pharmacy في الزقازيق»).
@@ -16,6 +16,12 @@ const UNIT_LABEL: Record<string, string> = { sqm: "م²", feddan: "فدان" };
 
 export function typeLabel(value: string) {
   return TYPE_LABEL[value] ?? value;
+}
+
+/** «finished» ← «تشطيب كامل». وقيمةٌ خارج المعجم تُكتب كما هي لا تُخفى. */
+export function finishingLabel(value: string | null | undefined) {
+  if (!value) return null;
+  return FINISHING_KINDS.find((f) => f.value === value)?.label ?? value;
 }
 
 export function unitLabel(value: string) {
@@ -66,6 +72,7 @@ export function toCardView(listing: ListingSummary): ListingCardView {
     id: String(requiredField(listing, "listing_id", "toCardView")),
     reference: requiredField(listing, "reference", "toCardView"),
     title: listingTitle(listing),
+    propertyType: listing.property_type,
     markaz: requiredField(listing, "markaz", "toCardView"),
     // **والغرضُ بالحارس كذلك**: غيابُه لا يُفرَّق عن «بيع» في الشرط أدناه، فكلُّ
     // إيجارٍ يُعرض بيعاً — خطأٌ يُقرأ صحيحاً، وهو أسوأُ ما يقع في بطاقة.
