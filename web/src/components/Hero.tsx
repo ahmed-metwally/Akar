@@ -30,7 +30,7 @@ export function Hero({
     <section className="relative bg-paper text-ink">
       <HeroStage>
         <div className="mx-auto w-full max-w-[1180px] px-6 text-start text-on-dark">
-          <h1 className="animate-rise font-display text-[clamp(2rem,3.6vw,3.25rem)] font-bold leading-[1.15] text-balance [text-shadow:0_2px_18px_rgb(0_0_0/0.35)]">
+          <h1 className="animate-rise font-display text-[clamp(1.75rem,3vw,2.75rem)] font-bold leading-[1.15] text-balance [text-shadow:0_2px_18px_rgb(0_0_0/0.35)]">
             عقارك القادم .. من صاحبه
           </h1>
           <p className="mt-4 max-w-[52ch] animate-rise text-[clamp(1rem,1.5vw,1.25rem)] font-medium leading-snug text-on-dark/90 [animation-delay:200ms] [text-shadow:0_1px_10px_rgb(0_0_0/0.35)]">

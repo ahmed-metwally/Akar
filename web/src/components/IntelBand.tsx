@@ -49,7 +49,7 @@ export function IntelBand() {
         />
 
         <div className="text-start">
-          <h2 className="font-display text-[clamp(1.75rem,3.4vw,2.75rem)] leading-tight font-bold text-brand-deep">
+          <h2 className="font-display text-[clamp(1.5rem,2.4vw,2rem)] leading-tight font-bold text-brand-deep">
             ذكاء السوق العقاري
           </h2>
           <p className="mt-2 text-body font-semibold text-ink">
