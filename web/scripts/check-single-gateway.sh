@@ -26,7 +26,7 @@ offenders="$(grep -rnE '\b(fetch|axios|XMLHttpRequest)\s*\(' src \
 
 if [ -n "$offenders" ]; then
   echo "$offenders" >&2
-  report "نداءٌ شبكيٌّ مكتوبٌ بيد خارج src/lib/api/"
+  report "نداء شبكي مكتوب بيد خارج src/lib/api/"
 fi
 
 # عنوانٌ مطلقٌ مكتوبٌ في الكود. والروابطُ الداخلية نسبية، فأيُّ http(s) هنا خطأ.
@@ -79,11 +79,11 @@ hardcoded="$(grep -rnE 'https?://' src "${CONFIG_FILES[@]}" \
 
 if [ -n "$hardcoded" ]; then
   echo "$hardcoded" >&2
-  report "عنوانٌ مطلقٌ مكتوبٌ في الكود — يُقرأ من بيئة الخادم لا يُكتب"
+  report "عنوان مطلق مكتوب في الكود — يقرأ من بيئة الخادم لا يكتب"
 fi
 
 if [ "$status" -eq 0 ]; then
-  echo "لا نداءَ شبكيّاً خارج حدّ العميل المولَّد، ولا عنوانَ مكتوباً بيد."
+  echo "لا نداء شبكيا خارج حد العميل المولد، ولا عنوان مكتوبا بيد."
 fi
 
 exit "$status"

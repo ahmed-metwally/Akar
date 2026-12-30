@@ -52,7 +52,7 @@ const buildAt = mtime(buildId);
 let verdict;
 if (contractAt === null) {
   verdict = "no-contract";
-  process.stderr.write(`لا عقدَ على ${contract} — لا حكمَ على البناء.\n`);
+  process.stderr.write(`لا عقد على ${contract} — لا حكم على البناء.\n`);
 } else if (buildAt === null) {
   // لا بناءَ إنتاجيٌّ على القرص: لا شيءَ قديمٌ يُخدَم.
   verdict = "no-build";
@@ -60,11 +60,11 @@ if (contractAt === null) {
   verdict = "stale";
   const minutes = Math.round((contractAt - buildAt) / 60000);
   process.stderr.write(
-    `\n⚠  بناءُ الويب أقدمُ من العقد بـ${minutes} دقيقة.\n` +
-      "   contracts/openapi.yaml تغيّر بعد آخرِ next build.\n" +
-      `   والخدماتُ تلحق العقدَ فوراً (StatReloader) والبناءُ لا يلحقه — فما يُخدَم\n` +
-      `   قد يقرأ أسماءَ حقولٍ لم تعُد تُرسَل، ويختفي قسمٌ من الصفحة بلا خطأ.\n` +
-      `   أعِد البناءَ، وأعِد توليدَ العميل:  npm run generate:client\n\n`,
+    `\n⚠  بناء الويب أقدم من العقد بـ${minutes} دقيقة.\n` +
+      "   contracts/openapi.yaml تغير بعد آخر next build.\n" +
+      `   والخدمات تلحق العقد فورا (StatReloader) والبناء لا يلحقه — فما يخدم\n` +
+      `   قد يقرأ أسماء حقول لم تعد ترسل، ويختفي قسم من الصفحة بلا خطأ.\n` +
+      `   أعد البناء، وأعد توليد العميل:  npm run generate:client\n\n`,
   );
 } else {
   verdict = "fresh";

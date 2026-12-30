@@ -7,7 +7,7 @@ import type { Account } from "@/lib/api/client";
  */
 export const ACCOUNT_TYPE_LABEL: Record<Account["accountType"], string> = {
   owner: "فرد",
-  developer: "مطوّر",
+  developer: "مطور",
 };
 
 /**
@@ -16,6 +16,6 @@ export const ACCOUNT_TYPE_LABEL: Record<Account["accountType"], string> = {
  */
 export const AUTH_OUTCOME_TEXT: Record<string, { ok: boolean; text: string }> = {
   cancelled: { ok: true, text: "لم يكتمل الدخول. ابدأ من جديد متى شئت." },
-  expired: { ok: false, text: "انتهت صلاحيةُ محاولة الدخول. ابدأ من جديد." },
-  unavailable: { ok: false, text: "تعذّر إتمامُ الدخول الآن. حاول بعد قليل." },
+  expired: { ok: false, text: "انتهت صلاحية محاولة الدخول. ابدأ من جديد." },
+  unavailable: { ok: false, text: "تعذر إتمام الدخول الآن. حاول بعد قليل." },
 };

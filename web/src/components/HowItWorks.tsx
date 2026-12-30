@@ -45,9 +45,9 @@ import { useReveal } from "./useReveal";
  */
 
 const AFTER = [
-  { icon: <SearchIcon size={20} />, t: "الباحثُ يكتشف العقار" },
-  { icon: <ShieldIcon size={20} />, t: "يسجّل دخولَه ليرى التفاصيل" },
-  { icon: <ChatIcon size={20} />, t: "يتواصل مع المالك على واتساب مباشرةً" },
+  { icon: <SearchIcon size={20} />, t: "الباحث يكتشف العقار" },
+  { icon: <ShieldIcon size={20} />, t: "يسجل دخوله ليرى التفاصيل" },
+  { icon: <ChatIcon size={20} />, t: "يتواصل مع المالك على واتساب مباشرة" },
 ] as const;
 
 /** زمنُ بقاء الخطوة مضاءةً. 1.7 ثانية: أقلُّ منها يُربك، وأكثرُ يُمِلّ. */
@@ -175,11 +175,11 @@ export function HowItWorks() {
       <ul className="mt-5 flex flex-wrap items-start justify-center gap-x-6 gap-y-3 text-micro text-muted">
         <li className="flex max-w-[46ch] items-start gap-2">
           <span className="mt-0.5 shrink-0 text-brand" aria-hidden="true"><InfoIcon size={15} /></span>
-          أيُّ تعديلٍ جوهريٍّ في السعر يحتاج موافقةً جديدةً من المالك، وتُحفظ تغيّراتُ السعر في سجلِّ العقار.
+          أي تعديل جوهري في السعر يحتاج موافقة جديدة من المالك، وتحفظ تغيرات السعر في سجل العقار.
         </li>
         <li className="flex max-w-[42ch] items-start gap-2">
           <span className="mt-0.5 shrink-0 text-brand" aria-hidden="true"><ShieldIcon size={15} /></span>
-          مراجعةُ المستندات لا تُعدّ ضماناً قانونياً مطلقاً.
+          مراجعة المستندات لا تعد ضمانا قانونيا مطلقا.
         </li>
       </ul>
 

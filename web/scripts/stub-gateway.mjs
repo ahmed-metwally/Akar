@@ -116,7 +116,7 @@ export function startStubGateway(port = 0) {
       // تفرّق بين «بحثُك غيرُ مدعوم» و«الخللُ عندنا».
       const type = url.searchParams.get("property_type");
       if (type !== null && !["apartment", "house", "villa", "building_land", "farm_land", "shop"].includes(type)) {
-        return send(res, 400, { detail: "مرشِّحٌ لا تدعمه هذه الطبقة" });
+        return send(res, 400, { detail: "مرشح لا تدعمه هذه الطبقة" });
       }
       const purpose = url.searchParams.get("purpose");
       const items = purpose ? [SUMMARY, SECOND].filter((i) => i.purpose === purpose) : [SUMMARY, SECOND];

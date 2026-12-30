@@ -14,7 +14,7 @@ export function LangSwitch() {
     <div
       className="flex items-center gap-1 text-micro font-semibold"
       role="group"
-      aria-label="لغةُ الواجهة"
+      aria-label="لغة الواجهة"
     >
       <span
         aria-current="true"
@@ -23,8 +23,8 @@ export function LangSwitch() {
         ع
       </span>
       <span
-        title="English — قريباً"
-        aria-label="English — لم تُترجَم المنصة بعد"
+        title="English — قريبا"
+        aria-label="English — لم تترجم المنصة بعد"
         className="cursor-default rounded-full px-2 py-0.5 text-on-dark/70"
       >
         EN

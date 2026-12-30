@@ -13,11 +13,11 @@ export default function SavedSearchesPage() {
       <section className="empty">
         <h1 className="empty__title">بحثي المحفوظ</h1>
         <p className="empty__body">
-          حفظُ البحث والتنبيهُ عند أول إعلانٍ مطابق قيدَ الإعداد. حتى يفتح،
-          تصفَّح المعروض الآن.
+          حفظ البحث والتنبيه عند أول إعلان مطابق قيد الإعداد. حتى يفتح،
+          تصفح المعروض الآن.
         </p>
         <a className={btnClass()} href="/listings">
-          تصفَّح الإعلانات
+          تصفح الإعلانات
         </a>
       </section>
     </AppShell>

@@ -19,7 +19,7 @@ export function ViewSwitch({
   ];
 
   return (
-    <div className="inline-flex border border-edge" role="group" aria-label="طريقةُ العرض">
+    <div className="inline-flex border border-edge" role="group" aria-label="طريقة العرض">
       {OPTIONS.map((o) =>
         o.key === view ? (
           <span

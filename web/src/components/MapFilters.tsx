@@ -54,7 +54,7 @@ export function MapFilters({ state, clearHref }: { state: MapFilterState; clearH
         <label className="mapfilters__field">
           <span>القسم</span>
           <select name="type" defaultValue={state.type ?? ""}>
-            <option value="">كلُّ الأقسام</option>
+            <option value="">كل الأقسام</option>
             {PROPERTY_TYPES.map((t) => (
               <option key={t.value} value={t.value}>{t.plural}</option>
             ))}
@@ -74,15 +74,15 @@ export function MapFilters({ state, clearHref }: { state: MapFilterState; clearH
         </fieldset>
 
         <fieldset className="mapfilters__pair">
-          <legend>الغرف والحمّامات</legend>
+          <legend>الغرف والحمامات</legend>
           <Steps name="rooms" value={state.rooms} empty="الغرف" steps={counts("غرف")} />
-          <Steps name="baths" value={state.baths} empty="الحمّامات" steps={counts("حمّام")} />
+          <Steps name="baths" value={state.baths} empty="الحمامات" steps={counts("حمام")} />
         </fieldset>
 
         <label className="mapfilters__field">
           <span>التشطيب</span>
           <select name="finishing" defaultValue={state.finishing ?? ""}>
-            <option value="">أيُّ تشطيب</option>
+            <option value="">أي تشطيب</option>
             {FINISHING_KINDS.map((f) => (
               <option key={f.value} value={f.value}>{f.label}</option>
             ))}
@@ -90,8 +90,8 @@ export function MapFilters({ state, clearHref }: { state: MapFilterState; clearH
         </label>
 
         <div className="mapfilters__actions">
-          <button type="submit" className="mapfilters__apply">عرضُ النتائج</button>
-          <a className="mapfilters__clear" href={clearHref}>مسحُ الفلاتر</a>
+          <button type="submit" className="mapfilters__apply">عرض النتائج</button>
+          <a className="mapfilters__clear" href={clearHref}>مسح الفلاتر</a>
         </div>
       </form>
     </details>

@@ -98,8 +98,8 @@ export function SocialRow() {
               </a>
             ) : (
               <span
-                title={`${account.label} — قريباً`}
-                aria-label={`${account.label} — الحساب لم يُفتح بعد`}
+                title={`${account.label} — قريبا`}
+                aria-label={`${account.label} — الحساب لم يفتح بعد`}
                 style={style}
                 className={`${box} cursor-default hover:text-(--brand)`}
               >

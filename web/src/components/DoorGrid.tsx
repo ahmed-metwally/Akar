@@ -35,25 +35,25 @@ import { ArrowIcon, CashIcon, HomeIcon, SearchIcon } from "./icons";
 const DOORS = [
   {
     href: "/listings",
-    title: "باحثٌ عن عقار",
-    body: "ابحث في المعروض من ملّاكه مباشرةً، وقارِن، وتابِع تاريخَ السعر على الوحدة نفسِها.",
+    title: "باحث عن عقار",
+    body: "ابحث في المعروض من ملاكه مباشرة، وقارن، وتابع تاريخ السعر على الوحدة نفسها.",
     cta: "ابدأ البحث",
     icon: <SearchIcon size={26} />,
     ready: true,
   },
   {
     href: "/owners",
-    title: "مالكُ عقار",
-    body: "اعرض وحدتك بنفسك بلا وسيط. المراجعةُ مجانية، والتحصيلُ بعد القبول لا قبله.",
+    title: "مالك عقار",
+    body: "اعرض وحدتك بنفسك بلا وسيط. المراجعة مجانية، والتحصيل بعد القبول لا قبله.",
     cta: "اعرض عقارك",
     icon: <HomeIcon size={26} />,
     ready: true,
   },
   {
     href: "/developers",
-    title: "مطوّرٌ عقاري",
-    body: "اعرض مشاريعك ووحداتها في قسمٍ مستقلٍّ لا يختلط بإعلانات الملّاك.",
-    cta: "تعرَّف على القسم",
+    title: "مطور عقاري",
+    body: "اعرض مشاريعك ووحداتها في قسم مستقل لا يختلط بإعلانات الملاك.",
+    cta: "تعرف على القسم",
     icon: <CashIcon size={26} />,
     ready: false,
   },
@@ -107,7 +107,7 @@ export function DoorGrid() {
                     data-soon
                     className="rounded-full bg-hair px-2 py-0.5 text-[11px] text-muted transition-colors duration-200 group-hover:bg-paper/20 group-hover:text-on-dark"
                   >
-                    قريباً
+                    قريبا
                   </span>
                 )}
               </span>

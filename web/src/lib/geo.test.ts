@@ -6,18 +6,18 @@ const square: [number, number][] = [[0, 0], [10, 0], [10, 10], [0, 10], [0, 0]];
 const hole: [number, number][] = [[4, 4], [6, 4], [6, 6], [4, 6], [4, 4]];
 
 describe("containsPoint", () => {
-  it("داخلُ المضلّع وخارجُه", () => {
+  it("داخل المضلع وخارجه", () => {
     expect(containsPoint([square], 2, 2)).toBe(true);
     expect(containsPoint([square], 12, 2)).toBe(false);
   });
-  it("نقطةٌ في الثقب ليست في المنطقة", () => {
+  it("نقطة في الثقب ليست في المنطقة", () => {
     expect(containsPoint([square, hole], 5, 5)).toBe(false);
     expect(containsPoint([square, hole], 2, 5)).toBe(true);
   });
 });
 
 describe("countByRegion", () => {
-  it("يعدّ كلَّ نقطةٍ لمنطقتها، والخارجةُ لا تُعَدّ", () => {
+  it("يعد كل نقطة لمنطقتها، والخارجة لا تعد", () => {
     const east: [number, number][] = [[10, 0], [20, 0], [20, 10], [10, 10], [10, 0]];
     const counts = countByRegion(
       [{ id: "w", rings: [square] }, { id: "e", rings: [east] }],

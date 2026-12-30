@@ -3,33 +3,26 @@ import { Suspense } from "react";
 
 import VisitTracker from "@/components/VisitTracker";
 
-// خطٌّ عربيٌّ مستضافٌ ذاتياً من حزمةٍ على npm: لا نداءَ لطرفٍ ثالث وقتَ العرض،
-// ولا اعتمادَ على الشبكة وقتَ البناء.
-// Noto Kufi Arabic: مفتوحُ المصدر برخصة SIL، مستضافٌ عندنا لا من شبكة خطوطٍ
-// خارجية — فلا طلبٌ إلى نطاقٍ ثالث على كل زيارة، ولا يسقط النصُّ إن سقط ذلك
-// النطاق. وأوزانُه الثلاثة هي ما تستعمله الصفحات، ولا رابعَ يُحمَّل بلا داعٍ.
-/* **خطّان ولكلٍّ عملُه**: الكوفيُّ للعناوين — هندسيٌّ لافتٌ يصنع الهوية،
-   وهو خطُّ المنصة الرسمية المصرية فيألفه القارئ المصري. وPlex Arabic للمتن
-   والبيانات — الكوفيُّ أعرضُ وأبطأُ قراءةً في الصفوف الكثيفة، وصفُّ بياناتٍ
-   مكتوبٌ به يُقرأ عنواناً مكرّراً لا معلومة. */
-import "@fontsource/inter/400.css";
-import "@fontsource/inter/500.css";
-import "@fontsource/inter/600.css";
-import "@fontsource/inter/700.css";
-import "@fontsource/ibm-plex-sans-arabic/400.css";
-import "@fontsource/ibm-plex-sans-arabic/500.css";
-import "@fontsource/ibm-plex-sans-arabic/600.css";
-import "@fontsource/ibm-plex-sans-arabic/700.css";
-import "@fontsource/noto-kufi-arabic/400.css";
-import "@fontsource/noto-kufi-arabic/500.css";
-import "@fontsource/noto-kufi-arabic/700.css";
+// **الخطّان مستضافان ذاتياً من حزم npm** (fontsource، برخصة SIL OFL): لا نداءَ
+// لطرفٍ ثالث وقتَ العرض ولا اعتمادَ على الشبكة وقتَ البناء.
+// Poppins للّاتيني والأرقام، وReadex Pro للعربي — وهو الأقربُ إلى طباعة المرجع
+// الذي اختاره مالكُ المنتج (تذكرة 300): حروفٌ عريضةٌ مستديرةٌ هادئةُ التباين.
+import "@fontsource/poppins/400.css";
+import "@fontsource/poppins/500.css";
+import "@fontsource/poppins/600.css";
+import "@fontsource/poppins/700.css";
+import "@fontsource/readex-pro/300.css";
+import "@fontsource/readex-pro/400.css";
+import "@fontsource/readex-pro/500.css";
+import "@fontsource/readex-pro/600.css";
+import "@fontsource/readex-pro/700.css";
 import "./globals.css";
 
 // عربيٌّ من اليمين لليسار أصلاً لا إضافةً لاحقة (تذكرة 03).
 export const metadata: Metadata = {
   title: "مِلْك — العقار من صاحبه إلى صاحبه",
   description:
-    "عقاراتٌ معروضة من ملّاكها مباشرةً في محافظات مصر، بإثبات ملكيةٍ مُراجَع، والتواصلُ داخل المنصة.",
+    "عقارات معروضة من ملاكها مباشرة في محافظات مصر، بإثبات ملكية مراجع، والتواصل داخل المنصة.",
 };
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };

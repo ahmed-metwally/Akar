@@ -100,8 +100,8 @@ export function StatusTracker() {
       {/* ═══ خطُّ الزمن ═══ */}
       <div className="relative mt-5 rounded-[18px] border border-hair/70 bg-paper p-5 shadow-[0_22px_52px_-32px_rgb(17_24_39/0.45)] md:mt-0 md:me-auto md:w-[72%] md:pt-24">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-[1.0625rem] font-bold text-title">تابِع حالةَ عقارك</h3>
-          <span className="rounded-full bg-panel px-3 py-1 text-micro font-semibold text-muted">نموذجٌ توضيحي</span>
+          <h3 className="font-display text-[1.0625rem] font-bold text-title">تابع حالة عقارك</h3>
+          <span className="rounded-full bg-panel px-3 py-1 text-micro font-semibold text-muted">نموذج توضيحي</span>
         </div>
 
         <ol className="relative">
@@ -157,7 +157,7 @@ export function StatusTracker() {
                 {s.t}
 
                 <span className="ms-auto shrink-0 text-micro font-semibold">
-                  {done ? "تمّ" : now ? "جارٍ الآن" : "لم يبدأ"}
+                  {done ? "تم" : now ? "جار الآن" : "لم يبدأ"}
                 </span>
               </li>
             );
@@ -166,7 +166,7 @@ export function StatusTracker() {
 
         <p className="mt-4 flex items-start gap-2 text-micro text-muted">
           <span className="mt-0.5 shrink-0 text-brand" aria-hidden="true"><InfoIcon size={14} /></span>
-          تُفتح اللوحةُ مع التسجيل، ويُكتب فيها سببُ أيِّ رفضٍ لا رمزُه.
+          تفتح اللوحة مع التسجيل، ويكتب فيها سبب أي رفض لا رمزه.
         </p>
       </div>
     </div>

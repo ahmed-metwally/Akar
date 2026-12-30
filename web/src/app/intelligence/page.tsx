@@ -7,9 +7,9 @@ import { UtilityBar } from "@/components/UtilityBar";
 import { ChevronIcon, InfoIcon } from "@/components/icons";
 
 export const metadata: Metadata = {
-  title: "MELK Intelligence — ذكاءُ السوق العقاري",
+  title: "MELK Intelligence — ذكاء السوق العقاري",
   description:
-    "مؤشّراتُ سعر المتر والتنبّؤ والتحليل الجغرافي وتقييم العقار ومؤشّر السيولة — منتجُ التحليل داخل مِلْك، قيدَ البناء.",
+    "مؤشرات سعر المتر والتنبؤ والتحليل الجغرافي وتقييم العقار ومؤشر السيولة — منتج التحليل داخل مِلْك، قيد البناء.",
 };
 
 /**
@@ -32,18 +32,18 @@ export const metadata: Metadata = {
  * تخسر ثقتَها مرّةً واحدةً إلى الأبد.
  */
 const ANSWERS = [
-  "هل المنطقةُ في اتجاه صعودٍ أم هبوط؟",
-  "ما متوسّطُ سعر المتر للشقق المشابهة؟",
-  "ما الفرقُ بين أسعار الأحياء المجاورة؟",
-  "هل السعرُ المطلوب أعلى من نطاق السوق؟",
-  "ما توقّعاتُ الأسعار للفترة القادمة؟",
+  "هل المنطقة في اتجاه صعود أم هبوط؟",
+  "ما متوسط سعر المتر للشقق المشابهة؟",
+  "ما الفرق بين أسعار الأحياء المجاورة؟",
+  "هل السعر المطلوب أعلى من نطاق السوق؟",
+  "ما توقعات الأسعار للفترة القادمة؟",
 ] as const;
 
 const KINDS = [
-  { t: "أسعارُ الإعلانات", b: "السعرُ الذي يطلبه المالك." },
-  { t: "أسعارُ الصفقات الفعلية", b: "السعرُ الذي تمّ البيعُ به، عند توفُّر بياناتٍ موثوقة." },
-  { t: "القيمةُ التقديرية", b: "نطاقُ سعرٍ متوقَّعٍ للعقار." },
-  { t: "التنبّؤُ المستقبلي", b: "اتجاهٌ محتملٌ للأسعار مع مستوى ثقة." },
+  { t: "أسعار الإعلانات", b: "السعر الذي يطلبه المالك." },
+  { t: "أسعار الصفقات الفعلية", b: "السعر الذي تم البيع به، عند توفر بيانات موثوقة." },
+  { t: "القيمة التقديرية", b: "نطاق سعر متوقع للعقار." },
+  { t: "التنبؤ المستقبلي", b: "اتجاه محتمل للأسعار مع مستوى ثقة." },
 ] as const;
 
 export default function IntelligencePage() {
@@ -65,15 +65,15 @@ export default function IntelligencePage() {
                 MELK Intelligence
               </p>
               <h1 className="font-display text-display leading-tight font-bold text-title">
-                ذكاءُ السوق <span className="text-brand-deep">العقاري</span>
+                ذكاء السوق <span className="text-brand-deep">العقاري</span>
               </h1>
               <p className="mt-3 max-w-[58ch] text-body text-muted">
-                طبقةُ تحليلٍ تعمل فوق كلِّ ما يمرّ بالمنصة: سعرٌ له تاريخ، ومنطقةٌ
-                لها حدودٌ رسمية، ووحدةٌ تُقارَن بمثيلاتها. ليست قسماً في موقع
-                إعلانات — هي ما يفرّق مِلْك عنها.
+                طبقة تحليل تعمل فوق كل ما يمر بالمنصة: سعر له تاريخ، ومنطقة
+                لها حدود رسمية، ووحدة تقارن بمثيلاتها. ليست قسما في موقع
+                إعلانات — هي ما يفرق مِلْك عنها.
               </p>
               <p className="mt-5 inline-flex items-center gap-2 rounded-full bg-panel px-4 py-2 text-small font-semibold text-muted">
-                قيدَ البناء — لا بياناتٍ بعد
+                قيد البناء — لا بيانات بعد
               </p>
             </div>
             <img
@@ -90,9 +90,9 @@ export default function IntelligencePage() {
         <Band tone="paper">
           <SectionHeading
             eyebrow="ما الذي يجيبه"
-            lead="أسئلةٌ لا يجيبها"
-            accent="موقعُ إعلانات"
-            note="الإعلانُ يقول «هذه شقّةٌ بهذا السعر». والمؤشّرُ يقول إن كان السعرُ عادلاً."
+            lead="أسئلة لا يجيبها"
+            accent="موقع إعلانات"
+            note="الإعلان يقول «هذه شقة بهذا السعر». والمؤشر يقول إن كان السعر عادلا."
           />
           <ul className="grid gap-3 sm:grid-cols-2">
             {ANSWERS.map((q) => (
@@ -111,20 +111,20 @@ export default function IntelligencePage() {
 
         <Band tone="mist">
           <SectionHeading
-            eyebrow="شكلُ المؤشّرات"
+            eyebrow="شكل المؤشرات"
             lead="هكذا ستبدو"
             accent="اللوحة"
-            note="الأرقامُ كلُّها افتراضيةٌ لتوضيح الشكل — لا بياناتٍ بعد."
+            note="الأرقام كلها افتراضية لتوضيح الشكل — لا بيانات بعد."
           />
           <MarketIntel />
         </Band>
 
         <Band tone="paper">
           <SectionHeading
-            eyebrow="شرطُ الثقة"
-            lead="أربعةُ أنواعٍ من"
+            eyebrow="شرط الثقة"
+            lead="أربعة أنواع من"
             accent="البيانات"
-            note="لا يُخلط بينها، ولا يُعرض متوسّطُ أسعار الإعلانات على أنه متوسّطُ أسعار البيع الفعلي."
+            note="لا يخلط بينها، ولا يعرض متوسط أسعار الإعلانات على أنه متوسط أسعار البيع الفعلي."
           />
           <ul className="grid gap-4 sm:grid-cols-2">
             {KINDS.map((k) => (
@@ -136,17 +136,17 @@ export default function IntelligencePage() {
           </ul>
           <p className="mt-5 flex items-start gap-2 text-micro text-muted">
             <span className="mt-0.5 shrink-0 text-brand" aria-hidden="true"><InfoIcon size={15} /></span>
-            ولهذا تُحفظ وقائعُ السعر بتواريخها على العقار نفسِه منذ اليوم الأول:
-            تحليلٌ يبدأ بعد تجمُّع الإعلانات يبدأ بلا ماضٍ، والماضي هو كلُّ ما يُحلَّل.
+            ولهذا تحفظ وقائع السعر بتواريخها على العقار نفسه منذ اليوم الأول:
+            تحليل يبدأ بعد تجمع الإعلانات يبدأ بلا ماض، والماضي هو كل ما يحلل.
           </p>
         </Band>
 
         <Band tone="paper" className="border-t border-hair">
           <div className="flex flex-wrap items-center justify-between gap-5">
             <div>
-              <h2 className="font-display text-title font-bold text-title">تريد أن تُخبَر حين تُفتح؟</h2>
+              <h2 className="font-display text-title font-bold text-title">تريد أن تخبر حين تفتح؟</h2>
               <p className="mt-1 text-body text-muted">
-                اكتب لنا، ونعود إليك حين تصير اللوحةُ حقيقيةً — بلا رسائلَ قبل ذلك.
+                اكتب لنا، ونعود إليك حين تصير اللوحة حقيقية — بلا رسائل قبل ذلك.
               </p>
             </div>
             <a

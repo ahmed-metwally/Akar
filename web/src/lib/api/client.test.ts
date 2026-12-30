@@ -6,7 +6,7 @@ import {
 } from "./client";
 
 describe("gatewayBaseUrl", () => {
-  it("يرفض غيابَ العنوان بخطأٍ صريح", () => {
+  it("يرفض غياب العنوان بخطأ صريح", () => {
     expect(() => gatewayBaseUrl({})).toThrow(GatewayClientMisuse);
   });
 
@@ -16,7 +16,7 @@ describe("gatewayBaseUrl", () => {
     ).toBe("http://gateway:8000");
   });
 
-  it("لا يقرأ بادئةَ NEXT_PUBLIC، فلا يتسرّب العنوان لحزمة المتصفح", () => {
+  it("لا يقرأ بادئة NEXT_PUBLIC، فلا يتسرب العنوان لحزمة المتصفح", () => {
     expect(() =>
       gatewayBaseUrl({
         NEXT_PUBLIC_GATEWAY_BASE_URL: "http://gateway:8000",

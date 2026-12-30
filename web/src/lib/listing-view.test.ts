@@ -41,29 +41,29 @@ afterEach(() => {
 });
 
 describe("toMapView", () => {
-  it("يرسم دبوساً حين يحمل العقدُ موضعاً", () => {
+  it("يرسم دبوسا حين يحمل العقد موضعا", () => {
     const view = toMapView(summary());
     expect(view).not.toBeNull();
     expect(view?.lat).toBe(30.5877);
     expect(view?.lon).toBe(31.5021);
   });
 
-  it("يصمت على `location: null` — عقارٌ بلا موضعٍ مسجَّل، لا عطب", () => {
+  it("يصمت على `location: null` — عقار بلا موضع مسجل، لا عطب", () => {
     expect(toMapView(summary({ location: null }))).toBeNull();
   });
 
-  it("يصيح حين يغيب المفتاحُ أصلاً — وهذا افتراقُ عقدٍ لا حالةٌ مشروعة", () => {
+  it("يصيح حين يغيب المفتاح أصلا — وهذا افتراق عقد لا حالة مشروعة", () => {
     expect(() => toMapView(driftedSummary())).toThrowError(ContractDrift);
     expect(() => toMapView(driftedSummary())).toThrowError(/location/);
   });
 
-  it("رسالةُ العطب تحمل الوسمَ الذي يُفتَّش عنه في سجلِّ الخادم", () => {
+  it("رسالة العطب تحمل الوسم الذي يفتش عنه في سجل الخادم", () => {
     expect(() => toMapView(driftedSummary())).toThrowError(
       new RegExp(CONTRACT_DRIFT_MARKER),
     );
   });
 
-  it("في الإنتاج يُسجَّل ولا يُرمى — صفحةٌ ساقطةٌ أغلى من قسمٍ ناقص", () => {
+  it("في الإنتاج يسجل ولا يرمى — صفحة ساقطة أغلى من قسم ناقص", () => {
     vi.stubEnv("NODE_ENV", "production");
     const logged = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(toMapView(driftedSummary())).toBeNull();
@@ -74,7 +74,7 @@ describe("toMapView", () => {
 });
 
 describe("toCardView", () => {
-  it("يبني البطاقةَ من حمولةٍ مطابقةٍ للعقد", () => {
+  it("يبني البطاقة من حمولة مطابقة للعقد", () => {
     const card = toCardView(summary());
     expect(card.markaz).toBe("الزقازيق");
     expect(card.price).toBe(1450000);
@@ -84,38 +84,38 @@ describe("toCardView", () => {
     expect(card.coverPhoto).toBe("9f1c0d2e-0000-4000-8000-00000000c0ve");
   });
 
-  it("وإعلانٌ بلا صورةٍ يمرّ: المفتاحُ إلزاميٌّ والقيمةُ `null` حالةٌ مشروعة", () => {
+  it("وإعلان بلا صورة يمر: المفتاح إلزامي والقيمة `null` حالة مشروعة", () => {
     const card = toCardView(summary({ cover_photo: null }));
     expect(card.coverPhoto).toBeNull();
   });
 
-  it("ويصيح حين يغيب المفتاحُ نفسُه — ذاك انحرافُ عقدٍ لا إعلانٌ بلا صورة", () => {
+  it("ويصيح حين يغيب المفتاح نفسه — ذاك انحراف عقد لا إعلان بلا صورة", () => {
     const { cover_photo: _gone, ...without } = summary();
     expect(() => toCardView(without as never)).toThrow();
   });
 
-  it("يصمت على خاصيةٍ غائبةِ القيمة — الأربعُ `nullable` في العقد", () => {
+  it("يصمت على خاصية غائبة القيمة — الأربع `nullable` في العقد", () => {
     const card = toCardView(
       summary({ attributes: { rooms: null, bathrooms: null, finishing: null, floor: null } }),
     );
     expect(card.rooms).toBeNull();
   });
 
-  it("يصيح حين يغيب حقلٌ إلزاميٌّ بدل أن يكتب «NaN جنيه»", () => {
+  it("يصيح حين يغيب حقل إلزامي بدل أن يكتب «NaN جنيه»", () => {
     const { price: _dropped, ...rest } = summary();
     expect(() => toCardView(rest as unknown as ListingSummary)).toThrowError(
       ContractDrift,
     );
   });
 
-  it("يصيح حين يغيب `purpose` بدل أن يعرض كلَّ إيجارٍ بيعاً", () => {
+  it("يصيح حين يغيب `purpose` بدل أن يعرض كل إيجار بيعا", () => {
     const { purpose: _dropped, ...rest } = summary();
     expect(() => toCardView(rest as unknown as ListingSummary)).toThrowError(
       /purpose/,
     );
   });
 
-  it("يصيح حين يغيب `attributes` نفسُه لا قيمةُ خاصيةٍ فيه", () => {
+  it("يصيح حين يغيب `attributes` نفسه لا قيمة خاصية فيه", () => {
     const { attributes: _dropped, ...rest } = summary();
     expect(() => toCardView(rest as unknown as ListingSummary)).toThrowError(
       /attributes/,

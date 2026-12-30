@@ -63,7 +63,7 @@ async function load(gov: string, markaz: string) {
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { gov, markaz } = await params;
   const data = await load(gov, markaz);
-  if (!data) return { title: "لم يُوجد المركز — مِلْك" };
+  if (!data) return { title: "لم يوجد المركز — مِلْك" };
 
   const name = data.area.node.name_ar;
   const total = data.page?.total ?? 0;
@@ -71,8 +71,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     title: `عقارات ${name} — مِلْك`,
     description:
       total > 0
-        ? `${total} إعلاناً في ${name}، كلُّها من مُلّاكها، على الخريطة وبتاريخ السعر.`
-        : `${name} على مِلْك. لا إعلاناتِ منشورةً بعد.`,
+        ? `${total} إعلانا في ${name}، كلها من ملاكها، على الخريطة وبتاريخ السعر.`
+        : `${name} على مِلْك. لا إعلانات منشورة بعد.`,
     robots: total > 0 ? undefined : { index: false, follow: true },
   };
 }
@@ -97,7 +97,7 @@ export default async function MarkazPage({ params }: Params) {
       <TopBar current="/listings" />
 
       <Band tone="mist">
-        <nav aria-label="فتاتُ الخبز" className="mb-5 text-small text-muted">
+        <nav aria-label="فتات الخبز" className="mb-5 text-small text-muted">
           <a className="hover:text-title" href="/">مصر</a>
           <span className="mx-2 text-faint" aria-hidden="true">/</span>
           <a className="hover:text-title" href={`/eg/${gov}`}>
@@ -112,8 +112,8 @@ export default async function MarkazPage({ params }: Params) {
         </h1>
         <p className="mt-3 max-w-[62ch] text-body text-muted">
           {total > 0
-            ? `${total} إعلاناً منشوراً، كلٌّ منها من مالكه، وكلُّ دبوسٍ موضعُ عقاره.`
-            : `لا إعلاناتِ منشورةً في ${name} بعد.`}
+            ? `${total} إعلانا منشورا، كل منها من مالكه، وكل دبوس موضع عقاره.`
+            : `لا إعلانات منشورة في ${name} بعد.`}
         </p>
       </Band>
 
@@ -124,7 +124,7 @@ export default async function MarkazPage({ params }: Params) {
               {name} على الخريطة
             </h2>
             <p className="text-small text-muted">
-              كلُّ دبوسٍ موضعُ عقارٍ معروض.
+              كل دبوس موضع عقار معروض.
             </p>
           </div>
           <ResultsMap
@@ -146,8 +146,8 @@ export default async function MarkazPage({ params }: Params) {
             قرى {name} ونجوعها
           </h2>
           <p className="mb-5 max-w-[62ch] text-small text-muted">
-            {area.children.length} قريةً وشياخة. القريةُ عنوانٌ يُضيّق البحث،
-            ولا تُقاس بها السوق — المقاييسُ على المركز.
+            {area.children.length} قرية وشياخة. القرية عنوان يضيق البحث،
+            ولا تقاس بها السوق — المقاييس على المركز.
           </p>
           {/* **مضلّعاتٌ هنا وبلاطٌ فوق، ولا تناقض**: الخريطةُ المُبلَّطةُ أعلاه
               تُجيب «أين هذا العقارُ من الشارع»، وهذه تُجيب «أيُّ قرية فيها
@@ -159,7 +159,7 @@ export default async function MarkazPage({ params }: Params) {
                 shapes={shapes}
                 counts={counts}
                 hrefs={Object.fromEntries(shapes.map((s) => [s.id, `/listings?area_id=${encodeURIComponent(s.id)}`]))}
-                listTitle={`أكثرُ قرى ${name} عرضاً`}
+                listTitle={`أكثر قرى ${name} عرضا`}
               />
             </div>
           ) : null}
@@ -197,7 +197,7 @@ export default async function MarkazPage({ params }: Params) {
                 className="inline-flex min-h-11 items-center border border-edge px-6 text-small font-semibold text-title hover:border-shell hover:bg-shell hover:text-on-dark hover:no-underline"
                 href={`/listings?area_id=${encodeURIComponent(area.node.id)}`}
               >
-                كلُّ الإعلانات ({total})
+                كل الإعلانات ({total})
               </a>
             </p>
           ) : null}

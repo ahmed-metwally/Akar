@@ -23,17 +23,17 @@ export function Hero({
 }) {
   const counts =
     listingCount && governorateCount
-      ? `ابحث وقارِن بين ${listingCount.toLocaleString("ar-EG")} إعلانٍ في ${governorateCount.toLocaleString("ar-EG")} محافظة — كلُّها من ملّاكها، بلا وسيط.`
-      : "ابحث وقارِن بين إعلاناتٍ من ملّاكها — بلا وسيط، وبإثبات ملكيةٍ قبل النشر.";
+      ? `ابحث وقارن بين ${listingCount.toLocaleString("en-US")} إعلان في ${governorateCount} محافظة — كلها من ملاكها، بلا وسيط.`
+      : "ابحث وقارن بين إعلانات من ملاكها — بلا وسيط، وبإثبات ملكية قبل النشر.";
 
   return (
     <section className="relative bg-paper text-ink">
       <HeroStage>
         <div className="mx-auto w-full max-w-[1180px] px-6 text-start text-on-dark">
-          <h1 className="animate-rise font-display text-[clamp(2.1rem,5vw,3.9rem)] font-bold leading-[1.15] text-balance [text-shadow:0_2px_18px_rgb(0_0_0/0.35)]">
-            عقارُك القادم .. من صاحبه
+          <h1 className="animate-rise font-display text-[clamp(2rem,3.6vw,3.25rem)] font-bold leading-[1.15] text-balance [text-shadow:0_2px_18px_rgb(0_0_0/0.35)]">
+            عقارك القادم .. من صاحبه
           </h1>
-          <p className="mt-4 max-w-[52ch] animate-rise text-[clamp(1rem,1.7vw,1.35rem)] font-medium leading-snug text-on-dark/90 [animation-delay:200ms] [text-shadow:0_1px_10px_rgb(0_0_0/0.35)]">
+          <p className="mt-4 max-w-[52ch] animate-rise text-[clamp(1rem,1.5vw,1.25rem)] font-medium leading-snug text-on-dark/90 [animation-delay:200ms] [text-shadow:0_1px_10px_rgb(0_0_0/0.35)]">
             {counts}
           </p>
         </div>
@@ -45,8 +45,8 @@ export function Hero({
 
         <p className="mt-6 flex items-center justify-center gap-2 text-center text-small text-muted">
           <span className="text-amber-deep" aria-hidden="true"><SealIcon size={17} /></span>
-          كلُّ العقارات المنشورة على مِلْك مُتحقَّقة بنفس الشرط — فلا وسمَ تحقُّقٍ
-          على بطاقةٍ دون أخرى.
+          كل العقارات المنشورة على مِلْك متحققة بنفس الشرط — فلا وسم تحقق
+          على بطاقة دون أخرى.
         </p>
       </div>
     </section>

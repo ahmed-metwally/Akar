@@ -9,7 +9,7 @@ const NAV = [
   { href: "/map", label: "الخريطة" },
   { href: "/about", label: "عن مِلْك" },
   { href: "/services", label: "خدماتنا" },
-  { href: "/blog", label: "المدوّنة" },
+  { href: "/blog", label: "المدونة" },
   { href: "/contact", label: "تواصل معنا" },
 ] as const;
 
@@ -34,7 +34,7 @@ export function TopBar({ current }: { current: string }) {
         {/* `mx-auto` على القائمة وحدَها تدفعها إلى الوسط. */}
         <nav
           className="mx-auto hidden min-w-0 items-center gap-x-7 lg:flex"
-          aria-label="التنقّل الرئيسي"
+          aria-label="التنقل الرئيسي"
         >
           {NAV.map((item) => (
             <NavLink key={item.href} {...item} current={item.href === current} />
@@ -45,8 +45,8 @@ export function TopBar({ current }: { current: string }) {
           <a
             className="grid size-11 place-items-center rounded-full text-muted hover:bg-brand-wash hover:text-brand"
             href="/saved"
-            aria-label="المفضّلة"
-            title="المفضّلة"
+            aria-label="المفضلة"
+            title="المفضلة"
           >
             <HeartIcon size={26} />
           </a>

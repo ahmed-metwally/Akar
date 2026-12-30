@@ -23,13 +23,13 @@ const QUICK = [
   { label: "شقق للإيجار", href: "/listings?purpose=rent&type=apartment" },
   { label: "فيلات للبيع", href: "/listings?purpose=sale&type=villa" },
   { label: "بيوت للبيع", href: "/listings?purpose=sale&type=house" },
-  { label: "أراضٍ", href: "/listings?type=land" },
+  { label: "أراض", href: "/listings?type=land" },
   { label: "محلات ومكاتب", href: "/listings?type=commercial" },
 ] as const;
 
 export function QuickChips() {
   return (
-    <nav aria-label="بحثٌ سريع" className="flex flex-wrap gap-2.5">
+    <nav aria-label="بحث سريع" className="flex flex-wrap gap-2.5">
       {QUICK.map((q) => (
         <a
           key={q.href}

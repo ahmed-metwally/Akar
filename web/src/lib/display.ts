@@ -90,7 +90,7 @@ export function formatArea(value: number | string): string {
 export function unitLabel(unit: string): string {
   const MAP: Record<string, string> = {
     sqm: "م²",
-    feddan: "فدّان",
+    feddan: "فدان",
     qirat: "قيراط",
   };
   return MAP[unit] ?? unit;

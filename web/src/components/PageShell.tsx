@@ -25,8 +25,8 @@ export function PageShell({
         </section>
       </main>
       <footer className="footer footer--wide">
-        <span>مِلْك — سوقُ العقارات في مصر</span>
-        <span>التواصلُ داخل المنصة: لا يُعرض رقمُ تليفونٍ على أي صفحة.</span>
+        <span>مِلْك — سوق العقارات في مصر</span>
+        <span>التواصل داخل المنصة: لا يعرض رقم تليفون على أي صفحة.</span>
       </footer>
     </>
   );

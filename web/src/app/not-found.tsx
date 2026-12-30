@@ -10,7 +10,7 @@ import { TopBar } from "@/components/TopBar";
  * واللغةُ منه (`layout.tsx`)، ولا يلزم `global-not-found` ما دام التخطيطُ واحداً.
  */
 export const metadata: Metadata = {
-  title: "الصفحةُ غيرُ موجودة — مِلْك",
+  title: "الصفحة غير موجودة — مِلْك",
   robots: { index: false, follow: true },
 };
 
@@ -20,13 +20,13 @@ export default function NotFound() {
       <TopBar current="/" />
       <main className="page">
         <section className="empty">
-          <h1 className="empty__title">لا شيءَ على هذا الرابط</h1>
+          <h1 className="empty__title">لا شيء على هذا الرابط</h1>
           <p className="empty__body">
-            قد يكون الإعلانُ قد أُرشف، أو الرابطُ ناقصاً. والمعروضُ كلُّه في
+            قد يكون الإعلان قد أرشف، أو الرابط ناقصا. والمعروض كله في
             صفحة الإعلانات.
           </p>
           <a className="btn" href="/listings">
-            تصفَّح الإعلانات
+            تصفح الإعلانات
           </a>
         </section>
       </main>

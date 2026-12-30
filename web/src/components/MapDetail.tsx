@@ -30,7 +30,7 @@ export function MapDetailPanel({
   const photo = (id: string) => `/api/listings/${listing.listing_id}/photo/${id}`;
 
   return (
-    <aside className="mapdetail" aria-label={`تفاصيلُ ${listingTitle(listing)}`}>
+    <aside className="mapdetail" aria-label={`تفاصيل ${listingTitle(listing)}`}>
       <header className="mapdetail__head">
         <h2 className="mapdetail__title">{listingTitle(listing)}</h2>
         <a className="mapdetail__close" href={closeHref} aria-label="إغلاق والعودة إلى الخريطة">
@@ -47,7 +47,7 @@ export function MapDetailPanel({
             ))}
           </div>
         ) : (
-          <div className="mapdetail__nophoto">لا صورَ على هذا الإعلان</div>
+          <div className="mapdetail__nophoto">لا صور على هذا الإعلان</div>
         )}
 
         <div className="mapdetail__body">
@@ -65,10 +65,10 @@ export function MapDetailPanel({
             {listing.contact_whatsapp ? (
               <ContactButton id={listing.listing_id} href={page} whatsapp />
             ) : (
-              <span className="mapdetail__nowa">لا رقمَ واتساب لهذا الإعلان بعد</span>
+              <span className="mapdetail__nowa">لا رقم واتساب لهذا الإعلان بعد</span>
             )}
             <a className="mapdetail__page" href={page}>
-              صفحةُ الإعلان كاملة
+              صفحة الإعلان كاملة
             </a>
           </div>
 
@@ -120,22 +120,22 @@ export function MapLoginGate({
   return (
     <div className="mapgate" role="dialog" aria-modal="true" aria-labelledby="mapgate-title">
       <div className="mapgate__card">
-        <a className="mapdetail__close mapgate__close" href={closeHref} aria-label="رجوعٌ إلى الخريطة">
+        <a className="mapdetail__close mapgate__close" href={closeHref} aria-label="رجوع إلى الخريطة">
           ×
         </a>
-        <h2 id="mapgate-title" className="mapgate__title">سجّل دخولك لترى التفاصيل</h2>
+        <h2 id="mapgate-title" className="mapgate__title">سجل دخولك لترى التفاصيل</h2>
         {listing ? (
           <p className="mapgate__what">
             {listingTitle(listing)} · <strong>{formatPrice(Number(listing.price))} جنيه</strong>
           </p>
         ) : null}
         <p className="mapgate__why">
-          التصفّحُ مفتوحٌ للجميع. وتفاصيلُ العقار والتواصلُ مع مالكه على واتساب للمسجَّلين —
-          حسابٌ واحدٌ بالبريد، ثم تعود إلى هذا الإعلان نفسِه.
+          التصفح مفتوح للجميع. وتفاصيل العقار والتواصل مع مالكه على واتساب للمسجلين —
+          حساب واحد بالبريد، ثم تعود إلى هذا الإعلان نفسه.
         </p>
         <div className="mapgate__actions">
-          <a className="mapgate__primary" href={`/register${q}`}>حسابٌ جديد</a>
-          <a className="mapgate__secondary" href={`/login${q}`}>لديّ حساب — دخول</a>
+          <a className="mapgate__primary" href={`/register${q}`}>حساب جديد</a>
+          <a className="mapgate__secondary" href={`/login${q}`}>لدي حساب — دخول</a>
         </div>
       </div>
     </div>

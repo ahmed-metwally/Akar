@@ -19,9 +19,9 @@ import { AreaIcon, BoltIcon, ChevronIcon, ScaleIcon } from "./icons";
  * الصفحةَ خلفه **حقيقية**: تشرح، وتُري الشكل، وتفتح بابَ تسجيل اهتمام.
  */
 const CLAIMS = [
-  { icon: <BoltIcon size={26} />, t: "تنبّؤاتٌ بالأسعار", b: "اتجاهاتٌ متوقَّعة، مفصولةٌ عن المرصود" },
-  { icon: <AreaIcon size={26} />, t: "تحليلٌ جغرافي", b: "مقارنةُ المراكز والأحياء" },
-  { icon: <ScaleIcon size={26} />, t: "مؤشّراتٌ استثمارية", b: "مبنيّةٌ على البيانات لا على الرأي" },
+  { icon: <BoltIcon size={26} />, t: "تنبؤات بالأسعار", b: "اتجاهات متوقعة، مفصولة عن المرصود" },
+  { icon: <AreaIcon size={26} />, t: "تحليل جغرافي", b: "مقارنة المراكز والأحياء" },
+  { icon: <ScaleIcon size={26} />, t: "مؤشرات استثمارية", b: "مبنية على البيانات لا على الرأي" },
 ] as const;
 
 export function IntelBand() {
@@ -50,10 +50,10 @@ export function IntelBand() {
 
         <div className="text-start">
           <h2 className="font-display text-[clamp(1.75rem,3.4vw,2.75rem)] leading-tight font-bold text-brand-deep">
-            ذكاءُ السوق العقاري
+            ذكاء السوق العقاري
           </h2>
           <p className="mt-2 text-body font-semibold text-ink">
-            بياناتٌ دقيقة .. تحليلاتٌ عميقة .. قراراتٌ أذكى
+            بيانات دقيقة .. تحليلات عميقة .. قرارات أذكى
           </p>
 
           <ul className="mt-6 grid gap-4 sm:grid-cols-3">
@@ -70,13 +70,13 @@ export function IntelBand() {
             href="/intelligence"
             className="mt-7 inline-flex items-center gap-2 rounded-full bg-brand-deep px-7 py-3.5 font-semibold text-on-dark no-underline transition-colors duration-150 hover:bg-brand hover:no-underline"
           >
-            اكتشف مؤشّرات السوق
+            اكتشف مؤشرات السوق
             <ChevronIcon size={16} />
           </a>
           {/* الوسمُ ملتصقٌ بالزرّ لا في حاشيةٍ أسفل الصفحة: من يقرأ الزرَّ
               يقرأه. */}
           <p className="mt-2.5 text-micro text-faint">
-            المنتجُ قيدَ البناء — الصفحةُ تشرحه وتعرض شكلَ مؤشّراته.
+            المنتج قيد البناء — الصفحة تشرحه وتعرض شكل مؤشراته.
           </p>
         </div>
       </div>

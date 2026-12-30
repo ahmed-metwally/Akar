@@ -31,16 +31,16 @@ const listing: ListingCardView = {
 };
 
 describe("TopBar", () => {
-  it("يسِم الصفحةَ الحالية لقارئ الشاشة", () => {
+  it("يسم الصفحة الحالية لقارئ الشاشة", () => {
     render(<TopBar current="/listings" />);
     expect(screen.getByRole("link", { current: "page" }).textContent).toBe(
       "بحث متقدم",
     );
   });
 
-  it("لا يربط إلى صفحةٍ غير قائمة", () => {
+  it("لا يربط إلى صفحة غير قائمة", () => {
     render(<TopBar current="/" />);
-    const nav = screen.getByRole("navigation", { name: "التنقّل الرئيسي" });
+    const nav = screen.getByRole("navigation", { name: "التنقل الرئيسي" });
     const hrefs = Array.from(nav.querySelectorAll("a")).map((a) => a.getAttribute("href"));
     // `/map` صفحةٌ قائمةٌ منذ تذكرة 269 — الخريطةُ وجهةٌ لا وسيطُ عرض.
     expect(hrefs).toEqual([
@@ -50,7 +50,7 @@ describe("TopBar", () => {
 });
 
 describe("Sidebar", () => {
-  it("لا يحمل مرشِّحاتٍ البتّة — سطحُ التصفية واحدٌ وهو FilterBar", () => {
+  it("لا يحمل مرشحات البتة — سطح التصفية واحد وهو FilterBar", () => {
     const { container } = render(<Sidebar current="/listings" />);
     // كان هنا نموذجُ تصفيةٍ ثانٍ يسأل ما يسأله شريطُ الواجهة نفسُه، فيظهر
     // السطحان على شاشةٍ واحدة. وهذا الفحصُ يمنع عودتَه.
@@ -60,7 +60,7 @@ describe("Sidebar", () => {
 
   // لا رسائلَ داخل المنصة (MELK-0056 البند ٧): التواصلُ بواتساب وحده، فلا
   // «رسائلي» ولا وعدٌ بها — ولو معطَّلاً.
-  it("لا يَعِد برسائلَ داخل المنصة، ويُبقي حسابي طريقاً مفتوحاً", () => {
+  it("لا يعد برسائل داخل المنصة، ويبقي حسابي طريقا مفتوحا", () => {
     const { container } = render(<Sidebar current="/listings" />);
     expect(container.textContent).not.toContain("رسائلي");
     expect(container.querySelector('[href="/messages"]')).toBeNull();
@@ -84,7 +84,7 @@ describe("FilterBar", () => {
     );
   }
 
-  it("نموذجٌ يُرسَل إلى صفحة النتائج، فيعمل بلا جافاسكربت", () => {
+  it("نموذج يرسل إلى صفحة النتائج، فيعمل بلا جافاسكربت", () => {
     const { container } = bar();
     const form = container.querySelector("form.filterbar")!;
     expect(form.getAttribute("action")).toBe("/listings");
@@ -92,7 +92,7 @@ describe("FilterBar", () => {
     expect(screen.getAllByRole("button", { name: /بحث/ }).length).toBeGreaterThan(0);
   });
 
-  it("حقولُ اللوحات موجودةٌ في الـ DOM ولو كانت مطويّة", () => {
+  it("حقول اللوحات موجودة في الـ DOM ولو كانت مطوية", () => {
     // **وهذا هو السبب في أنها `details` لا حالةُ React**: لوحةٌ تُركَّب عند
     // الفتح تجعل حقولَها غائبةً عن النموذج حتى يُفتح — فالباحثُ بلا جافاسكربت
     // لا يملك إلا صندوقَ النصّ.
@@ -107,7 +107,7 @@ describe("FilterBar", () => {
     }
   });
 
-  it("الشريحةُ تفتح وتُغلق", () => {
+  it("الشريحة تفتح وتغلق", () => {
     const { container } = bar();
     const chip = container.querySelector<HTMLDetailsElement>('[data-chip="price"]')!;
     const face = chip.querySelector("summary")!;
@@ -120,20 +120,20 @@ describe("FilterBar", () => {
     expect(chip.open).toBe(false);
   });
 
-  it("صندوقٌ حرٌّ واحد يقبل رقمَ الإعلان أو اسمَ المكان", () => {
+  it("صندوق حر واحد يقبل رقم الإعلان أو اسم المكان", () => {
     bar({ q: "100042" });
     const box = screen.getByLabelText("ابحث برقم الإعلان أو باسم المركز") as HTMLInputElement;
     expect(box.getAttribute("name")).toBe("q");
     expect(box.value).toBe("100042");
   });
 
-  it("يُعلِّم الغرضَ القائم على أنه المختار", () => {
+  it("يعلم الغرض القائم على أنه المختار", () => {
     render(<FilterBar state={{ purpose: "rent" }} governorates={GOVS} markazes={MARKAZ} />);
     expect((screen.getByRole("radio", { name: "للإيجار" }) as HTMLInputElement).checked).toBe(true);
     expect((screen.getByRole("radio", { name: "للبيع" }) as HTMLInputElement).checked).toBe(false);
   });
 
-  it("الغرفُ تُرسَل `min_rooms` لا `rooms`، لأن «‎+3‎» أقلُّ عددٍ لا عددٌ بعينه", () => {
+  it("الغرف ترسل `min_rooms` لا `rooms`، لأن «‎+3‎» أقل عدد لا عدد بعينه", () => {
     const { container } = bar({ minRooms: "3" });
     expect(container.querySelector('[name="rooms"]')).toBeNull();
     const chosen = container.querySelector<HTMLInputElement>('[name="min_rooms"]:checked')!;
@@ -143,7 +143,7 @@ describe("FilterBar", () => {
     expect(screen.getAllByText("+3")).toHaveLength(2);
   });
 
-  it("يُرجِع ما اختاره الباحثُ من قبل إلى حقوله", () => {
+  it("يرجع ما اختاره الباحث من قبل إلى حقوله", () => {
     const { container } = bar({
       governorate: "EG007", areaId: "EG007011", type: "apartment", sort: "price_asc",
       minPrice: "500000", maxArea: "250", finishing: "finished",
@@ -164,7 +164,7 @@ describe("FilterBar", () => {
     expect(checked("finishing")).toBe("finished");
   });
 
-  it("الشريحةُ تقول اختيارَها بدل اسمها، وتُعلَّم نشطة", () => {
+  it("الشريحة تقول اختيارها بدل اسمها، وتعلم نشطة", () => {
     const { container } = bar({ minPrice: "500000", maxPrice: "2000000" });
     const chip = container.querySelector('[data-chip="price"]')!;
     expect(chip.className).toContain("chip--on");
@@ -178,7 +178,7 @@ describe("FilterBar", () => {
     expect(quiet.querySelector("summary")!.textContent).toContain("المكان");
   });
 
-  it("يرتّب بالأحدث والسعر والمساحة — وصارت المساحةُ ممكنةً بإسقاطها على الإعلان", () => {
+  it("يرتب بالأحدث والسعر والمساحة — وصارت المساحة ممكنة بإسقاطها على الإعلان", () => {
     const { container } = bar();
     const values = Array.from(
       container.querySelectorAll<HTMLInputElement>('[name="sort"]'),
@@ -186,7 +186,7 @@ describe("FilterBar", () => {
     expect(values).toEqual(["newest", "price_asc", "price_desc", "area_desc", "area_asc"]);
   });
 
-  it("لا يَعِد بما لا بياناتِ له: لا إطلالةَ ولا دفعَ ولا وسائلَ راحة", () => {
+  it("لا يعد بما لا بيانات له: لا إطلالة ولا دفع ولا وسائل راحة", () => {
     const { container } = bar();
     const text = container.textContent ?? "";
     // صفاتُ شريحة المطوّرين، وموضعُها فهرسٌ ثانٍ (MELK-0012). وشريحةٌ تفتح
@@ -196,7 +196,7 @@ describe("FilterBar", () => {
     }
   });
 
-  it("ولا رقمَ نتائجَ مخترعاً بجوار خيار", () => {
+  it("ولا رقم نتائج مخترعا بجوار خيار", () => {
     const { container } = bar();
     for (const label of container.querySelectorAll(".picks__opt, .counts__opt")) {
       expect(label.textContent).not.toMatch(/\(\s*\d+\s*\)/);
@@ -212,13 +212,13 @@ describe("SiteFooter", () => {
     { id: "EG007", name_ar: "الشرقية" },
   ];
 
-  it("يبني روابطَه من عُقَدٍ حقيقيةٍ تقصد صفحةَ النتائج بالمعرّف", () => {
+  it("يبني روابطه من عقد حقيقية تقصد صفحة النتائج بالمعرف", () => {
     render(<SiteFooterView browse={PLACES} />);
-    const link = screen.getAllByRole("link", { name: /عقاراتٌ للبيع في أبوكبير/ })[0]!;
+    const link = screen.getAllByRole("link", { name: /عقارات للبيع في أبوكبير/ })[0]!;
     expect(link.getAttribute("href")).toBe("/listings?purpose=sale&area_id=EG007014");
   });
 
-  it("ولا محافظةَ مكتوبةً بيدٍ في سطر العلامة", () => {
+  it("ولا محافظة مكتوبة بيد في سطر العلامة", () => {
     const { container } = render(<SiteFooterView browse={PLACES} />);
     const brand = container.querySelector("[data-brand]")!.textContent ?? "";
     // المنصةُ تغطّي مصر كلَّها؛ وذكرُ محافظةٍ في العلامة يُضيّقها بلا سبب.
@@ -226,24 +226,24 @@ describe("SiteFooter", () => {
     expect(brand).not.toContain("محافظة الشرقية");
   });
 
-  it("لا يَعِد بما لا نملك: لا متاجرَ تطبيقاتٍ ولا تواصلاً اجتماعياً ولا كمبوندات", () => {
+  it("لا يعد بما لا نملك: لا متاجر تطبيقات ولا تواصلا اجتماعيا ولا كمبوندات", () => {
     const { container } = render(<SiteFooterView browse={PLACES} />);
     const text = container.textContent ?? "";
     // شارةُ متجرٍ لا تَنقر، وأيقونةُ حسابٍ لا وجودَ له، وعمودُ كمبوندات —
     // كلُّها زينةٌ تكذب. وتعود حين تصير حقيقية.
-    for (const empty of ["App Store", "Google Play", "فيسبوك", "إنستغرام", "كمبوند", "الأكثر بحثاً"]) {
+    for (const empty of ["App Store", "Google Play", "فيسبوك", "إنستغرام", "كمبوند", "الأكثر بحثا"]) {
       expect(text).not.toContain(empty);
     }
   });
 
-  it("يُكرّر قاعدةَ التواصل داخل المنصة في كل صفحة", () => {
+  it("يكرر قاعدة التواصل داخل المنصة في كل صفحة", () => {
     render(<SiteFooterView browse={PLACES} />);
-    expect(screen.getByText(/لا يُعرض رقمُ تليفونٍ على أي صفحة/)).toBeDefined();
+    expect(screen.getByText(/لا يعرض رقم تليفون على أي صفحة/)).toBeDefined();
   });
 });
 
 describe("ListingCard", () => {
-  it("يعرض السعرَ والمركزَ والخصائص", () => {
+  it("يعرض السعر والمركز والخصائص", () => {
     render(<ListingCard listing={listing} />);
     const text = document.body.textContent ?? "";
     expect(text).toContain("1,450,000");
@@ -256,19 +256,19 @@ describe("ListingCard", () => {
     expect(text).toContain("للبيع");
   });
 
-  it("يميّز الإيجارَ بالدورية في السعر", () => {
+  it("يميز الإيجار بالدورية في السعر", () => {
     render(<ListingCard listing={{ ...listing, purpose: "rent", price: 45000 }} />);
     const text = document.body.textContent ?? "";
     expect(text).toContain("للإيجار");
     expect(text).toContain("جنيه / شهر");
   });
 
-  it("يكتب «غير متوفر» للخاصية الغائبة ولا يُخفيها", () => {
+  it("يكتب «غير متوفر» للخاصية الغائبة ولا يخفيها", () => {
     render(<ListingCard listing={{ ...listing, rooms: null, areaSize: null }} />);
     expect((document.body.textContent ?? "").match(/غير متوفر/g)?.length).toBe(2);
   });
 
-  it("لا يعرض رقمَ تليفون ولا نسبةَ توافق", () => {
+  it("لا يعرض رقم تليفون ولا نسبة توافق", () => {
     render(<ListingCard listing={listing} />);
     const text = document.body.textContent ?? "";
     expect(text).not.toMatch(/01\d{9}/);
@@ -276,7 +276,7 @@ describe("ListingCard", () => {
     expect(text).not.toContain("توافق");
   });
 
-  it("يقود عنوانُه إلى صفحة الإعلان", () => {
+  it("يقود عنوانه إلى صفحة الإعلان", () => {
     render(<ListingCard listing={listing} />);
     expect(
       screen.getByRole("link", { name: listing.title }).getAttribute("href"),
@@ -285,14 +285,14 @@ describe("ListingCard", () => {
 });
 
 describe("ListingGrid", () => {
-  it("يقود الفراغُ إلى حفظ بحثٍ لا إلى طريقٍ مسدود", () => {
+  it("يقود الفراغ إلى حفظ بحث لا إلى طريق مسدود", () => {
     render(<ListingGrid listings={[]} />);
     expect(
       screen.getByRole("link", { name: "احفظ هذا البحث" }).getAttribute("href"),
     ).toBe("/saved");
   });
 
-  it("يعرض بطاقةً لكل إعلان", () => {
+  it("يعرض بطاقة لكل إعلان", () => {
     render(
       <ListingGrid
         listings={[listing, { ...listing, id: "4822", title: "شقة أخرى" }]}
@@ -309,7 +309,7 @@ describe("HomeSearch", () => {
     { id: "EG1301", name: "الزقازيق", parent: "الشرقية" },
   ];
 
-  it("تبويبا البيع والإيجار يغيّران الغرضَ المُرسَل", () => {
+  it("تبويبا البيع والإيجار يغيران الغرض المرسل", () => {
     const { container } = render(<HomeSearch purpose="sale" places={PLACES} />);
     const purpose = () =>
       container.querySelector<HTMLInputElement>('input[name="purpose"]')!.value;
@@ -318,7 +318,7 @@ describe("HomeSearch", () => {
     expect(purpose()).toBe("rent");
   });
 
-  it("يقترح المحافظةَ بلا همزةٍ ولا «ال» — والمركزَ باسم محافظته", () => {
+  it("يقترح المحافظة بلا همزة ولا «ال» — والمركز باسم محافظته", () => {
     render(<HomeSearch purpose="sale" places={PLACES} />);
     const input = screen.getByPlaceholderText("المحافظة، أو المركز، أو رقم الإعلان");
     fireEvent.focus(input);
@@ -330,16 +330,16 @@ describe("HomeSearch", () => {
 });
 
 describe("ResultsToolbar", () => {
-  it("يُعلن سببَ الترتيب على الشاشة", () => {
-    render(<ResultsToolbar count={24} orderLabel="الأحدث نشراً" />);
-    expect(screen.getByText("الأحدث نشراً")).toBeDefined();
-    expect(document.body.textContent).toContain("24 إعلاناً");
+  it("يعلن سبب الترتيب على الشاشة", () => {
+    render(<ResultsToolbar count={24} orderLabel="الأحدث نشرا" />);
+    expect(screen.getByText("الأحدث نشرا")).toBeDefined();
+    expect(document.body.textContent).toContain("24 إعلانا");
   });
 
-  it("لا يختلق عدداً حين لا عددَ معروفاً", () => {
-    render(<ResultsToolbar count={null} orderLabel="الأحدث نشراً" />);
+  it("لا يختلق عددا حين لا عدد معروفا", () => {
+    render(<ResultsToolbar count={null} orderLabel="الأحدث نشرا" />);
     const text = document.body.textContent ?? "";
-    expect(text).toContain("الأحدث نشراً");
+    expect(text).toContain("الأحدث نشرا");
     expect(text).toContain("—");
     expect(text).not.toMatch(/\d/);
   });
@@ -350,8 +350,8 @@ describe("HeroStage", () => {
   // (٢٤ ديسمبر ٢٠٢٦)، فصار ما يُحرَس أن المسرحَ بقي مشهداً صامتاً: بانرٌ
   // بـ`alt` فارغ، وحجابٌ للقراءة، وطبقةٌ حيّةٌ تحمل ما يُعطى — ولا وسمَ
   // وسائطَ يعود من حيث لا يُنتبَه.
-  it("مشهدٌ بلا وسائط، وطبقتُه الحيّةُ تعرض ما يُعطى", () => {
-    const { container } = render(<HeroStage><p>نصٌّ حيّ</p></HeroStage>);
+  it("مشهد بلا وسائط، وطبقته الحية تعرض ما يعطى", () => {
+    const { container } = render(<HeroStage><p>نص حي</p></HeroStage>);
 
     expect(container.querySelector("video")).toBeNull();
     expect(container.querySelector("audio")).toBeNull();
@@ -359,24 +359,24 @@ describe("HeroStage", () => {
     const banner = container.querySelector("img.hero__banner")!;
     expect(banner.getAttribute("alt")).toBe("");
     expect(container.querySelector(".hero__scrim")).not.toBeNull();
-    expect(document.body.textContent).toContain("نصٌّ حيّ");
+    expect(document.body.textContent).toContain("نص حي");
   });
 });
 
 describe("ResultsToolbar", () => {
-  it("يعرض العددَ الكلّي لا طولَ الصفحة", () => {
+  it("يعرض العدد الكلي لا طول الصفحة", () => {
     // كان يأخذ `items.length`، فصفحةٌ من خمسين تقول «20 إعلاناً» — ويُقرأ
     // أن هذا كلُّ السوق. والمكوِّنُ يعرض ما يُعطى، فالاختبارُ يحرس أن
     // المُعطى رقمٌ كبير لا طولُ صفحة.
-    render(<ResultsToolbar count={50} orderLabel="الأحدث نشراً" />);
-    expect(screen.getByText(/50 إعلاناً/)).toBeDefined();
+    render(<ResultsToolbar count={50} orderLabel="الأحدث نشرا" />);
+    expect(screen.getByText(/50 إعلانا/)).toBeDefined();
   });
 
-  it("ويعرض شَرطةً حين لا عددَ معلوماً، لا صفراً", () => {
+  it("ويعرض شرطة حين لا عدد معلوما، لا صفرا", () => {
     // الصفرُ يقول «لا إعلانات»، والشَّرطةُ تقول «لا أعرف». والفرقُ ليس شكلياً:
     // الأولى خبرٌ عن السوق، والثانية خبرٌ عن المنصة.
     const { container } = render(
-      <ResultsToolbar count={null} orderLabel="الأحدث نشراً" />,
+      <ResultsToolbar count={null} orderLabel="الأحدث نشرا" />,
     );
     expect(container.textContent).toContain("—");
     expect(container.textContent).not.toContain("لا إعلانات");
@@ -393,13 +393,13 @@ describe("AreaPicker", () => {
     { id: "EG007014", level: 2, parent_id: "EG007", name_ar: "أبوكبير", name_en: "Abu Kbeer", slug: "abu-kbeer" },
   ];
 
-  it("المركزُ مُعطَّلٌ حتى تُختار المحافظة — ولا يُخفى", () => {
+  it("المركز معطل حتى تختار المحافظة — ولا يخفى", () => {
     // **مُعطَّلٌ لا مخفيّ**: الحقلُ المخفيُّ يُفاجئ من يبحث عنه، والمُعطَّلُ
     // يقول لماذا لا يعمل.
     render(<AreaPicker idPrefix="t" governorates={GOVS} markazes={[]} />);
     const markaz = screen.getByLabelText("المركز") as HTMLSelectElement;
     expect(markaz.disabled).toBe(true);
-    expect(markaz.textContent).toContain("اختر المحافظة أولاً");
+    expect(markaz.textContent).toContain("اختر المحافظة أولا");
   });
 
   it("ويفتح بأبناء المحافظة المختارة", () => {
@@ -412,7 +412,7 @@ describe("AreaPicker", () => {
     expect(markaz.textContent).toContain("أبوكبير");
   });
 
-  it("يُرسل معرّفاً لا اسماً، لأن أسماءَ المراكز تتكرّر بين المحافظات", () => {
+  it("يرسل معرفا لا اسما، لأن أسماء المراكز تتكرر بين المحافظات", () => {
     const { container } = render(
       <AreaPicker idPrefix="t" governorates={GOVS} markazes={MARKAZ}
                   governorate="EG007" areaId="EG007014" />,
@@ -423,16 +423,16 @@ describe("AreaPicker", () => {
     expect(container.querySelector('[name="markaz"]')).toBeNull();
   });
 
-  it("ويُعرض 27 محافظة لا 365 مركزاً في منسدلةٍ واحدة", () => {
+  it("ويعرض 27 محافظة لا 365 مركزا في منسدلة واحدة", () => {
     render(<AreaPicker idPrefix="t" governorates={GOVS} markazes={[]} />);
     const gov = screen.getByLabelText("المحافظة") as HTMLSelectElement;
     expect(gov.options).toHaveLength(GOVS.length + 1);
-    expect(gov.options[0]!.textContent).toBe("كلُّ المحافظات");
+    expect(gov.options[0]!.textContent).toBe("كل المحافظات");
   });
 });
 
 describe("DoorGrid", () => {
-  it("أربعةُ أبوابٍ بمقاصدها", () => {
+  it("أربعة أبواب بمقاصدها", () => {
     const { container } = render(<DoorGrid />);
     const hrefs = Array.from(container.querySelectorAll("a[data-door]")).map((a) =>
       a.getAttribute("href"),
@@ -440,7 +440,7 @@ describe("DoorGrid", () => {
     expect(hrefs).toEqual(["/listings", "/owners", "/developers"]);
   });
 
-  it("ويُوسَم ما لم يُبنَ «قريباً» بدل أن يُكتشف بالنقر", () => {
+  it("ويوسم ما لم يبن «قريبا» بدل أن يكتشف بالنقر", () => {
     const { container } = render(<DoorGrid />);
     const soon = Array.from(container.querySelectorAll("a[data-door]"))
       .filter((a) => a.querySelector("[data-soon]"))
@@ -449,21 +449,21 @@ describe("DoorGrid", () => {
     expect(soon).toEqual(["/developers"]);
   });
 
-  it("ولا بابَ لخدماتٍ أُخرجت من المنصة", () => {
+  it("ولا باب لخدمات أخرجت من المنصة", () => {
     // قرارُ مالك المنتج (21 ديسمبر 2026): المقاولاتُ والخدماتُ تخرج إلى منصةٍ
     // مستقلة. و«قريباً» على بابٍ لن يأتي هنا وعدٌ لا يُوفى، فحُذف البابُ
     // وصفحتُه معاً — وهذا الفحصُ يمنع عودتَهما سهواً.
     const { container } = render(<DoorGrid />);
     const text = container.textContent ?? "";
-    for (const gone of ["مقاول", "المقاولات", "حِرَفي"]) {
+    for (const gone of ["مقاول", "المقاولات", "حرفي"]) {
       expect(text).not.toContain(gone);
     }
     expect(container.querySelector('a[href="/contracting"]')).toBeNull();
   });
 });
 
-describe("ListingCard — الصورةُ والشرائطُ والسعر", () => {
-  it("يبني عنوانَ الصورة من معرّف الغلاف، ولا يكتب عنوانَ البوّابة", () => {
+describe("ListingCard — الصورة والشرائط والسعر", () => {
+  it("يبني عنوان الصورة من معرف الغلاف، ولا يكتب عنوان البوابة", () => {
     const { container } = render(<ListingCard listing={listing} />);
     const img = container.querySelector("img.lcard__photo")!;
     expect(img.getAttribute("src")).toBe(
@@ -473,7 +473,7 @@ describe("ListingCard — الصورةُ والشرائطُ والسعر", () =>
     expect(container.innerHTML).not.toContain("127.0.0.1:8000");
   });
 
-  it("وبلا غلافٍ يرسم إطاراً معلَناً لا صورةً مكسورة", () => {
+  it("وبلا غلاف يرسم إطارا معلنا لا صورة مكسورة", () => {
     const { container } = render(
       <ListingCard listing={{ ...listing, coverPhoto: null }} />,
     );
@@ -481,7 +481,7 @@ describe("ListingCard — الصورةُ والشرائطُ والسعر", () =>
     expect(container.querySelector(".lcard__nophoto")!.textContent).toBe("بلا صورة");
   });
 
-  it("ثلاثُ شرائطَ بلا بيانات المطوّر، وأربعٌ حين يصل التسليم", () => {
+  it("ثلاث شرائط بلا بيانات المطور، وأربع حين يصل التسليم", () => {
     const { container } = render(<ListingCard listing={listing} />);
     expect(container.querySelectorAll(".lcard__chip")).toHaveLength(3);
     const withDelivery = render(
@@ -490,14 +490,14 @@ describe("ListingCard — الصورةُ والشرائطُ والسعر", () =>
     expect(withDelivery.container.querySelectorAll(".lcard__chip")).toHaveLength(4);
   });
 
-  it("وما لا بياناتِ له لا يُرسَم إطاراً فارغاً — الكمبوندُ وشعارُ المطوّر", () => {
+  it("وما لا بيانات له لا يرسم إطارا فارغا — الكمبوند وشعار المطور", () => {
     const { container } = render(<ListingCard listing={listing} />);
     expect(container.querySelector(".lcard__compound")).toBeNull();
     expect(container.querySelector(".lcard__dev")).toBeNull();
     expect(container.querySelector(".lcard__plan")).toBeNull();
   });
 
-  it("ويظهر الكمبوندُ والقسطُ حين يصلان، والسعرُ يصير «الابتدائي»", () => {
+  it("ويظهر الكمبوند والقسط حين يصلان، والسعر يصير «الابتدائي»", () => {
     const { container } = render(
       <ListingCard
         listing={{
@@ -515,7 +515,7 @@ describe("ListingCard — الصورةُ والشرائطُ والسعر", () =>
       .toContain("119,943");
   });
 
-  it("وزرُّ واتساب لا يحمل الرقمَ قطّ — ولا `wa.me` في المُسلَّم", () => {
+  it("وزر واتساب لا يحمل الرقم قط — ولا `wa.me` في المسلم", () => {
     const { container } = render(<ListingCard listing={listing} />);
     expect(container.querySelector(".lcard__wa")).not.toBeNull();
     expect(container.innerHTML).not.toContain("wa.me");
@@ -523,14 +523,14 @@ describe("ListingCard — الصورةُ والشرائطُ والسعر", () =>
     expect(container.innerHTML).not.toMatch(/\+?20\d{8,}/);
   });
 
-  it("وزرُّ «اتصال» بجوار واتساب — في نفس الصفّ (تذكرة 292)", () => {
+  it("وزر «اتصال» بجوار واتساب — في نفس الصف (تذكرة 292)", () => {
     const { container } = render(<ListingCard listing={listing} />);
     const row = container.querySelector(".lcard__contact")!;
     expect(row.querySelector(".lcard__wa")).not.toBeNull();
     expect(row.querySelector(".lcard__call")!.textContent).toBe("اتصال");
   });
 
-  it("وبلا إذنٍ من المالك لا زرَّ واتساب، ولا وعدَ بمراسلةٍ غيرِ مبنيّة", () => {
+  it("وبلا إذن من المالك لا زر واتساب، ولا وعد بمراسلة غير مبنية", () => {
     const { container } = render(
       <ListingCard listing={{ ...listing, whatsapp: false }} />,
     );
@@ -539,14 +539,14 @@ describe("ListingCard — الصورةُ والشرائطُ والسعر", () =>
     expect(container.querySelector(".lcard__cta")!.textContent).toBe("التفاصيل");
   });
 
-  it("والخاصيةُ الغائبةُ تُكتب ولا تُحذف — الاكتمالُ يُعرض (MELK-0016)", () => {
+  it("والخاصية الغائبة تكتب ولا تحذف — الاكتمال يعرض (MELK-0016)", () => {
     const { container } = render(
       <ListingCard listing={{ ...listing, bathrooms: null, rooms: null }} />,
     );
     expect(container.querySelectorAll(".lcard__chip")).toHaveLength(3);
   });
 
-  it("والسعرُ في كتلةٍ موسومة، والإيجارُ يقول «الإيجار» لا «السعر»", () => {
+  it("والسعر في كتلة موسومة، والإيجار يقول «الإيجار» لا «السعر»", () => {
     const { container } = render(
       <ListingCard listing={{ ...listing, purpose: "rent", price: 7500 }} />,
     );
@@ -554,7 +554,7 @@ describe("ListingCard — الصورةُ والشرائطُ والسعر", () =>
     expect(container.querySelector(".lcard__price-unit")!.textContent).toBe("جنيه / شهر");
   });
 
-  it("وثلاثُ أدواتٍ فوق الصورة: حفظٌ ومشابهٌ ومشاركة", () => {
+  it("وثلاث أدوات فوق الصورة: حفظ ومشابه ومشاركة", () => {
     const { container } = render(<ListingCard listing={listing} />);
     const labels = Array.from(container.querySelectorAll(".lcard__tool"))
       .map((b) => b.getAttribute("aria-label"));
@@ -566,21 +566,21 @@ describe("ListingCard — الصورةُ والشرائطُ والسعر", () =>
   });
 });
 
-describe("AreaRail — شبكةُ المناطق", () => {
+describe("AreaRail — شبكة المناطق", () => {
   const areas = [
     { id: "EG007", name_ar: "الشرقية", listing_count: 12 },
     { id: "EG001", name_ar: "القاهرة", listing_count: 40 },
     { id: "EG099", name_ar: "مطروح", listing_count: 0 },
   ] as never;
 
-  it("تُسقط العقدةَ بلا إعلان — بابٌ إلى صفحةٍ خاوية أسوأُ من بابٍ غيرِ معروض", () => {
+  it("تسقط العقدة بلا إعلان — باب إلى صفحة خاوية أسوأ من باب غير معروض", () => {
     const { container } = render(<AreaRail areas={areas} />);
     const names = Array.from(container.querySelectorAll(".arearail__name"))
       .map((n) => n.textContent);
     expect(names).not.toContain("مطروح");
   });
 
-  it("وتُرتِّب بالأكثر عرضاً، وتربط بالمعرّف لا بالاسم (MELK-0038)", () => {
+  it("وترتب بالأكثر عرضا، وتربط بالمعرف لا بالاسم (MELK-0038)", () => {
     const { container } = render(<AreaRail areas={areas} />);
     const names = Array.from(container.querySelectorAll(".arearail__name"))
       .map((n) => n.textContent);
@@ -589,7 +589,7 @@ describe("AreaRail — شبكةُ المناطق", () => {
       .toBe("/listings?area_id=EG001");
   });
 
-  it("وبلا منطقةٍ واحدةٍ عليها إعلان لا تُرسَم أصلاً", () => {
+  it("وبلا منطقة واحدة عليها إعلان لا ترسم أصلا", () => {
     const { container } = render(
       <AreaRail areas={[{ id: "EG099", name_ar: "مطروح", listing_count: 0 }] as never} />,
     );
@@ -597,21 +597,21 @@ describe("AreaRail — شبكةُ المناطق", () => {
   });
 });
 
-describe("ListingGrid — فراغُ قسم المطوّرين ليس فراغَ بحث", () => {
-  it("لا يَعِد بتنبيهٍ على مخزونٍ لم يبدأ", () => {
+describe("ListingGrid — فراغ قسم المطورين ليس فراغ بحث", () => {
+  it("لا يعد بتنبيه على مخزون لم يبدأ", () => {
     const { container } = render(<ListingGrid listings={[]} section="developments" />);
-    expect(container.textContent).toContain("قسمُ الكمبوندات لم يُفتح بعد");
+    expect(container.textContent).toContain("قسم الكمبوندات لم يفتح بعد");
     expect(container.textContent).not.toContain("احفظ هذا البحث");
   });
 
-  it("وفراغُ الوحدات يقود إلى حفظ البحث كما كان (MELK-0011)", () => {
+  it("وفراغ الوحدات يقود إلى حفظ البحث كما كان (MELK-0011)", () => {
     const { container } = render(<ListingGrid listings={[]} />);
     expect(container.textContent).toContain("احفظ هذا البحث");
   });
 });
 
-describe("SearchTabs — فصلُ قسم المطوّرين (MELK-0012)", () => {
-  it("تبويبان لا أكثر، والوحداتُ هي الافتراض", () => {
+describe("SearchTabs — فصل قسم المطورين (MELK-0012)", () => {
+  it("تبويبان لا أكثر، والوحدات هي الافتراض", () => {
     const { container } = render(<SearchTabs section="" />);
     const tabs = Array.from(container.querySelectorAll(".stabs__tab"));
     expect(tabs.map((t) => t.querySelector(".stabs__label")!.textContent))
@@ -619,7 +619,7 @@ describe("SearchTabs — فصلُ قسم المطوّرين (MELK-0012)", () => 
     expect(tabs[0]!.getAttribute("aria-current")).toBe("page");
   });
 
-  it("ويُحمَل ما اختاره الباحثُ بين التبويبين — وإلا استحالت المقارنة", () => {
+  it("ويحمل ما اختاره الباحث بين التبويبين — وإلا استحالت المقارنة", () => {
     const { container } = render(
       <SearchTabs section="" params={{ min_price: "900000", type: "apartment" }} />,
     );
@@ -630,19 +630,19 @@ describe("SearchTabs — فصلُ قسم المطوّرين (MELK-0012)", () => 
     expect(href).toContain("section=developments");
   });
 
-  it("والصفحةُ تسقط عند التبديل — نتائجُ الصفحة الثالثة لا تعني شيئاً في قسمٍ آخر", () => {
+  it("والصفحة تسقط عند التبديل — نتائج الصفحة الثالثة لا تعني شيئا في قسم آخر", () => {
     const { container } = render(<SearchTabs section="" params={{ page: "3" }} />);
     expect(container.querySelectorAll(".stabs__tab")[1]!.getAttribute("href"))
       .not.toContain("page=");
   });
 
-  it("والعودةُ إلى الوحدات تمحو القسمَ من الرابط لا تكتبه فارغاً", () => {
+  it("والعودة إلى الوحدات تمحو القسم من الرابط لا تكتبه فارغا", () => {
     const { container } = render(<SearchTabs section="developments" />);
     expect(container.querySelector(".stabs__tab")!.getAttribute("href"))
       .toBe("/listings");
   });
 
-  it("وما ليس `developments` فهو الملّاك — ولا قسمَ ثالثاً يُخترع من الرابط", () => {
+  it("وما ليس `developments` فهو الملاك — ولا قسم ثالثا يخترع من الرابط", () => {
     expect(readSection("developments")).toBe("developments");
     expect(readSection("owners")).toBe("");
     expect(readSection(undefined)).toBe("");

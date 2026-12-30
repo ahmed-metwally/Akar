@@ -16,7 +16,7 @@ import { SESSION_COOKIE } from "@/lib/session";
 
 export const metadata: Metadata = {
   title: "الخريطة — مِلْك",
-  description: "كلُّ المعروض على خريطة مصر، بسعرِ كلِّ عقارٍ على موضعه.",
+  description: "كل المعروض على خريطة مصر، بسعر كل عقار على موضعه.",
 };
 
 type Params = Record<string, string | string[] | undefined>;
@@ -205,26 +205,26 @@ export default async function MapPage({
           </nav>
           <p className="mappage__count">
             {results !== null && !area && total
-              ? `${total} عقاراً في مصر — اختر محافظةً من الخريطة أو من البحث`
+              ? `${total} عقارا في مصر — اختر محافظة من الخريطة أو من البحث`
               : pins.length
               ? pins.length < total
-                ? `${pins.length} من ${total} عقاراً على الخريطة`
-                : `${pins.length} عقاراً على الخريطة`
+                ? `${pins.length} من ${total} عقارا على الخريطة`
+                : `${pins.length} عقارا على الخريطة`
               : results === null
-                ? "تعذّر الوصولُ إلى الخدمة الآن"
-                : "لا عقاراتٍ معروضةً بهذا البحث"}
+                ? "تعذر الوصول إلى الخدمة الآن"
+                : "لا عقارات معروضة بهذا البحث"}
           </p>
           <a
             className="mappage__list"
             href={`/listings?purpose=${purpose}${type ? `&type=${type}` : ""}${area ? `&area_id=${area.id}` : ""}`}
           >
-            عرضُ القائمة
+            عرض القائمة
           </a>
         </div>
 
         {/* **شريطُ الأنواع فوق الخريطة** (تذكرة 281): من يمسح الخريطةَ يعرف ما يبحث عنه
             نوعاً قبل أن يعرفه مكاناً، ونقرةٌ واحدةٌ تُبقيه حيث هو. */}
-        <nav className="mapchips" aria-label="نوعُ العقار">
+        <nav className="mapchips" aria-label="نوع العقار">
           <a className={`mapchips__chip${type ? "" : " is-on"}`} href={href({ type: undefined })}>
             الكل
           </a>

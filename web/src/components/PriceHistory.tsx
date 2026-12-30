@@ -25,7 +25,7 @@ export function PriceHistory({
 
   return (
     <section className="detail__block">
-      <h2 className="detail__h2">تاريخُ السعر على هذا العقار</h2>
+      <h2 className="detail__h2">تاريخ السعر على هذا العقار</h2>
       <ol className="pricelog">
         {points.map((point) => (
           <li key={`${point.observed_at}-${point.price}`} className="pricelog__row">
@@ -39,7 +39,7 @@ export function PriceHistory({
         ))}
       </ol>
       <p className="section__hint">
-        وقائعُ مُلاحَظة بتواريخها عبر إعلانات هذا العقار. ولا تُجمع المنصةُ سعرَ
+        وقائع ملاحظة بتواريخها عبر إعلانات هذا العقار. ولا تجمع المنصة سعر
         البيع الفعلي ولا تسأل عنه.
       </p>
     </section>

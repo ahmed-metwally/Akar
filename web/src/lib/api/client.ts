@@ -19,7 +19,7 @@ export function gatewayBaseUrl(env: GatewayEnv = process.env): string {
   const base = env.GATEWAY_BASE_URL;
   if (!base) {
     throw new GatewayClientMisuse(
-      "GATEWAY_BASE_URL غير مضبوط — عنوانُ الـ Gateway يُقرأ من بيئة الخادم.",
+      "GATEWAY_BASE_URL غير مضبوط — عنوان الـ Gateway يقرأ من بيئة الخادم.",
     );
   }
   return base;
@@ -28,7 +28,7 @@ export function gatewayBaseUrl(env: GatewayEnv = process.env): string {
 export function createGatewayClient() {
   if (typeof window !== "undefined") {
     throw new GatewayClientMisuse(
-      "عميلُ الـ Gateway للخادم وحده — لا يُستورَد في مكوّنٍ يعمل في المتصفح.",
+      "عميل الـ Gateway للخادم وحده — لا يستورد في مكون يعمل في المتصفح.",
     );
   }
   return createClient<paths>({ baseUrl: gatewayBaseUrl(), fetch: withLength });

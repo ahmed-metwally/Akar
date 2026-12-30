@@ -19,7 +19,7 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ detail: "جسمٌ غيرُ صالح" }, { status: 400 });
+    return NextResponse.json({ detail: "جسم غير صالح" }, { status: 400 });
   }
 
   const forwarded = request.headers.get("x-forwarded-for");
@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
 
   if (error || !data) {
     // **ولا يُعرَض للزائر عطب**: القياسُ يسقط صامتاً، والصفحةُ لا تتأثر.
-    return NextResponse.json({ detail: "تعذّر التسجيل" }, { status: 503 });
+    return NextResponse.json({ detail: "تعذر التسجيل" }, { status: 503 });
   }
   return NextResponse.json(data, { status: 201 });
 }
