@@ -26,11 +26,12 @@ export function HeroStage({ children }: { children?: ReactNode }) {
         height={941}
       />
 
-      {/* حجابٌ أبيضُ متدرّجٌ يضمن قراءةَ النصّ على كلِّ ما تحته. التفصيل في
-          `globals.css` — وهو مقيسٌ على إضاءة الصورة لا مُقدَّر. */}
+      {/* حجابٌ داكنٌ متدرّجٌ يضمن قراءةَ النصّ الأبيض على كلِّ ما تحته. التفصيل
+          في `globals.css`. */}
       <div className="hero__scrim" aria-hidden="true" />
 
-      <div className="pointer-events-none absolute inset-0 flex items-start justify-center px-6 pt-[4%]">
+      {/* النصُّ في أسفل الصورة فوق موضع بطاقة البحث، لا في وسطها. */}
+      <div className="pointer-events-none absolute inset-0 flex items-end pb-[10.5rem]">
         {children}
       </div>
     </section>

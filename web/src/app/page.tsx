@@ -12,7 +12,6 @@ import { BoltIcon, ChevronIcon, HomeIcon, SealIcon, ShieldIcon } from "@/compone
 import { Hero } from "@/components/Hero";
 import { SiteFooter } from "@/components/SiteFooter";
 import { EgyptMap } from "@/components/EgyptMap";
-import type { AreaNode } from "@/lib/api/areas";
 import {
   fetchAreaChildren,
   fetchAreaShapes,
@@ -34,10 +33,6 @@ export async function generateMetadata({
   return { alternates: { canonical: purpose === "rent" ? "/?purpose=rent" : "/" } };
 }
 
-function one(value: string | string[] | undefined) {
-  return Array.isArray(value) ? value[0] : value;
-}
-
 export default async function HomePage({
   searchParams,
 }: {
@@ -45,13 +40,9 @@ export default async function HomePage({
 }) {
   const params = await searchParams;
   const purpose = readPurpose(params.purpose);
-  const governorate = one(params.gov);
 
-  // **ومراكزُ مصر كلُّها تُجلب هنا، لا مراكزُ المحافظة المختارة.** نموذجُ
-  // الرئيسية يُرسل إلى `/listings`، فلا تعود إليها `gov` قطّ — وجلبُ أبناءِ
-  // المختارة كان يُرجع فارغاً دائماً، فتبقى منسدلةُ المركز معطَّلةً أبداً.
-  // والطبقةُ كلُّها 380 عقدةً باسمٍ ومعرّف: بضعةُ كيلوبايتات، والتعاقبُ بعدها
-  // في المتصفّح بلا دورة. والتفصيل في `AreaPicker`.
+  // **ومراكزُ مصر كلُّها تُجلب هنا**: حقلُ البحث يقترحها بالاسم في المتصفّح
+  // بلا نداءٍ عند كلِّ حرف — 380 عقدةً باسمٍ ومعرّف، بضعةُ كيلوبايتات.
   // **وعيّنةُ الإعلانات تُجلب مع الباقي في موجةٍ واحدة**، لا بعدها: نداءٌ
   // متسلسلٌ يُضيف دورتَه كاملةً إلى زمن أولِ بايت، والرئيسيةُ تُصيَّر من
   // الخادم (MELK-0029).
@@ -68,14 +59,17 @@ export default async function HomePage({
   // تكفي: الصفُّ يُقرأ بلمحة، والبقيةُ خلف «كلُّ المعروض».
   const sampleCards = (sample?.items ?? []).slice(0, 6).map(toCardView);
 
-  const markazesByGov: Record<string, AreaNode[]> = {};
-  for (const m of allMarkazes) {
-    if (!m.parent_id) continue;
-    (markazesByGov[m.parent_id] ??= []).push(m);
-  }
-  // وما يُصيّره الخادمُ ابتداءً: مراكزُ المختارة إن كانت، وإلا فارغ — فيُطابق
-  // ما قبل الترطيب ما بعده.
-  const markazes = governorate ? (markazesByGov[governorate] ?? []) : [];
+  // **أماكنُ الاقتراح في حقل البحث**: المحافظاتُ أولاً ثم مراكزُها باسم المحافظة
+  // بجوارها — أسماءُ المراكز تتكرّر بين المحافظات، فالاسمُ وحده لا يكفي.
+  const govName = new Map(governorates.map((g) => [g.id, g.name_ar]));
+  const places = [
+    ...governorates.map((g) => ({ id: g.id, name: g.name_ar })),
+    ...allMarkazes.map((m) => ({
+      id: m.id,
+      name: m.name_ar,
+      parent: m.parent_id ? govName.get(m.parent_id) : undefined,
+    })),
+  ];
 
   return (
     <>
@@ -83,10 +77,9 @@ export default async function HomePage({
       <TopBar current="/" />
       <Hero
         purpose={purpose}
-        governorates={governorates}
-        markazes={markazes}
-        markazesByGov={markazesByGov}
-        governorate={governorate}
+        places={places}
+        listingCount={sample?.total}
+        governorateCount={govCounts.length}
       />
 
       {/* **الصفحةُ أشرطةٌ متناوبة** لا عمودٌ أبيضُ طويل: فاتحٌ ثم داكنٌ ثم

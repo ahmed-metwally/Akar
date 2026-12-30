@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { normalizeArabic as normalize } from "@/lib/arabic";
 import { SearchIcon } from "./icons";
 
 export type MapPlace = { id: string; name: string; parent?: string; href: string };
@@ -54,15 +55,4 @@ export function MapSearch({ places }: { places: readonly MapPlace[] }) {
       ) : null}
     </form>
   );
-}
-
-/** «الإسكندرية» و«الاسكندرية» اسمٌ واحد: الهمزاتُ والتاءُ المربوطة والياءُ تُوحَّد. */
-function normalize(s: string) {
-  return s
-    .trim()
-    .replace(/[أإآ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي")
-    .replace(/^ال/, "")
-    .replace(/\s+/g, " ");
 }

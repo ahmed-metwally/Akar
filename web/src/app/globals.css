@@ -344,26 +344,10 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
    المطبوع فلا يزاحم عنوانَ الواجهة. وبعد عودته مطلوباً كاملاً، نزل عنوانُ
    الواجهة حجماً وصار مدخلاً تحته لا ملصقاً ثانياً فوقه. */
 .hero__banner {
-  display: block; width: 100%; height: auto;
-  /* **نسبةُ الصورة نفسُها** (1672×941): كانت الحاويةُ تفرض 1920/720 — أي
-     2.67 على صورةٍ نسبتُها 1.78 — فتقصّ ثلثَ ارتفاعها أعلى وأسفل بلا أن
-     يقرّر ذلك أحد. و`max-height` يمنعها من ابتلاع الشاشة على الواسعة. */
-  /* **السقف مزدوج**: 82vh يمنعها من ابتلاع الشاشة الطويلة، و`100vh - 210px`
-     يحجز ما يكفي للشريطين وبطاقةِ البحث فوقها — فلا تنزل البطاقةُ تحت
-     الحافّة على شاشةٍ قصيرة. أيُّهما أصغرُ يفوز. */
-  aspect-ratio: 1672 / 941; max-height: min(82vh, calc(100vh - 210px));
-  /* **وحدٌّ أدنى على الهاتف.** نسبةُ الصورة 1.78، فعلى شاشةٍ عرضُها 375
-     يصير البانرُ 211 بكسلاً: شريطٌ رفيعٌ يقع عليه اسمٌ وعنوانٌ وسطرٌ فرعي،
-     فينزل السطرُ الفرعيُّ خارج الحجاب على وجوه الناس ولا يُقرأ. رأيتُه في
-     عرض 375. والحدُّ الأدنى يُطيل الإطار فيقصُّ العرضَ (`cover`) ويبقى
-     النصُّ في النصف العلويِّ حيث الحجابُ كثيف. */
-  min-height: 420px;
-  object-fit: cover;
-  /* **الإطارُ أوسعُ نسبةً من الصورة، فالقصُّ رأسيٌّ لا مفرّ منه.** والسؤال
-     أين يقع: `center` يقصّ من أعلى وأسفل بالسواء، فيبتلع السماءَ الهادئةَ
-     التي يقف عليها النصّ ويُنزله على الوجوه. و30% يُبقي الأعلى ويقصّ من
-     الأسفل — حيث العشبُ وحافّةُ الصورة، ولا شيءَ يُفقَد. */
-  object-position: 50% 30%;
+  /* **ارتفاعٌ ثابتٌ بعرض الشاشة** (تذكرة 294): الصورةُ خلفيةٌ للعنوان وبطاقةِ
+     البحث، فتُقصّ (`cover`) ولا تُعرض كاملةً بنسبتها. */
+  display: block; width: 100%; height: clamp(460px, 68vh, 640px);
+  object-fit: cover; object-position: 50% 35%;
   will-change: transform;
 }
 
@@ -401,7 +385,6 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
   .doors__grid { padding-inline-end: max(0px, calc(360px - (100vw - 1180px) / 2)); }
 }
 
-@media (min-width: 768px) { .hero__banner { min-height: 0; } }
 
 /* المحافظةُ المعمورةُ تشتدّ عند المرور — فوق صورة القمر الصناعي يُقرأ الفرق. */
 .gov { transition: fill-opacity .18s ease; }
@@ -409,16 +392,26 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 
 .hero__scrim {
   position: absolute; inset: 0; pointer-events: none;
-  background: linear-gradient(
-    to bottom,
-    rgb(255 255 255 / 0.92) 0%,
-    rgb(255 255 255 / 0.82) 24%,
-    rgb(255 255 255 / 0.46) 42%,
-    rgb(255 255 255 / 0.12) 54%,
-    rgb(255 255 255 / 0) 64%
-  );
-  transition: opacity .85s ease;
+  /* داكنٌ من جهة النصّ (اليمين في RTL) وفي الأسفل حيث يقف العنوان. */
+  background:
+    linear-gradient(to left, rgb(12 8 22 / 0.62) 0%, rgb(12 8 22 / 0.34) 48%, rgb(12 8 22 / 0.12) 100%),
+    linear-gradient(to top, rgb(12 8 22 / 0.45) 0%, rgb(12 8 22 / 0) 55%);
 }
+
+/* حقولُ بطاقة البحث في الرئيسية: منسدلةٌ بحدٍّ وسهمٍ كالحقل النصيّ فوقها. */
+.homesearch__field {
+  position: relative; display: flex; align-items: center; justify-content: space-between;
+  gap: 8px; height: 56px; padding: 0 16px; border: 1px solid var(--color-edge);
+  border-radius: 12px; background: var(--color-paper); font-size: 1.05rem; cursor: pointer;
+}
+.homesearch__field:focus-within, .homesearch__field[aria-expanded="true"] { border-color: var(--color-brand); }
+.homesearch__field select {
+  appearance: none; position: absolute; inset: 0; width: 100%; padding: 0 16px 0 44px;
+  border: 0; background: transparent; font: inherit; color: var(--color-ink); cursor: pointer; outline: none;
+}
+.homesearch__field select:has(option[value=""]:checked) { color: var(--color-muted); }
+.homesearch__field select option { color: var(--color-ink); }
+.homesearch__field > svg { margin-inline-start: auto; }
 
 
 
