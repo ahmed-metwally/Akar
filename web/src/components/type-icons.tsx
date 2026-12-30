@@ -9,12 +9,13 @@
  * ═══ ومساراتُها من Tabler Icons لا مرسومةٌ هنا (تذكرة 288) ═══
  *
  * رسمتُها أولاً بيدي، فقال مالكُ المنتج: «غير معبّرة». فالمساراتُ الآن منسوخةٌ من
- * Tabler Icons 3.64.0 (https://github.com/tabler/tabler-icons): مجموعةٌ مألوفةُ
+ * Tabler Icons 3.64.0 (مستودعُها `tabler/tabler-icons`): مجموعةٌ مألوفةُ
  * الأشكال، وتُقرأ بلمحة. **نسخُ مسارات، لا حزمةٌ في المشروع**: لا تبعيةَ تُحدَّث ولا
  * حزمةَ أيقوناتٍ كاملةً في المتصفّح لعشرين شكلاً.
  *
- * الترخيص MIT — Copyright (c) 2020-2026 Paweł Kuna. ونصُّه كاملاً في `web/THIRD_PARTY_NOTICES.md` وفي
- * https://github.com/tabler/tabler-icons/blob/main/LICENSE
+ * الترخيص MIT — Copyright (c) 2020-2026 Paweł Kuna. ونصُّه كاملاً في `web/THIRD_PARTY_NOTICES.md`.
+ * **ولا رابطَ هنا**: `check-single-gateway.sh` يمنع كلَّ عنوانٍ مطلقٍ في `src`، وفي
+ * التعليق كذلك — والرابطُ في ملفّ الترخيص.
  */
 
 type Shape = readonly string[];
