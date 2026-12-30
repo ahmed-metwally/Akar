@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { HeroStage } from "./HeroStage";
+import { HomeSearch } from "./HomeSearch";
 import { ListingCard, type ListingCardView } from "./ListingCard";
 import { ListingGrid } from "./ListingGrid";
 import { ResultsToolbar } from "./ResultsToolbar";
@@ -299,6 +300,32 @@ describe("ListingGrid", () => {
     );
     expect(screen.getAllByRole("article").length).toBe(2);
     expect(screen.queryByText("احفظ هذا البحث")).toBeNull();
+  });
+});
+
+describe("HomeSearch", () => {
+  const PLACES = [
+    { id: "EG13", name: "الشرقية" },
+    { id: "EG1301", name: "الزقازيق", parent: "الشرقية" },
+  ];
+
+  it("تبويبا البيع والإيجار يغيّران الغرضَ المُرسَل", () => {
+    const { container } = render(<HomeSearch purpose="sale" places={PLACES} />);
+    const purpose = () =>
+      container.querySelector<HTMLInputElement>('input[name="purpose"]')!.value;
+    expect(purpose()).toBe("sale");
+    fireEvent.click(screen.getByRole("button", { name: "للإيجار" }));
+    expect(purpose()).toBe("rent");
+  });
+
+  it("يقترح المحافظةَ بلا همزةٍ ولا «ال» — والمركزَ باسم محافظته", () => {
+    render(<HomeSearch purpose="sale" places={PLACES} />);
+    const input = screen.getByPlaceholderText("المحافظة، أو المركز، أو رقم الإعلان");
+    fireEvent.focus(input);
+    fireEvent.change(input, { target: { value: "شرقيه" } });
+    expect(screen.getByText("الشرقية", { selector: "b" })).toBeDefined();
+    fireEvent.change(input, { target: { value: "زقازيق" } });
+    expect(screen.getByText("الزقازيق", { selector: "b" })).toBeDefined();
   });
 });
 
