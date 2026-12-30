@@ -1,12 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookmarkIcon, ChatIcon, ChevronIcon, GridIcon, UserIcon } from "./icons";
+import { BookmarkIcon, ChevronIcon, GridIcon, UserIcon } from "./icons";
 
 const NAV = [
   { href: "/listings", label: "تصفُّح الإعلانات", Icon: GridIcon, ready: true },
   { href: "/saved", label: "بحثي المحفوظ", Icon: BookmarkIcon, ready: true },
-  { href: "/messages", label: "رسائلي", Icon: ChatIcon, ready: false },
   { href: "/account", label: "حسابي", Icon: UserIcon, ready: true },
 ] as const;
 

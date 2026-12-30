@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 
 import { callbackUrl, webOrigin } from "@/lib/auth";
 import { createSession } from "@/lib/api/client";
+import { safeNext } from "@/lib/safe-next";
 import {
   ID_TOKEN_COOKIE,
   OIDC_COOKIE,
@@ -29,7 +30,7 @@ export async function GET(request: NextRequest) {
   // ألغى الزائرُ أو رفض Keycloak الطلب: لا رمزَ يُبادَل.
   if (params.get("error")) return back("cancelled");
 
-  let pending: { state?: string; verifier?: string } = {};
+  let pending: { state?: string; verifier?: string; next?: string } = {};
   try {
     pending = JSON.parse(request.cookies.get(OIDC_COOKIE)?.value ?? "{}");
   } catch {
@@ -47,7 +48,10 @@ export async function GET(request: NextRequest) {
   });
   if (!result.ok) return back(result.failure === "rejected" ? "expired" : "unavailable");
 
-  const response = NextResponse.redirect(new URL("/account", origin), 303);
+  // **ويُفحص `next` ثانيةً هنا**: الكعكةُ كتبناها، لكنّ الفحصَ عند الاستعمال لا يفترض
+  // أن ما كُتب لم يتغيّر — وهو سطرٌ واحد.
+  const next = safeNext(pending.next) ?? "/account";
+  const response = NextResponse.redirect(new URL(next, origin), 303);
   response.cookies.delete({ name: OIDC_COOKIE, path: "/api/auth" });
   response.cookies.set(SESSION_COOKIE, result.accessToken, sessionCookieOptions(result.expiresIn));
   if (result.idToken) {
