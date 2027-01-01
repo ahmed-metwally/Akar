@@ -33,6 +33,11 @@ PYTHONPATH="$PWD:$PWD/catalog_listings:$PWD/tests" python tests/test_listing_med
 # CREATE — فتحذيرُ «14 unapplied migration» كان يطلب ما يمنعه التصميم.
 python tests/test_no_django_migrations.py || failed+=("test_no_django_migrations")
 
+# **مسارُ العميلِ يطابق مسارَ الجارة**: ثلاثةُ أعطابٍ من هذا النوع كانت نافذةً معاً
+# على `main` في ٢٩ ديسمبر — وسقطت بهوية Keycloak. **والحارسُ يمنع عودتَها**، ولا
+# يمرُّ بالشبكة فلا بديلَ يُخفي عنه شيئاً.
+python tests/test_client_paths.py || failed+=("test_client_paths")
+
 # **عقودُ الأحداث وOutbox**: الناقلُ هو Postgres نفسُه (MELK-0048)، فما يُختبر
 # أن الوصولَ لا يهمّ — نفسُ المعاملة، ومفتاحُ إبطالٍ من event_id، ولا تصريفَ
 # قبل الأرشفة (#38).
