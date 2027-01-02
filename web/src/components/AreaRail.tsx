@@ -1,5 +1,8 @@
+"use client";
+
 import type { AreaCount } from "@/lib/api/areas";
 import { countLabel } from "@/lib/display";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * شبكةُ المناطق بعددِ ما عليها.
@@ -18,14 +21,15 @@ export function AreaRail({ areas, limit = 8 }: { areas: readonly AreaCount[]; li
     .sort((a, b) => (b.listing_count ?? 0) - (a.listing_count ?? 0))
     .slice(0, limit);
 
+  const { locale, href } = useT();
   if (!shown.length) return null;
 
   return (
     <ul className="arearail">
       {shown.map((area) => (
         <li key={area.id}>
-          <a className="arearail__card" href={`/listings?area_id=${encodeURIComponent(area.id)}`}>
-            <span className="arearail__name">{area.name_ar}</span>
+          <a className="arearail__card" href={href(`/listings?area_id=${encodeURIComponent(area.id)}`)}>
+            <span className="arearail__name">{locale === "en" ? area.name_en || area.name_ar : area.name_ar}</span>
             <span className="arearail__count">
               {countLabel(area.listing_count ?? 0, {
                 zero: "لا عقارات",
@@ -34,7 +38,7 @@ export function AreaRail({ areas, limit = 8 }: { areas: readonly AreaCount[]; li
                 few: "# عقارات",
                 many: "# عقارا",
                 other: "# عقار",
-              })}
+              }, locale)}
             </span>
           </a>
         </li>

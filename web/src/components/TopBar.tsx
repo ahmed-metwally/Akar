@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/lib/i18n/client";
 import { HeartIcon, HomeIcon } from "./icons";
 
 const NAV = [
@@ -18,11 +21,12 @@ const NAV = [
  *  الآخر. والخطُّ السفليُّ الرفيعُ يفصله عن الصورة تحته بلا ظلٍّ ثقيل.
  */
 export function TopBar({ current }: { current: string }) {
+  const { t, href } = useT();
   return (
     <header data-topnav className="sticky top-0 z-40 border-b border-hair bg-paper">
       <div className="mx-auto flex max-w-[1320px] items-center gap-6 px-6 min-h-(--topbar-h)">
         {/* ═══ العلامة ═══ أيقونةٌ ثم الاسمُ بشِقَّيه يربطهما خيطٌ ذهبيّ. */}
-        <a className="flex shrink-0 items-center gap-2.5 hover:no-underline" href="/">
+        <a className="flex shrink-0 items-center gap-2.5 hover:no-underline" href={href("/")}>
           <span className="text-brand" aria-hidden="true"><HomeIcon size={30} /></span>
           <span className="flex items-center gap-2 leading-none">
             <span className="font-display text-[1.6rem] font-bold text-brand">مِلْك</span>
@@ -34,10 +38,15 @@ export function TopBar({ current }: { current: string }) {
         {/* `mx-auto` على القائمة وحدَها تدفعها إلى الوسط. */}
         <nav
           className="mx-auto hidden min-w-0 items-center gap-x-7 lg:flex"
-          aria-label="التنقل الرئيسي"
+          aria-label={t("التنقل الرئيسي")}
         >
           {NAV.map((item) => (
-            <NavLink key={item.href} {...item} current={item.href === current} />
+            <NavLink
+              key={item.href}
+              href={href(item.href)}
+              label={t(item.label)}
+              current={item.href === current}
+            />
           ))}
         </nav>
 
@@ -45,17 +54,17 @@ export function TopBar({ current }: { current: string }) {
           <a
             className="grid size-11 place-items-center rounded-full text-muted hover:bg-brand-wash hover:text-brand"
             href="/saved"
-            aria-label="المفضلة"
-            title="المفضلة"
+            aria-label={t("المفضلة")}
+            title={t("المفضلة")}
           >
             <HeartIcon size={26} />
           </a>
           <span className="h-6 w-px bg-hair" aria-hidden="true" />
           <a
             className="text-[1.05rem] font-semibold text-brand hover:no-underline hover:text-brand-lift"
-            href="/account"
+            href={href("/account")}
           >
-            دخول / تسجيل
+            {t("دخول / تسجيل")}
           </a>
         </div>
       </div>

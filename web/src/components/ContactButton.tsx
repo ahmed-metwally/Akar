@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { revealContact, type ContactChannel } from "@/lib/api/client";
+import { useT } from "@/lib/i18n/client";
 import { PhoneIcon, WhatsAppIcon } from "./icons";
 
 /**
@@ -25,13 +26,14 @@ export function ContactButton({
   href: string;
   whatsapp: boolean;
 }) {
+  const { t, href: local } = useT();
   const [busy, setBusy] = useState(false);
 
   // لا رقمَ للإعلان: لا واتساب ولا اتصال — ولا وعدَ بمراسلةٍ غيرِ مبنيّة.
   if (!whatsapp) {
     return (
       <a className="lcard__cta" href={href}>
-        التفاصيل
+        {t("التفاصيل")}
       </a>
     );
   }
@@ -50,7 +52,7 @@ export function ContactButton({
       // أو «اتصال» يريد هذا الإعلانَ بعينه. وما عدا ذلك يُفتح الإعلانُ بلا رسالةِ عطب.
       window.location.href =
         reveal.reason === "unauthenticated"
-          ? `/register?next=${encodeURIComponent(href)}`
+          ? local(`/register?next=${encodeURIComponent(href)}`)
           : href;
     } finally {
       setBusy(false);
@@ -61,11 +63,11 @@ export function ContactButton({
     <div className="lcard__contact">
       <button type="button" className="lcard__wa" onClick={() => open("whatsapp")} disabled={busy}>
         <WhatsAppIcon size={18} />
-        <span>واتساب</span>
+        <span>{t("واتساب")}</span>
       </button>
       <button type="button" className="lcard__call" onClick={() => open("call")} disabled={busy}>
         <PhoneIcon size={18} />
-        <span>اتصال</span>
+        <span>{t("اتصال")}</span>
       </button>
     </div>
   );

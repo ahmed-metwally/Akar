@@ -3,6 +3,8 @@
 import { useEffect, useRef } from "react";
 import { formatView, type MapView } from "@/lib/map-view";
 import { factIconMarkup, type Fact } from "./type-icons";
+import { useT } from "@/lib/i18n/client";
+import type { T } from "@/lib/i18n/translate";
 
 /**
  * خريطةُ النتائج — دبابيسُ على المواضع الدقيقة.
@@ -145,6 +147,7 @@ export function ResultsMap({
   focus?: [number, number][][] | null;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const { t, href } = useT();
 
   useEffect(() => {
     const el = host.current;
@@ -184,7 +187,7 @@ export function ResultsMap({
         });
         L.control
           .layers(
-            { "خريطة": streets, "قمر صناعي": satellite },
+            { [t("خريطة")]: streets, [t("قمر صناعي")]: satellite },
             {},
             { collapsed: false, position: "topleft" },
           )
@@ -216,7 +219,10 @@ export function ResultsMap({
         // **وحين تظهر الدبابيسُ يظهر عند المرور وحدَه**: اسمٌ ثابتٌ فوق كلِّ مركزٍ
         // يُغطّي فقاعاتِ الأسعار، وهي ما فتح الباحثُ المكانَ ليراه.
         if (!region.selected && listings.length) {
-          shape.bindTooltip(`${region.name} · ${region.count} عقار`, { sticky: true, direction: "top" });
+          shape.bindTooltip(t("{name} · {n} عقار", { name: region.name, n: region.count }), {
+            sticky: true,
+            direction: "top",
+          });
         } else if (!region.selected) {
           const at: [number, number] =
             region.lat != null && region.lon != null
@@ -227,7 +233,7 @@ export function ResultsMap({
           name.textContent = region.name;
           const count = document.createElement("small");
           const unit = document.createElement("em");
-          unit.textContent = " عقار";
+          unit.textContent = t(" عقار");
           count.append(String(region.count), unit);
           label.append(name, count);
           L.tooltip({ permanent: true, direction: "center", className: "melk-region__label", interactive: false })
@@ -263,7 +269,7 @@ export function ResultsMap({
           .addTo(map!)
           // النصُّ يُبنى عقدةً لا سلسلةَ HTML: عنوانُ إعلانٍ فيه `<` يكسر
           // السلسلةَ ويفتح حقنَ وسمٍ من بياناتِ مستخدم.
-          .bindPopup(popupOf(item, inPlace)),
+          .bindPopup(popupOf(item, inPlace, t, href)),
       );
 
       // **إعلانٌ واحدٌ لا يُحتمل بـ`fitBounds`**: حدودُ نقطةٍ واحدةٍ صفرُ
@@ -298,17 +304,17 @@ export function ResultsMap({
     // `view` يُقرأ عند البناء وحدَه: الخريطةُ تكتبه في الرابط عند كلِّ تحريك، ولو
     // أعاد بناءها لقفزت إليه في كلِّ مرة.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [listings, tileUrl, tileAttribution, satelliteUrl, satelliteAttribution, inPlace, regions, focus]);
+  }, [listings, tileUrl, tileAttribution, satelliteUrl, satelliteAttribution, inPlace, regions, focus, t, href]);
 
   if (!listings.length && !regions.length) return null;
 
   if (!tileUrl || !tileAttribution) {
     return (
       <p className="border border-hair bg-panel p-6 text-center text-small text-muted">
-        الخريطة غير مضبوطة: مصدر البلاطات يقرأ من{" "}
-        <code className="font-semibold">TILE_URL</code> و
-        <code className="font-semibold">TILE_ATTRIBUTION</code> في بيئة الخادم.
-        والنتائج معروضة كاملة تحتها.
+        {t("الخريطة غير مضبوطة: مصدر البلاطات يقرأ من")}{" "}
+        <code className="font-semibold">TILE_URL</code>{t(" و")}
+        <code className="font-semibold">TILE_ATTRIBUTION</code>{" "}
+        {t("في بيئة الخادم. والنتائج معروضة كاملة تحتها.")}
       </p>
     );
   }
@@ -320,7 +326,7 @@ export function ResultsMap({
       // صفرٍ تُنشئ خريطةً لا تُرسم ولا تُخطئ.
       className={fill ? "mappage__canvas w-full bg-panel" : "h-[520px] w-full border border-hair bg-panel"}
       role="application"
-      aria-label="خريطة نتائج البحث — موضع كل عقار"
+      aria-label={t("خريطة نتائج البحث — موضع كل عقار")}
     />
   );
 }
@@ -339,13 +345,13 @@ export function ResultsMap({
  *  **وتُبنى بـ`createElement` لا بـ`innerHTML`**: محتواها من حمولةِ إعلانٍ
  *  يكتبه مُعلِن، ووصلُ HTML هنا بابُ حقنٍ في أصل الموقع.
  */
-function popupOf(item: MapListing, inPlace: boolean) {
+function popupOf(item: MapListing, inPlace: boolean, t: T, href: (path: string) => string) {
   const wrap = document.createElement("a");
   wrap.className = "melk-peek";
   // **الرابطُ صفحةُ الإعلان دائماً**: من يفتحه في لسانٍ جديدٍ يصل إلى شيءٍ كامل.
   // **والنقرةُ على صفحة الخريطة تفتح اللوحةَ فوقها** (MELK-0056 ⑤)، ومعها الموضعُ
   // الحاليُّ من الرابط — لا موضعُ ساعة البناء.
-  wrap.href = `/listings/${item.id}`;
+  wrap.href = href(`/listings/${item.id}`);
   if (inPlace) {
     wrap.addEventListener("click", (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -367,7 +373,7 @@ function popupOf(item: MapListing, inPlace: boolean) {
     // **إطارٌ معلَنٌ لا صورةٌ مكسورة** — كما في بطاقة الفهرس.
     const blank = document.createElement("span");
     blank.className = "melk-peek__photo melk-peek__photo--none";
-    blank.textContent = "بلا صورة";
+    blank.textContent = t("بلا صورة");
     wrap.append(blank);
   }
 
@@ -393,8 +399,8 @@ function popupOf(item: MapListing, inPlace: boolean) {
   // والقيمةُ وحدَها من الإعلان — فتُكتب `textContent` لا HTML.
   const facts = [
     ["area", item.areaLabel],
-    ["bedroom", chip(item.rooms, "غرف")],
-    ["bathroom", chip(item.bathrooms, "حمام")],
+    ["bedroom", chip(item.rooms, t("{n} غرف"))],
+    ["bathroom", chip(item.bathrooms, t("{n} حمام"))],
   ].filter((x): x is [Fact, string] => Boolean(x[1]));
   if (facts.length) {
     const row = document.createElement("p");
@@ -410,13 +416,14 @@ function popupOf(item: MapListing, inPlace: boolean) {
 
   const more = document.createElement("span");
   more.className = "melk-peek__more";
-  more.textContent = "التفاصيل الكاملة";
+  more.textContent = t("التفاصيل الكاملة");
   body.append(more);
 
   wrap.append(body);
   return wrap;
 }
 
-function chip(value: number | null | undefined, unit: string) {
-  return typeof value === "number" ? `${value} ${unit}` : null;
+/** `pattern` مُترجَمٌ وفيه `{n}`. */
+function chip(value: number | null | undefined, pattern: string) {
+  return typeof value === "number" ? pattern.replace("{n}", String(value)) : null;
 }

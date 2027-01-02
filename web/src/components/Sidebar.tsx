@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 import { BookmarkIcon, ChevronIcon, GridIcon, UserIcon } from "./icons";
 
 const NAV = [
@@ -18,6 +19,7 @@ const NAV = [
  * واحداً: `FilterBar` فوق النتائج.
  */
 export function Sidebar({ current }: { current: string }) {
+  const { t, href: local } = useT();
   const [railed, setRailed] = useState(false);
 
   useEffect(() => {
@@ -56,29 +58,29 @@ export function Sidebar({ current }: { current: string }) {
     >
       <div className="mb-4 flex items-center justify-between border-b border-hair px-[18px] pb-3.5 group-data-rail:justify-center group-data-rail:px-0">
         <p className="text-[12.5px] font-bold tracking-[.03em] text-muted group-data-rail:hidden">
-          التنقل
+          {t("التنقل")}
         </p>
         <button
           type="button"
           className="inline-flex h-[30px] w-[30px] cursor-pointer items-center justify-center rounded-[9px] border border-hair bg-surface text-muted transition-[background,color,border-color] duration-150 hover:border-accent hover:bg-chip hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           onClick={toggleRail}
           aria-expanded={!railed}
-          aria-label={railed ? "توسيع القائمة الجانبية" : "طي القائمة الجانبية"}
-          title={railed ? "توسيع القائمة" : "طي القائمة"}
+          aria-label={railed ? t("توسيع القائمة الجانبية") : t("طي القائمة الجانبية")}
+          title={railed ? t("توسيع القائمة") : t("طي القائمة")}
         >
           <ChevronIcon flipped={railed} />
         </button>
       </div>
 
-      <nav className="mb-[22px] px-[18px] group-data-rail:px-2.5" aria-label="تنقل الباحث">
+      <nav className="mb-[22px] px-[18px] group-data-rail:px-2.5" aria-label={t("تنقل الباحث")}>
         <p className="mb-[9px] text-[10.5px] font-bold uppercase tracking-[.05em] text-faint group-data-rail:hidden">
-          الباحث
+          {t("الباحث")}
         </p>
         {NAV.map(({ href, label, Icon, ready }) =>
           ready ? (
             <a
               key={href}
-              href={href}
+              href={local(href)}
               data-current={href === current || undefined}
               className={[
                 "relative flex items-center gap-2.5 rounded-pill px-[11px] py-[9px] text-sm transition-[background,color] duration-150 group-data-rail:justify-center group-data-rail:px-0 group-data-rail:py-[11px]",
@@ -91,10 +93,10 @@ export function Sidebar({ current }: { current: string }) {
                   : "text-ink",
               ].join(" ")}
               aria-current={href === current ? "page" : undefined}
-              title={label}
+              title={t(label)}
             >
               <Icon />
-              <span className="flex-1 group-data-rail:hidden">{label}</span>
+              <span className="flex-1 group-data-rail:hidden">{t(label)}</span>
             </a>
           ) : (
             <span
@@ -102,12 +104,12 @@ export function Sidebar({ current }: { current: string }) {
               data-pending
               className={["relative flex items-center gap-2.5 rounded-pill px-[11px] py-[9px] text-sm transition-[background,color] duration-150 group-data-rail:justify-center group-data-rail:px-0 group-data-rail:py-[11px]", "cursor-default text-faint"].join(" ")}
               aria-disabled="true"
-              title={`${label} — قريبا`}
+              title={t("{label} — قريبا", { label: t(label) })}
             >
               <Icon />
-              <span className="flex-1 group-data-rail:hidden">{label}</span>
+              <span className="flex-1 group-data-rail:hidden">{t(label)}</span>
               <em className="rounded-full border border-hair bg-surface-sunken px-[7px] py-0.5 text-[10px] font-bold not-italic tracking-[.03em] text-faint group-data-rail:hidden">
-                قريبا
+                {t("قريبا")}
               </em>
             </span>
           ),
@@ -116,8 +118,7 @@ export function Sidebar({ current }: { current: string }) {
 
       <div className="mb-[22px] px-[18px] group-data-rail:px-2.5">
         <p className="rounded-card bg-surface-sunken p-3 text-[12px] leading-[1.7] text-muted group-data-rail:hidden">
-          الاكتمال يعرض ولا يرتب: الخاصية الغائبة تكتب «غير متوفر»، ولا
-          يتغير بها ترتيب النتائج.
+          {t("الاكتمال يعرض ولا يرتب: الخاصية الغائبة تكتب «غير متوفر»، ولا يتغير بها ترتيب النتائج.")}
         </p>
       </div>
     </aside>

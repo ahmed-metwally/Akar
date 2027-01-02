@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import { TopBar } from "./TopBar";
+import { getT } from "@/lib/i18n/server";
 
-export function PageShell({
+export async function PageShell({
   current,
   title,
   lead,
@@ -12,6 +13,7 @@ export function PageShell({
   lead?: string;
   children: ReactNode;
 }) {
+  const { t } = await getT();
   return (
     <>
       <TopBar current={current} />
@@ -25,8 +27,8 @@ export function PageShell({
         </section>
       </main>
       <footer className="footer footer--wide">
-        <span>مِلْك — سوق العقارات في مصر</span>
-        <span>التواصل داخل المنصة: لا يعرض رقم تليفون على أي صفحة.</span>
+        <span>{t("مِلْك — سوق العقارات في مصر")}</span>
+        <span>{t("التواصل داخل المنصة: لا يعرض رقم تليفون على أي صفحة.")}</span>
       </footer>
     </>
   );

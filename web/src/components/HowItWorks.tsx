@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { ChatIcon, ChevronIcon, InfoIcon, SearchIcon, ShieldIcon } from "./icons";
 import { STEPS } from "./steps";
 import { useReveal } from "./useReveal";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * كيف تعمل المنصة: ثماني خطواتٍ من التسجيل إلى التواصل.
@@ -54,6 +55,7 @@ const AFTER = [
 const DWELL = 1700;
 
 export function HowItWorks() {
+  const { t } = useT();
   const { ref, shown, armed } = useReveal<HTMLOListElement>();
   const [active, setActive] = useState(0);
   const [held, setHeld] = useState(0);
@@ -139,8 +141,8 @@ export function HowItWorks() {
                 >
                   {s.icon}
                 </span>
-                <h3 className="mt-1 font-display text-[1.0625rem] font-bold text-brand-deep">{s.t}</h3>
-                <p className="text-small leading-relaxed text-muted">{s.b}</p>
+                <h3 className="mt-1 font-display text-[1.0625rem] font-bold text-brand-deep">{t(s.t)}</h3>
+                <p className="text-small leading-relaxed text-muted">{t(s.b)}</p>
               </div>
             </li>
           );
@@ -150,7 +152,7 @@ export function HowItWorks() {
       {/* ═══ شريطُ ما بعد النشر ═══ */}
       <div className="relative mt-12 rounded-[18px] border border-brand-soft/35 bg-brand-wash/70 px-5 pt-8 pb-5">
         <span className="absolute -top-4 start-1/2 -translate-x-1/2 rounded-full bg-brand-deep px-6 py-2 text-small font-bold text-on-dark">
-          بعد النشر
+          {t("بعد النشر")}
         </span>
         <ol className="flex flex-wrap items-center justify-center gap-x-4 gap-y-3">
           {AFTER.map((a, i) => (
@@ -162,7 +164,7 @@ export function HowItWorks() {
               ) : null}
               <span className="flex items-center gap-2.5 text-small font-semibold text-brand-deep">
                 <span className="text-brand" aria-hidden="true">{a.icon}</span>
-                {a.t}
+                {t(a.t)}
               </span>
             </li>
           ))}
@@ -175,11 +177,11 @@ export function HowItWorks() {
       <ul className="mt-5 flex flex-wrap items-start justify-center gap-x-6 gap-y-3 text-micro text-muted">
         <li className="flex max-w-[46ch] items-start gap-2">
           <span className="mt-0.5 shrink-0 text-brand" aria-hidden="true"><InfoIcon size={15} /></span>
-          أي تعديل جوهري في السعر يحتاج موافقة جديدة من المالك، وتحفظ تغيرات السعر في سجل العقار.
+          {t("أي تعديل جوهري في السعر يحتاج موافقة جديدة من المالك، وتحفظ تغيرات السعر في سجل العقار.")}
         </li>
         <li className="flex max-w-[42ch] items-start gap-2">
           <span className="mt-0.5 shrink-0 text-brand" aria-hidden="true"><ShieldIcon size={15} /></span>
-          مراجعة المستندات لا تعد ضمانا قانونيا مطلقا.
+          {t("مراجعة المستندات لا تعد ضمانا قانونيا مطلقا.")}
         </li>
       </ul>
 

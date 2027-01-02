@@ -2,8 +2,9 @@ import type { ReactNode } from "react";
 import { Sidebar } from "./Sidebar";
 import { SiteFooter } from "./SiteFooter";
 import { TopBar } from "./TopBar";
+import { getT } from "@/lib/i18n/server";
 
-export function AppShell({
+export async function AppShell({
   current,
   crumb,
   toolbar,
@@ -14,6 +15,7 @@ export function AppShell({
   toolbar?: ReactNode;
   children: ReactNode;
 }) {
+  const { t } = await getT();
   return (
     <>
       <TopBar current={current} />
@@ -22,7 +24,7 @@ export function AppShell({
         <div className="main">
           <div className="crumbbar">
             <p className="crumbbar__path">
-              مِلْك <span style={{ color: "var(--faint)" }}>/</span>{" "}
+              {t("مِلْك")} <span style={{ color: "var(--faint)" }}>/</span>{" "}
               <strong>{crumb}</strong>
             </p>
             {toolbar}

@@ -22,7 +22,9 @@ import { Band, SectionHeading } from "@/components/Band";
 import { TopBar } from "@/components/TopBar";
 import { UtilityBar } from "@/components/UtilityBar";
 import { readPurpose } from "@/lib/display";
-import { btnClass } from "@/components/Btn";
+import { placeNamesFrom, withPlaceNames } from "@/lib/i18n/places";
+import { getT } from "@/lib/i18n/server";
+import { localHref } from "@/lib/i18n/locale";
 
 export async function generateMetadata({
   searchParams,
@@ -30,7 +32,14 @@ export async function generateMetadata({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }): Promise<Metadata> {
   const purpose = readPurpose((await searchParams).purpose);
-  return { alternates: { canonical: purpose === "rent" ? "/?purpose=rent" : "/" } };
+  const { locale } = await getT();
+  const path = purpose === "rent" ? "/?purpose=rent" : "/";
+  return {
+    alternates: {
+      canonical: localHref(locale, path),
+      languages: { ar: path, en: localHref("en", path) },
+    },
+  };
 }
 
 export default async function HomePage({
@@ -40,6 +49,9 @@ export default async function HomePage({
 }) {
   const params = await searchParams;
   const purpose = readPurpose(params.purpose);
+  const { t, locale } = await getT();
+  const nameOf = (a: { name_ar: string; name_en: string }) =>
+    locale === "en" ? a.name_en : a.name_ar;
 
   // **ومراكزُ مصر كلُّها تُجلب هنا**: حقلُ البحث يقترحها بالاسم في المتصفّح
   // بلا نداءٍ عند كلِّ حرف — 380 عقدةً باسمٍ ومعرّف، بضعةُ كيلوبايتات.
@@ -57,16 +69,18 @@ export default async function HomePage({
   // **والعيّنةُ من البوّابة لا مصفوفةٌ مكتوبة.** الرئيسيةُ كانت تعرض أبواباً
   // وخريطةً ولا إعلاناً واحداً — فأولُ ما يراه الزائرُ شرحٌ لا سوق. وستٌّ
   // تكفي: الصفُّ يُقرأ بلمحة، والبقيةُ خلف «كلُّ المعروض».
-  const sampleCards = (sample?.items ?? []).slice(0, 6).map(toCardView);
+  const sampleCards = withPlaceNames((sample?.items ?? []).slice(0, 6), placeNamesFrom(allMarkazes, locale)).map(
+    toCardView,
+  );
 
   // **أماكنُ الاقتراح في حقل البحث**: المحافظاتُ أولاً ثم مراكزُها باسم المحافظة
   // بجوارها — أسماءُ المراكز تتكرّر بين المحافظات، فالاسمُ وحده لا يكفي.
-  const govName = new Map(governorates.map((g) => [g.id, g.name_ar]));
+  const govName = new Map(governorates.map((g) => [g.id, nameOf(g)]));
   const places = [
-    ...governorates.map((g) => ({ id: g.id, name: g.name_ar })),
+    ...governorates.map((g) => ({ id: g.id, name: nameOf(g) })),
     ...allMarkazes.map((m) => ({
       id: m.id,
-      name: m.name_ar,
+      name: nameOf(m),
       parent: m.parent_id ? govName.get(m.parent_id) : undefined,
     })),
   ];
@@ -98,23 +112,23 @@ export default async function HomePage({
             قطعٌ حادٌّ حيث تلتقي البطاقات. */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute bottom-0 left-0 hidden h-[88%] select-none xl:block"
+          className="pointer-events-none absolute bottom-0 end-0 hidden h-[88%] select-none xl:block"
         >
           <img src="/doors.webp" alt="" width={478} height={810} className="h-full w-auto" />
           {/* مربّعُ الأيقونة الطافي — العنصرُ الوحيدُ المتحرّك في القسم. وموضعُه
               **بالنسبة إلى الصورة لا إلى الشريط**: في النموذج يقف خارج حافّتها
               بقليل، فلو قيس إلى الشريط لانزلق داخلَها كلّما ضاقت الشاشة. */}
-          <span className="absolute top-[1%] left-[96%] grid size-16 place-items-center rounded-[18px] bg-brand-deep text-on-dark shadow-[0_16px_34px_-14px_rgb(67_13_76/0.7)] motion-safe:animate-bob">
+          <span className="absolute top-[1%] rtl:left-[96%] ltr:right-[96%] grid size-16 place-items-center rounded-[18px] bg-brand-deep text-on-dark shadow-[0_16px_34px_-14px_rgb(67_13_76/0.7)] motion-safe:animate-bob">
             <HomeIcon size={30} />
           </span>
         </div>
 
         <div className="relative xl:max-w-[64%]">
           <SectionHeading
-            eyebrow="ابدأ من هنا"
-            lead="ادخل من"
-            accent="بابك"
-            note="ثلاثة أبواب لثلاثة أغراض — ولكل منها صفحته وقواعده."
+            eyebrow={t("ابدأ من هنا")}
+            lead={t("ادخل من")}
+            accent={t("بابك")}
+            note={t("ثلاثة أبواب لثلاثة أغراض — ولكل منها صفحته وقواعده.")}
           />
         </div>
         <DoorGrid />
@@ -132,10 +146,10 @@ export default async function HomePage({
           <div className="grid items-center gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.55fr)]">
             <div>
               <SectionHeading
-                eyebrow="أين المعروض"
-                lead="مصر على"
-                accent="الخريطة"
-                note="الحدود هي نفسها التي يرشح عليها البحث — فما تراه هنا هو ما يرجعه الترشيح."
+                eyebrow={t("أين المعروض")}
+                lead={t("مصر على")}
+                accent={t("الخريطة")}
+                note={t("الحدود هي نفسها التي يرشح عليها البحث — فما تراه هنا هو ما يرجعه الترشيح.")}
               />
             </div>
             <img
@@ -152,7 +166,13 @@ export default async function HomePage({
             shapes={shapes}
             counts={govCounts}
             hrefs={Object.fromEntries(shapes.map((s) => [s.id, `/eg/${s.slug}`]))}
-            listTitle="أكثر المحافظات محتوى"
+            listTitle={t("أكثر المحافظات محتوى")}
+            emptyLabel={t("لا إعلانات بعد")}
+            names={
+              locale === "en"
+                ? Object.fromEntries(governorates.map((g) => [g.id, g.name_en]))
+                : undefined
+            }
           />
 
           {/* ═══ شريطُ الفعل ═══
@@ -160,17 +180,17 @@ export default async function HomePage({
               مفصولةً بخيوط. والبراهينُ **لا تُنقر** فليست روابط. */}
           <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-4 rounded-[18px] bg-paper px-5 py-4 shadow-[0_18px_44px_-30px_rgb(17_24_39/0.45)]">
             <a
-              href="/listings"
+              href={localHref(locale, "/listings")}
               className="inline-flex items-center gap-2 rounded-full bg-brand-deep px-6 py-3 font-semibold text-on-dark no-underline transition-colors duration-150 hover:bg-brand hover:no-underline"
             >
-              ابدأ الآن
+              {t("ابدأ الآن")}
               <ChevronIcon size={15} flipped />
             </a>
             <ul className="flex flex-wrap items-center gap-x-5 gap-y-2 text-small font-semibold text-ink">
               {[
-                { icon: <HomeIcon size={19} />, text: "تجربة سهلة" },
-                { icon: <BoltIcon size={19} />, text: "بحث سريع" },
-                { icon: <ShieldIcon size={19} />, text: "بيانات موثوقة" },
+                { icon: <HomeIcon size={19} />, text: t("تجربة سهلة") },
+                { icon: <BoltIcon size={19} />, text: t("بحث سريع") },
+                { icon: <ShieldIcon size={19} />, text: t("بيانات موثوقة") },
               ].map((claim, i) => (
                 <li key={claim.text} className="flex items-center gap-2.5">
                   {i > 0 ? (
@@ -191,10 +211,10 @@ export default async function HomePage({
         <div className="grid items-center gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
           <div>
             <SectionHeading
-              eyebrow="عملية سهلة ومضمونة"
-              lead="كيف تعمل"
-              accent="المنصة؟"
-              note="من تسجيل المالك إلى إعلان موثوق وتواصل مباشر."
+              eyebrow={t("عملية سهلة ومضمونة")}
+              lead={t("كيف تعمل")}
+              accent={t("المنصة؟")}
+              note={t("من تسجيل المالك إلى إعلان موثوق وتواصل مباشر.")}
             />
           </div>
           <img
@@ -217,16 +237,16 @@ export default async function HomePage({
         <div className="grid items-center gap-10 lg:grid-cols-[1fr_1.1fr]">
           <div>
             <SectionHeading
-              eyebrow="شفافية كاملة"
-              lead="تابع حالة"
-              accent="عقارك"
-              note="كل خطوة بتاريخها: تعرف أين وصل إعلانك، ولماذا توقف إن توقف — بلا مكالمة ولا وساطة."
+              eyebrow={t("شفافية كاملة")}
+              lead={t("تابع حالة")}
+              accent={t("عقارك")}
+              note={t("كل خطوة بتاريخها: تعرف أين وصل إعلانك، ولماذا توقف إن توقف — بلا مكالمة ولا وساطة.")}
             />
             <ul className="grid gap-4">
               {[
-                { t: "لا تنتظر مكالمة", b: "الحالة معروضة لحظة بلحظة، ولا تحتاج أن تسأل أحدا عنها." },
-                { t: "سبب الرفض مكتوب", b: "يكتب المراجع القاعدة التي حكم بها — فتعرف ما تصلحه بالضبط." },
-                { t: "وسجل لا يمحى", b: "كل تغير سعر وكل موافقة محفوظة بتاريخها على العقار نفسه." },
+                { t: t("لا تنتظر مكالمة"), b: t("الحالة معروضة لحظة بلحظة، ولا تحتاج أن تسأل أحدا عنها.") },
+                { t: t("سبب الرفض مكتوب"), b: t("يكتب المراجع القاعدة التي حكم بها — فتعرف ما تصلحه بالضبط.") },
+                { t: t("وسجل لا يمحى"), b: t("كل تغير سعر وكل موافقة محفوظة بتاريخها على العقار نفسه.") },
               ].map((f) => (
                 <li key={f.t} className="flex items-start gap-3">
                   <span className="mt-1 shrink-0 text-brand" aria-hidden="true">
@@ -252,15 +272,15 @@ export default async function HomePage({
       {sampleCards.length ? (
         <Band tone="paper">
           <SectionHeading
-            eyebrow="المعروض الآن"
-            lead="أحدث ما"
-            accent="نشر"
-            note="إعلانات قائمة هذه اللحظة — وكلها عدى بوابة التحقق نفسها."
+            eyebrow={t("المعروض الآن")}
+            lead={t("أحدث ما")}
+            accent={t("نشر")}
+            note={t("إعلانات قائمة هذه اللحظة — وكلها عدى بوابة التحقق نفسها.")}
           />
           <ListingGrid listings={sampleCards} />
           <div className="mt-7 text-center">
-            <a className="arearail__more" href="/listings">
-              كل المعروض
+            <a className="arearail__more" href={localHref(locale, "/listings")}>
+              {t("كل المعروض")}
             </a>
           </div>
         </Band>
@@ -272,10 +292,10 @@ export default async function HomePage({
       {govCounts.length ? (
         <Band tone="mist">
           <SectionHeading
-            eyebrow="أين تبحث"
-            lead="المناطق"
-            accent="الأكثر عرضا"
-            note="العدد محسوب من المنشور الآن، لا رقم مكتوب."
+            eyebrow={t("أين تبحث")}
+            lead={t("المناطق")}
+            accent={t("الأكثر عرضا")}
+            note={t("العدد محسوب من المنشور الآن، لا رقم مكتوب.")}
           />
           <AreaRail areas={govCounts} />
         </Band>

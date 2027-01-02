@@ -1,3 +1,5 @@
+"use client";
+
 import {
   attributeOrMissing,
   formatArea,
@@ -6,6 +8,8 @@ import {
   unitLabel,
   type Purpose,
 } from "@/lib/display";
+import { useT } from "@/lib/i18n/client";
+import { typeLabel } from "@/lib/listing-view";
 import { ClockIcon } from "./icons";
 import { FactIcon, TypeIcon } from "./type-icons";
 import { CardTools } from "./CardTools";
@@ -62,7 +66,13 @@ export type ListingCardView = {
  *  سعرٍ طولَ ما فوقه فيتراقص في الصفِّ الواحد.
  */
 export function ListingCard({ listing }: { listing: ListingCardView }) {
-  const href = `/listings/${listing.id}`;
+  const { t, locale, href: local } = useT();
+  const href = local(`/listings/${listing.id}`);
+  // العنوانُ مُشتقٌّ بالعربية في `listingTitle`، فيُعاد اشتقاقُه هنا في الإنجليزية.
+  const title =
+    locale === "en" && listing.propertyType
+      ? t("{type} في {markaz}", { type: t(typeLabel(listing.propertyType)), markaz: listing.markaz })
+      : listing.title;
 
   // **الخاصيةُ الغائبةُ تُكتب «غير متوفر» ولا تُحذف** (MELK-0016: الاكتمالُ
   // يُعرض ولا يُرتِّب). والمرجعُ يُسقط ما ينقص، وذلك يُخفي النقصَ بدل إظهاره.
@@ -72,19 +82,19 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
       icon: <FactIcon fact="area" size={17} />,
       value:
         listing.areaSize === null
-          ? attributeOrMissing(null)
-          : `${formatArea(listing.areaSize)} ${unitLabel(listing.areaUnit)}`,
+          ? t(attributeOrMissing(null))
+          : `${formatArea(listing.areaSize)} ${t(unitLabel(listing.areaUnit))}`,
     },
     {
       key: "rooms",
       icon: <FactIcon fact="bedroom" size={17} />,
-      value: listing.rooms === null ? attributeOrMissing(null) : String(listing.rooms),
+      value: listing.rooms === null ? t(attributeOrMissing(null)) : String(listing.rooms),
     },
     {
       key: "baths",
       icon: <FactIcon fact="bathroom" size={17} />,
       value:
-        listing.bathrooms === null ? attributeOrMissing(null) : String(listing.bathrooms),
+        listing.bathrooms === null ? t(attributeOrMissing(null)) : String(listing.bathrooms),
     },
   ];
   // التسليمُ من شريحة المطوّر: يظهر حين يوجد، ولا يترك شريطةً خاوية.
@@ -102,7 +112,7 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
         {listing.coverPhoto === null ? (
           // **إطارٌ معلَنٌ لا صورةٌ مكسورة**: `src` فارغةٌ تطلب الصفحةَ نفسَها
           // من الخادم، وأيقونةُ الكسر تُقرأ عطباً في المنصة لا نقصاً في إعلان.
-          <span className="lcard__nophoto">بلا صورة</span>
+          <span className="lcard__nophoto">{t("بلا صورة")}</span>
         ) : (
           <img
             className="lcard__photo"
@@ -112,12 +122,12 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
             decoding="async"
           />
         )}
-        <span className="lcard__badge">{purposeLabel(listing.purpose)}</span>
+        <span className="lcard__badge">{t(purposeLabel(listing.purpose))}</span>
         <CardTools
           id={listing.id}
           href={href}
-          label={listing.title}
-          similarHref={`/listings?markaz=${encodeURIComponent(listing.markaz)}`}
+          label={title}
+          similarHref={local(`/listings?markaz=${encodeURIComponent(listing.markaz)}`)}
         />
       </div>
 
@@ -126,7 +136,7 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
           <div className="lcard__names">
             <a className="lcard__title" href={href}>
               {listing.propertyType ? <TypeIcon type={listing.propertyType} size={17} /> : null}
-              {listing.title}
+              {title}
             </a>
             {listing.compound ? (
               <p className="lcard__compound">{listing.compound}</p>
@@ -160,10 +170,10 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
           <div className="lcard__price-head">
             <span className="lcard__price-label">
               {listing.plan
-                ? "السعر الابتدائي"
+                ? t("السعر الابتدائي")
                 : listing.purpose === "rent"
-                  ? "الإيجار"
-                  : "السعر"}
+                  ? t("الإيجار")
+                  : t("السعر")}
             </span>
             <strong className="lcard__price-value">
               {formatPrice(listing.price)}
@@ -171,20 +181,20 @@ export function ListingCard({ listing }: { listing: ListingCardView }) {
                 {/* **«جنيه» لا «جم»**: `check-server-rendered.sh` يُفتّش عن
                     هذه الكلمة بعينها في المُسلَّم، فاختصارُها يُعمي حارساً
                     قائماً على كلِّ جولة. */}
-                {listing.purpose === "rent" ? "جنيه / شهر" : "جنيه"}
+                {listing.purpose === "rent" ? t("جنيه / شهر") : t("جنيه")}
               </span>
             </strong>
           </div>
           {listing.plan ? (
             <p className="lcard__plan">
-              ابتداء من {formatPrice(listing.plan.perPeriod)} جنيه{" "}
+              {t("ابتداء من {price} جنيه", { price: formatPrice(listing.plan.perPeriod) })}{" "}
               {listing.plan.period}
               {" | "}
-              {listing.plan.years} سنوات
+              {t("{n} سنوات", { n: listing.plan.years })}
             </p>
           ) : null}
           <p className="lcard__ref">
-            رقم الإعلان <span className="select-all">{listing.reference}</span>
+            {t("رقم الإعلان")} <span className="select-all">{listing.reference}</span>
           </p>
         </div>
 

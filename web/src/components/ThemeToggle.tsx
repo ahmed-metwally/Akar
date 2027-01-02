@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 
 type Theme = "light" | "dark";
 
@@ -15,6 +16,7 @@ type Theme = "light" | "dark";
  *  جهازَه كلَّه داكناً لا يُسأل مرةً أخرى.
  */
 export function ThemeToggle() {
+  const { t } = useT();
   const [theme, setTheme] = useState<Theme | null>(null);
 
   useEffect(() => {
@@ -35,7 +37,7 @@ export function ThemeToggle() {
 
   // **قبل معرفة الوضع يُحجَز الموضعُ ولا يُرسَم رمز**: رسمُ رمزٍ ثم تبديلُه
   // بعد الترطيب وميضٌ ثانٍ. والعرضُ محجوزٌ كي لا يقفز الشريط.
-  const label = theme === "dark" ? "التحول إلى الوضع الفاتح" : "التحول إلى الوضع الداكن";
+  const label = theme === "dark" ? t("التحول إلى الوضع الفاتح") : t("التحول إلى الوضع الداكن");
 
   return (
     <button

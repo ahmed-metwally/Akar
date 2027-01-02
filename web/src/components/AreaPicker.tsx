@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import type { AreaNode } from "@/lib/api/areas";
+import { useT } from "@/lib/i18n/client";
 import { PinIcon } from "./icons";
 
 /**
@@ -56,6 +57,8 @@ export function AreaPicker({
   areaId?: string;
   idPrefix: string;
 }) {
+  const { t, locale } = useT();
+  const placeName = (node: AreaNode) => (locale === "en" ? node.name_en : node.name_ar);
   const govId = `${idPrefix}-gov`;
   const areaFieldId = `${idPrefix}-area`;
 
@@ -83,7 +86,7 @@ export function AreaPicker({
     <>
       <label className={FIELD} htmlFor={govId}>
         <PinIcon />
-        <span className="sr-only">المحافظة</span>
+        <span className="sr-only">{t("المحافظة")}</span>
         <select
           id={govId}
           name="gov"
@@ -96,15 +99,15 @@ export function AreaPicker({
             setArea("");
           }}
         >
-          <option value="">كل المحافظات</option>
+          <option value="">{t("كل المحافظات")}</option>
           {governorates.map((g) => (
-            <option key={g.id} value={g.id}>{g.name_ar}</option>
+            <option key={g.id} value={g.id}>{placeName(g)}</option>
           ))}
         </select>
       </label>
 
       <label className={FIELD} htmlFor={areaFieldId}>
-        <span className="sr-only">المركز</span>
+        <span className="sr-only">{t("المركز")}</span>
         {/*
           مُعطَّلٌ قبل اختيار المحافظة، لا مخفيّ: الحقلُ المخفيُّ يُفاجئ من يبحث
           عنه، والمُعطَّلُ يقول لماذا لا يعمل.
@@ -118,10 +121,10 @@ export function AreaPicker({
           disabled={options.length === 0}
         >
           <option value="">
-            {options.length === 0 ? "اختر المحافظة أولا" : "كل المراكز"}
+            {options.length === 0 ? t("اختر المحافظة أولا") : t("كل المراكز")}
           </option>
           {options.map((m) => (
-            <option key={m.id} value={m.id}>{m.name_ar}</option>
+            <option key={m.id} value={m.id}>{placeName(m)}</option>
           ))}
         </select>
       </label>

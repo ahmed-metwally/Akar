@@ -75,8 +75,7 @@ export function SectionHeading({
               عنها — كما في نموذج مالك المنتج. والاتجاهُ `to left` فيزيائيٌّ
               بحكم أنّ الصفحةَ كلَّها RTL والحاجبُ يسار الكلمة دائماً. */}
           <span
-            className="h-[3px] w-10 rounded-full"
-            style={{ background: "linear-gradient(to left, currentColor, transparent)" }}
+            className="h-[3px] w-10 rounded-full bg-linear-to-l from-current to-transparent ltr:bg-linear-to-r"
             aria-hidden="true"
           />
           {eyebrow}

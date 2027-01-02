@@ -1,4 +1,7 @@
+"use client";
+
 import { formatPrice } from "@/lib/display";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * تاريخُ سعر **العقار** — وقائعُ مُلاحَظة بتواريخها (MELK-0007).
@@ -15,9 +18,10 @@ export function PriceHistory({
 }: {
   points: readonly { price: string; observed_at: string }[];
 }) {
+  const { t, locale } = useT();
   if (points.length <= 1) return null;
 
-  const dates = new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
+  const dates = new Intl.DateTimeFormat(locale === "en" ? "en-GB" : "ar-EG-u-nu-latn", {
     year: "numeric",
     month: "long",
     day: "numeric",
@@ -25,7 +29,7 @@ export function PriceHistory({
 
   return (
     <section className="detail__block">
-      <h2 className="detail__h2">تاريخ السعر على هذا العقار</h2>
+      <h2 className="detail__h2">{t("تاريخ السعر على هذا العقار")}</h2>
       <ol className="pricelog">
         {points.map((point) => (
           <li key={`${point.observed_at}-${point.price}`} className="pricelog__row">
@@ -33,14 +37,13 @@ export function PriceHistory({
               {dates.format(new Date(point.observed_at))}
             </span>
             <span className="pricelog__what">
-              {formatPrice(Number(point.price))} جنيه
+              {formatPrice(Number(point.price))} {t("جنيه")}
             </span>
           </li>
         ))}
       </ol>
       <p className="section__hint">
-        وقائع ملاحظة بتواريخها عبر إعلانات هذا العقار. ولا تجمع المنصة سعر
-        البيع الفعلي ولا تسأل عنه.
+        {t("وقائع ملاحظة بتواريخها عبر إعلانات هذا العقار. ولا تجمع المنصة سعر البيع الفعلي ولا تسأل عنه.")}
       </p>
     </section>
   );

@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/lib/i18n/client";
 import { AreaIcon, BoltIcon, ChevronIcon, ScaleIcon } from "./icons";
 
 /**
@@ -25,9 +28,10 @@ const CLAIMS = [
 ] as const;
 
 export function IntelBand() {
+  const { t, href } = useT();
   return (
     <section
-      aria-label="ذكاء السوق العقاري"
+      aria-label={t("ذكاء السوق العقاري")}
       className="relative w-full overflow-hidden bg-brand-wash"
     >
       {/* قوسٌ بنفسجيٌّ باهتٌ يقطع الأرضية — من النموذج. */}
@@ -50,33 +54,33 @@ export function IntelBand() {
 
         <div className="text-start">
           <h2 className="font-display text-[clamp(1.5rem,2.4vw,2rem)] leading-tight font-bold text-brand-deep">
-            ذكاء السوق العقاري
+            {t("ذكاء السوق العقاري")}
           </h2>
           <p className="mt-2 text-body font-semibold text-ink">
-            بيانات دقيقة .. تحليلات عميقة .. قرارات أذكى
+            {t("بيانات دقيقة .. تحليلات عميقة .. قرارات أذكى")}
           </p>
 
           <ul className="mt-6 grid gap-4 sm:grid-cols-3">
             {CLAIMS.map((c) => (
               <li key={c.t} className="flex flex-col gap-1.5">
                 <span className="text-brand" aria-hidden="true">{c.icon}</span>
-                <span className="font-semibold text-title">{c.t}</span>
-                <span className="text-micro leading-snug text-muted">{c.b}</span>
+                <span className="font-semibold text-title">{t(c.t)}</span>
+                <span className="text-micro leading-snug text-muted">{t(c.b)}</span>
               </li>
             ))}
           </ul>
 
           <a
-            href="/intelligence"
+            href={href("/intelligence")}
             className="mt-7 inline-flex items-center gap-2 rounded-full bg-brand-deep px-7 py-3.5 font-semibold text-on-dark no-underline transition-colors duration-150 hover:bg-brand hover:no-underline"
           >
-            اكتشف مؤشرات السوق
+            {t("اكتشف مؤشرات السوق")}
             <ChevronIcon size={16} />
           </a>
           {/* الوسمُ ملتصقٌ بالزرّ لا في حاشيةٍ أسفل الصفحة: من يقرأ الزرَّ
               يقرأه. */}
           <p className="mt-2.5 text-micro text-faint">
-            المنتج قيد البناء — الصفحة تشرحه وتعرض شكل مؤشراته.
+            {t("المنتج قيد البناء — الصفحة تشرحه وتعرض شكل مؤشراته.")}
           </p>
         </div>
       </div>

@@ -1,3 +1,6 @@
+import { localHref, type Locale } from "@/lib/i18n/locale";
+import { makeT } from "@/lib/i18n/translate";
+
 /**
  * تبويبا البحث: وحداتٌ وكمبوندات.
  *
@@ -18,12 +21,17 @@ export const SECTIONS = [
 export function SearchTabs({
   section,
   params,
+  locale = "ar",
 }: {
   section: string;
   params?: Record<string, string>;
+  /** لغةُ الصفحة — يمرّرها مكوّنُ الخادم؛ فالدالةُ `readSection` تبقى خادميةً معه. */
+  locale?: Locale;
 }) {
+  const t = makeT(locale);
+  const href = (path: string) => localHref(locale, path);
   return (
-    <nav className="stabs" aria-label="قسم البحث">
+    <nav className="stabs" aria-label={t("قسم البحث")}>
       {SECTIONS.map((tab) => {
         // **ويُحمل ما اختاره الباحثُ معه بين التبويبين.** السعرُ والمساحةُ
         // والغرفُ تعني الشيءَ نفسَه في القسمين، وإسقاطُها عند التبديل يجعل
@@ -38,11 +46,11 @@ export function SearchTabs({
           <a
             key={tab.key || "units"}
             className={`stabs__tab${on ? " is-on" : ""}`}
-            href={`/listings${query ? `?${query}` : ""}`}
+            href={href(`/listings${query ? `?${query}` : ""}`)}
             aria-current={on ? "page" : undefined}
           >
-            <span className="stabs__label">{tab.label}</span>
-            <span className="stabs__note">{tab.note}</span>
+            <span className="stabs__label">{t(tab.label)}</span>
+            <span className="stabs__note">{t(tab.note)}</span>
           </a>
         );
       })}

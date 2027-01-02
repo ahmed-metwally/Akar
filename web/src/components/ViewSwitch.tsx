@@ -1,3 +1,6 @@
+import { makeT } from "@/lib/i18n/translate";
+import type { Locale } from "@/lib/i18n/locale";
+
 /**
  * مُبدِّلُ «قائمة / خريطة».
  *
@@ -8,18 +11,22 @@
 export function ViewSwitch({
   view,
   hrefFor,
+  locale = "ar",
 }: {
   view: "list" | "map";
   /** يبني العنوانَ نفسَه بوضعٍ آخر، فيحفظ كلَّ المرشِّحات. */
   hrefFor: (view: "list" | "map") => string;
+  /** لغةُ الصفحة — والمكوّنُ خادميٌّ لأن `hrefFor` دالة. */
+  locale?: Locale;
 }) {
+  const t = makeT(locale);
   const OPTIONS = [
     { key: "list" as const, label: "قائمة" },
     { key: "map" as const, label: "خريطة" },
   ];
 
   return (
-    <div className="inline-flex border border-edge" role="group" aria-label="طريقة العرض">
+    <div className="inline-flex border border-edge" role="group" aria-label={t("طريقة العرض")}>
       {OPTIONS.map((o) =>
         o.key === view ? (
           <span
@@ -27,7 +34,7 @@ export function ViewSwitch({
             aria-current="true"
             className="bg-shell px-5 py-2 text-small font-semibold text-on-dark"
           >
-            {o.label}
+            {t(o.label)}
           </span>
         ) : (
           <a
@@ -35,7 +42,7 @@ export function ViewSwitch({
             href={hrefFor(o.key)}
             className="px-5 py-2 text-small text-muted hover:bg-mist hover:text-title hover:no-underline"
           >
-            {o.label}
+            {t(o.label)}
           </a>
         ),
       )}

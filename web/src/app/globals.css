@@ -399,7 +399,8 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 }
 .homesearch__field:focus-within, .homesearch__field[aria-expanded="true"] { border-color: var(--color-brand); }
 .homesearch__field select {
-  appearance: none; position: absolute; inset: 0; width: 100%; padding: 0 16px 0 44px;
+  appearance: none; position: absolute; inset: 0; width: 100%; padding-block: 0;
+  padding-inline: 16px 44px;
   border: 0; background: transparent; font: inherit; color: var(--color-ink); cursor: pointer; outline: none;
 }
 .homesearch__field select:has(option[value=""]:checked) { color: var(--color-muted); }
@@ -610,7 +611,8 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 }
 .filterbar__input {
   width: 100%;
-  padding: 11px 38px 11px 14px;
+  padding-block: 11px;
+  padding-inline: 38px 14px;
   font: inherit;
   font-size: 14px;
   color: var(--text);
@@ -1124,8 +1126,10 @@ a:hover { color: var(--brand-dark); text-decoration: underline; }
 
 /* فقاعةُ السعر على الدبّوس */
 .melk-pin--priced { overflow: visible; }
-.melk-bubble { position: absolute; inset-block-end: 30px; inset-inline-start: 50%;
-  transform: translateX(50%); background: var(--shell, #16314f);
+/* **التوسيطُ فيزيائيٌّ لا منطقيّ** (MELK-0058): `inset-inline-start` مع `translateX(50%)`
+   يُوسّط في RTL وحده، وفي الإنجليزية تزيح الفقاعةُ عرضَها كاملاً عن دبوسها. */
+.melk-bubble { position: absolute; inset-block-end: 30px; left: 50%;
+  transform: translateX(-50%); background: var(--shell, #16314f);
   color: var(--on-dark, #fff); border-radius: 999px; padding: 4px 10px;
   font-size: 12px; font-weight: 700; white-space: nowrap; line-height: 1.5;
   box-shadow: 0 2px 8px rgb(0 0 0 / .22); }

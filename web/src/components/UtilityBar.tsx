@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/lib/i18n/client";
 import { ClockIcon, MailIcon, PhoneIcon } from "./icons";
 import { LangSwitch } from "./LangSwitch";
 import { SocialRow } from "./SocialRow";
@@ -15,6 +18,7 @@ import { ThemeToggle } from "./ThemeToggle";
  *  تُنقر حتى تُفتح الحسابات — انظر `SocialRow`.
  */
 export function UtilityBar() {
+  const { t } = useT();
   return (
     <div className="w-full bg-brand-deep text-on-dark">
       <div className="mx-auto flex max-w-[1560px] flex-wrap items-center justify-between gap-x-5 gap-y-1 px-5 py-2 text-micro">
@@ -41,7 +45,7 @@ export function UtilityBar() {
         <div className="flex items-center gap-4">
           <span className="hidden items-center gap-2 lg:flex">
             <span className="text-amber" aria-hidden="true"><ClockIcon size={15} /></span>
-            الإثنين — السبت : 9 ص إلى 5 م
+            {t("الإثنين — السبت : 9 ص إلى 5 م")}
           </span>
           <span className="hidden lg:block"><Bar /></span>
           <ThemeToggle />

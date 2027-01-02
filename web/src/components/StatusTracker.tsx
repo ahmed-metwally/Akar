@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { InfoIcon, SealIcon } from "./icons";
 import { STEPS } from "./steps";
 import { useReveal } from "./useReveal";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * لوحةُ متابعة حالة العقار — خطُّ زمنٍ يسري، لا قائمةُ حالاتٍ ساكنة.
@@ -46,6 +47,7 @@ const START = 5;
 const DWELL = 2100;
 
 export function StatusTracker() {
+  const { t } = useT();
   const { ref, shown } = useReveal<HTMLDivElement>();
   const [cur, setCur] = useState(START);
   const [held, setHeld] = useState(false);
@@ -83,9 +85,9 @@ export function StatusTracker() {
           <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-brand-wash text-brand" aria-hidden="true">
             <SealIcon size={18} />
           </span>
-          {step.t}
+          {t(step.t)}
         </p>
-        <p className="mt-2 ps-[3.125rem] text-small text-ink">{step.b}</p>
+        <p className="mt-2 ps-[3.125rem] text-small text-ink">{t(step.b)}</p>
 
         <span className="my-2 ms-[1.125rem] block h-6 w-px bg-brand-soft/60" aria-hidden="true" />
 
@@ -93,15 +95,15 @@ export function StatusTracker() {
           <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-panel text-faint" aria-hidden="true">
             <SealIcon size={18} />
           </span>
-          {next ? next.t : "اكتمل المسار"}
+          {next ? t(next.t) : t("اكتمل المسار")}
         </p>
       </div>
 
       {/* ═══ خطُّ الزمن ═══ */}
       <div className="relative mt-5 rounded-[18px] border border-hair/70 bg-paper p-5 shadow-[0_22px_52px_-32px_rgb(17_24_39/0.45)] md:mt-0 md:me-auto md:w-[72%] md:pt-24">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-display text-[1.0625rem] font-bold text-title">تابع حالة عقارك</h3>
-          <span className="rounded-full bg-panel px-3 py-1 text-micro font-semibold text-muted">نموذج توضيحي</span>
+          <h3 className="font-display text-[1.0625rem] font-bold text-title">{t("تابع حالة عقارك")}</h3>
+          <span className="rounded-full bg-panel px-3 py-1 text-micro font-semibold text-muted">{t("نموذج توضيحي")}</span>
         </div>
 
         <ol className="relative">
@@ -154,10 +156,10 @@ export function StatusTracker() {
                   )}
                 </span>
 
-                {s.t}
+                {t(s.t)}
 
                 <span className="ms-auto shrink-0 text-micro font-semibold">
-                  {done ? "تم" : now ? "جار الآن" : "لم يبدأ"}
+                  {done ? t("تم") : now ? t("جار الآن") : t("لم يبدأ")}
                 </span>
               </li>
             );
@@ -166,7 +168,7 @@ export function StatusTracker() {
 
         <p className="mt-4 flex items-start gap-2 text-micro text-muted">
           <span className="mt-0.5 shrink-0 text-brand" aria-hidden="true"><InfoIcon size={14} /></span>
-          تفتح اللوحة مع التسجيل، ويكتب فيها سبب أي رفض لا رمزه.
+          {t("تفتح اللوحة مع التسجيل، ويكتب فيها سبب أي رفض لا رمزه.")}
         </p>
       </div>
     </div>
