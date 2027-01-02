@@ -128,7 +128,7 @@ export function HowItWorks() {
                     on ? "scale-110 bg-brand" : "bg-brand-deep",
                   ].join(" ")}
                 >
-                  {s.n.toLocaleString("ar-EG")}
+                  {s.n.toLocaleString("en-US")}
                 </span>
                 <span
                   className={[
