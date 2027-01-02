@@ -3,6 +3,10 @@
 import { useMemo, useState } from "react";
 import { normalizeArabic as normalize } from "@/lib/arabic";
 import { SearchIcon } from "./icons";
+import { useT } from "@/lib/i18n/client";
+
+/** العربيةُ بتوحيد حروفها، والإنجليزيةُ بلا حالةِ حرفٍ ولا مسافات ولا شَرطات. */
+const normalizeAny = (s: string) => normalize(s).toLowerCase().replace(/[-'’.]/g, "");
 
 export type MapPlace = { id: string; name: string; parent?: string; href: string };
 
@@ -13,10 +17,11 @@ export type MapPlace = { id: string; name: string; parent?: string; href: string
  * كيلوبايتاتٌ قليلة، والتصفيةُ في المتصفّح بلا نداءٍ عند كلِّ حرف.
  */
 export function MapSearch({ places }: { places: readonly MapPlace[] }) {
+  const { t } = useT();
   const [text, setText] = useState("");
-  const query = normalize(text);
+  const query = normalizeAny(text);
   const hits = useMemo(
-    () => (query ? places.filter((p) => normalize(p.name).includes(query)).slice(0, 8) : []),
+    () => (query ? places.filter((p) => normalizeAny(p.name).includes(query)).slice(0, 8) : []),
     [places, query],
   );
 
@@ -35,8 +40,8 @@ export function MapSearch({ places }: { places: readonly MapPlace[] }) {
         type="search"
         value={text}
         onChange={(event) => setText(event.target.value)}
-        placeholder="ابحث عن محافظة أو مركز"
-        aria-label="ابحث عن محافظة أو مركز"
+        placeholder={t("ابحث عن محافظة أو مركز")}
+        aria-label={t("ابحث عن محافظة أو مركز")}
         autoComplete="off"
       />
       {hits.length ? (
@@ -51,7 +56,7 @@ export function MapSearch({ places }: { places: readonly MapPlace[] }) {
           ))}
         </ul>
       ) : query ? (
-        <p className="mapsearch__none">لا مكان بهذا الاسم</p>
+        <p className="mapsearch__none">{t("لا مكان بهذا الاسم")}</p>
       ) : null}
     </form>
   );

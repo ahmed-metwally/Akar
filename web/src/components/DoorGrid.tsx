@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/lib/i18n/client";
 import { ArrowIcon, CashIcon, HomeIcon, SearchIcon } from "./icons";
 
 /**
@@ -60,15 +63,16 @@ const DOORS = [
 ] as const;
 
 export function DoorGrid() {
+  const { t, href } = useT();
   return (
-    <section aria-label="ادخل من بابك" className="relative z-10">
+    <section aria-label={t("ادخل من بابك")} className="relative z-10">
       {/* **ثلاثةُ أعمدةٍ لثلاثة أبواب**، وعمودٌ واحدٌ على الضيّق: ثلاثُ بطاقاتٍ
           بعرض الهاتف تصير شريطاً لا يُقرأ. */}
       <ul className="doors__grid grid gap-5 sm:grid-cols-2 md:grid-cols-3">
         {DOORS.map((door, i) => (
           <li key={door.href} className="motion-safe:animate-rise" style={{ animationDelay: `${120 + i * 110}ms` }}>
             <a
-              href={door.href}
+              href={href(door.href)}
               data-door={door.href}
               className={[
                 "group relative flex h-full flex-col gap-4 overflow-hidden rounded-[18px]",
@@ -96,7 +100,7 @@ export function DoorGrid() {
 
               <span className="relative flex min-h-8 flex-wrap items-center gap-2">
                 <span className="font-display text-[clamp(1.2rem,1.6vw,1.45rem)] font-bold text-brand-deep transition-colors duration-200 group-hover:text-on-dark">
-                  {door.title}
+                  {t(door.title)}
                 </span>
                 {/*
                   «قريباً» وسمٌ صادقٌ لا زينة: القسمُ مفتوحٌ للقراءة والتسجيل،
@@ -107,13 +111,13 @@ export function DoorGrid() {
                     data-soon
                     className="rounded-full bg-hair px-2 py-0.5 text-[11px] text-muted transition-colors duration-200 group-hover:bg-paper/20 group-hover:text-on-dark"
                   >
-                    قريبا
+                    {t("قريبا")}
                   </span>
                 )}
               </span>
 
               <span className="relative text-body leading-relaxed text-muted transition-colors duration-200 group-hover:text-on-dark/85">
-                {door.body}
+                {t(door.body)}
               </span>
 
               {/* `mt-auto` يُسوّي سطرَ الفعل في البطاقات الثلاث مهما اختلف طولُ
@@ -126,12 +130,12 @@ export function DoorGrid() {
                   {/* رأسُ السهم نحو اليمين كما في النموذج، و`ArrowIcon` يرسمه
                       نحو اليسار — فيُقلَب أفقياً هنا لا في الأيقونة، لأنّ بقيةَ
                       الموضع تستعمله على وجهه. */}
-                  <span className="scale-x-[-1]">
+                  <span className="rtl:-scale-x-100">
                     <ArrowIcon size={16} />
                   </span>
                 </span>
                 <span className="font-semibold text-brand-deep underline decoration-brand/40 underline-offset-[6px] transition-colors duration-200 group-hover:text-on-dark group-hover:decoration-on-dark/60">
-                  {door.cta}
+                  {t(door.cta)}
                 </span>
               </span>
             </a>

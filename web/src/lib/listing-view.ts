@@ -1,3 +1,5 @@
+import type { Locale } from "@/lib/i18n/locale";
+import { translate } from "@/lib/i18n/translate";
 import type { ListingSummary } from "@/lib/api/listings";
 import type { MapListing } from "@/components/ResultsMap";
 import { compactPrice, formatArea, formatPrice } from "@/lib/display";
@@ -35,10 +37,14 @@ export function unitLabel(value: string) {
  * ما مُنع في غيره — رقمُ تليفونٍ، ودعوى «موثَّق»، ونصُّ تسويق. والمُشتقُّ يصف
  * ولا يَعِد.
  */
-export function listingTitle(listing: ListingSummary) {
+export function listingTitle(listing: ListingSummary, locale: Locale = "ar") {
   const type = requiredField(listing, "property_type", "listingTitle");
   const markaz = requiredField(listing, "markaz", "listingTitle");
-  return `${typeLabel(type)} في ${markaz}`;
+  // «شقة في الزقازيق» / «Apartment in الزقازيق» — والمركزُ نصُّ الإعلان كما هو (MELK-0058).
+  return translate(locale, "{type} في {markaz}", {
+    type: translate(locale, typeLabel(type)),
+    markaz,
+  });
 }
 
 /**
@@ -112,21 +118,20 @@ export function toCardView(listing: ListingSummary): ListingCardView {
  * الحارسَ ويقرأ اسماً قديماً يُعلن غيابَ **الاسم الذي يقرؤه هو** — فالصياحُ لا
  * يحتاج أن يعرف الاسمَ الجديد.
  */
-export function toMapView(listing: ListingSummary): MapListing | null {
+export function toMapView(listing: ListingSummary, locale: Locale = "ar"): MapListing | null {
   const c = requiredField(listing, "location", "toMapView");
   if (!c) return null;
   const attrs = requiredField(listing, "attributes", "toMapView");
   return {
     id: requiredField(listing, "listing_id", "toMapView"),
     reference: requiredField(listing, "reference", "toMapView"),
-    title: listingTitle(listing),
+    title: listingTitle(listing, locale),
     markaz: requiredField(listing, "markaz", "toMapView"),
-    priceLabel: `${formatPrice(Number(requiredField(listing, "price", "toMapView")))} ${
-      requiredField(listing, "purpose", "toMapView") === "rent"
-        ? "جنيه / شهر"
-        : "جنيه"
-    }`,
-    priceShort: compactPrice(Number(requiredField(listing, "price", "toMapView"))),
+    priceLabel: `${formatPrice(Number(requiredField(listing, "price", "toMapView")))} ${translate(
+      locale,
+      requiredField(listing, "purpose", "toMapView") === "rent" ? "جنيه / شهر" : "جنيه",
+    )}`,
+    priceShort: compactPrice(Number(requiredField(listing, "price", "toMapView")), locale),
     lat: c.lat,
     lon: c.lon,
     // ما تعرضه البطاقةُ المختصرة على الخريطة (تذكرة 269). كلُّها اختيارية:
@@ -140,8 +145,9 @@ export function toMapView(listing: ListingSummary): MapListing | null {
     areaLabel: (() => {
       const size = requiredField(listing, "area_size", "toMapView");
       if (typeof size !== "number") return null;
-      return `${formatArea(size)} ${unitLabel(
-        requiredField(listing, "area_unit", "toMapView"),
+      return `${formatArea(size)} ${translate(
+        locale,
+        unitLabel(requiredField(listing, "area_unit", "toMapView")),
       )}`;
     })(),
   };

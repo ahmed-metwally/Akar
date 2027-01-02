@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { TopBar } from "@/components/TopBar";
+import { localHref } from "@/lib/i18n/locale";
+import { getT } from "@/lib/i18n/server";
 
 /**
  * صفحةُ «غير موجود» بالعربية.
@@ -9,24 +11,27 @@ import { TopBar } from "@/components/TopBar";
  * جُرِّب على رابطِ إعلانٍ غيرِ موجود. وهي تُرسَم داخل التخطيط الجذر، فالاتجاهُ
  * واللغةُ منه (`layout.tsx`)، ولا يلزم `global-not-found` ما دام التخطيطُ واحداً.
  */
-export const metadata: Metadata = {
-  title: "الصفحة غير موجودة — مِلْك",
-  robots: { index: false, follow: true },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("الصفحة غير موجودة — مِلْك"),
+    robots: { index: false, follow: true },
+  };
+}
 
-export default function NotFound() {
+export default async function NotFound() {
+  const { t, locale } = await getT();
   return (
     <>
       <TopBar current="/" />
       <main className="page">
         <section className="empty">
-          <h1 className="empty__title">لا شيء على هذا الرابط</h1>
+          <h1 className="empty__title">{t("لا شيء على هذا الرابط")}</h1>
           <p className="empty__body">
-            قد يكون الإعلان قد أرشف، أو الرابط ناقصا. والمعروض كله في
-            صفحة الإعلانات.
+            {t("قد يكون الإعلان قد أرشف، أو الرابط ناقصا. والمعروض كله في صفحة الإعلانات.")}
           </p>
-          <a className="btn" href="/listings">
-            تصفح الإعلانات
+          <a className="btn" href={localHref(locale, "/listings")}>
+            {t("تصفح الإعلانات")}
           </a>
         </section>
       </main>

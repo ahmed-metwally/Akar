@@ -15,6 +15,7 @@ import {
 } from "@/lib/api/areas";
 import { searchListings } from "@/lib/api/listings";
 import { toCardView, toMapView } from "@/lib/listing-view";
+import { getLocale } from "@/lib/i18n/server";
 
 /**
  * صفحةُ المركز — آخرُ درجةٍ لها صفحة.
@@ -86,8 +87,9 @@ export default async function MarkazPage({ params }: Params) {
   const name = area.node.name_ar;
   const items = page?.items ?? [];
   const total = page?.total ?? 0;
+  const locale = await getLocale();
   const mapped = items
-    .map(toMapView)
+    .map((item) => toMapView(item, locale))
     .filter((m): m is NonNullable<typeof m> => m !== null);
   const villageCounts = new Map(counts.map((c) => [c.id, c.listing_count ?? 0]));
 

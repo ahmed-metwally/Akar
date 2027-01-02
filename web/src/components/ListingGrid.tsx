@@ -1,5 +1,8 @@
+"use client";
+
 import { ListingCard, type ListingCardView } from "./ListingCard";
 import { btnClass } from "./Btn";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * حالةُ «لا نتائج» تقود إلى حفظ بحثٍ لا إلى طريقٍ مسدود (MELK-0011).
@@ -19,13 +22,13 @@ export function ListingGrid({
   /** `developments` لقسم المطوّرين — يغيّر نصَّ الفراغ لا شكلَه. */
   section?: string;
 }) {
+  const { t, href } = useT();
   if (unavailable) {
     return (
       <section className="rounded-card border border-dashed border-edge bg-mist px-8 py-[52px] text-center">
-        <h2 className="mb-2.5 text-xl text-title">تعذر عرض الإعلانات الآن</h2>
+        <h2 className="mb-2.5 text-xl text-title">{t("تعذر عرض الإعلانات الآن")}</h2>
         <p className="mx-auto mb-[22px] max-w-[54ch] text-[14.5px] text-muted">
-          الخلل عندنا لا في بحثك، ولا نعرض لك نتائج قديمة بدلا منها. أعد
-          المحاولة بعد قليل.
+          {t("الخلل عندنا لا في بحثك، ولا نعرض لك نتائج قديمة بدلا منها. أعد المحاولة بعد قليل.")}
         </p>
       </section>
     );
@@ -37,13 +40,12 @@ export function ListingGrid({
     // فيُقال ما هو عليه، ويُفتح بابُ العودة إلى الوحدات.
     return (
       <section className="rounded-card border border-dashed border-edge bg-mist px-8 py-[52px] text-center">
-        <h2 className="mb-2.5 text-xl text-title">قسم الكمبوندات لم يفتح بعد</h2>
+        <h2 className="mb-2.5 text-xl text-title">{t("قسم الكمبوندات لم يفتح بعد")}</h2>
         <p className="mx-auto mb-[22px] max-w-[54ch] text-[14.5px] text-muted">
-          وحدات المطورين تعرض في قسم منفصل عن إعلانات الملاك — كي لا يغرق
-          مشروع واحد بأربعين وحدة عشرين إعلان مالك. ولا مطور نشر فيه بعد.
+          {t("وحدات المطورين تعرض في قسم منفصل عن إعلانات الملاك — كي لا يغرق مشروع واحد بأربعين وحدة عشرين إعلان مالك. ولا مطور نشر فيه بعد.")}
         </p>
-        <a className={btnClass()} href="/listings">
-          تصفح وحدات الملاك
+        <a className={btnClass()} href={href("/listings")}>
+          {t("تصفح وحدات الملاك")}
         </a>
       </section>
     );
@@ -52,12 +54,12 @@ export function ListingGrid({
   if (listings.length === 0) {
     return (
       <section className="rounded-card border border-dashed border-edge bg-mist px-8 py-[52px] text-center">
-        <h2 className="mb-2.5 text-xl text-title">لا إعلانات معروضة بعد</h2>
+        <h2 className="mb-2.5 text-xl text-title">{t("لا إعلانات معروضة بعد")}</h2>
         <p className="mx-auto mb-[22px] max-w-[54ch] text-[14.5px] text-muted">
-          احفظ بحثك، وننبهك عند أول إعلان مطابق — فلا تحتاج أن تعود تتفقد.
+          {t("احفظ بحثك، وننبهك عند أول إعلان مطابق — فلا تحتاج أن تعود تتفقد.")}
         </p>
-        <a className={btnClass()} href="/saved">
-          احفظ هذا البحث
+        <a className={btnClass()} href={href("/saved")}>
+          {t("احفظ هذا البحث")}
         </a>
       </section>
     );

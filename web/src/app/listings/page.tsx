@@ -11,6 +11,9 @@ import { countLabel, readPurpose } from "@/lib/display";
 import { toCardView, toMapView } from "@/lib/listing-view";
 import { fetchAreaChildren, fetchGovernorates } from "@/lib/api/areas";
 import { btnClass } from "@/components/Btn";
+import { placeNames, withPlaceNames } from "@/lib/i18n/places";
+import { getT } from "@/lib/i18n/server";
+import { localHref } from "@/lib/i18n/locale";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -34,10 +37,11 @@ export async function generateMetadata({
   searchParams: Promise<Params>;
 }): Promise<Metadata> {
   const purpose = readPurpose((await searchParams).purpose);
+  const { t, locale } = await getT();
   return {
-    title: "الإعلانات — مِلْك",
+    title: t("الإعلانات — مِلْك"),
     alternates: {
-      canonical: purpose === "rent" ? "/listings?purpose=rent" : "/listings",
+      canonical: localHref(locale, purpose === "rent" ? "/listings?purpose=rent" : "/listings"),
     },
   };
 }
@@ -48,6 +52,7 @@ export default async function ListingsPage({
   searchParams: Promise<Params>;
 }) {
   const params = await searchParams;
+  const { t, locale } = await getT();
   const purpose = readPurpose(params.purpose);
   // **أسماءُ الرابط هي أسماءُ العقد هنا بقصد** (`min_price` لا `minPrice`):
   // الرابطُ يُنسَخ ويُلصَق ويُشارَك، وتسميتان لشيءٍ واحد تجعلان قراءتَه حزراً.
@@ -78,7 +83,7 @@ export default async function ListingsPage({
   // لا يعرف أن فيه أربعةً للإيجار، فيظنّ السوقَ كلَّه إعلانين. والسعرُ لا يُحمل
   // إليه: ميزانيةُ البيع بالملايين وإيجارُ الشهر بالآلاف، فحملُها يُرجع صفراً.
   const otherPurpose = purpose === "rent" ? "sale" : "rent";
-  const [page, governorates, markazes, other] = await Promise.all([
+  const [page, governorates, markazes, other, places] = await Promise.all([
     searchListings({
       ...state,
       // `budget` نطاقٌ مُسمّى يُرسله شريطُ الواجهة وحدَه، ويغلبه الحدّان.
@@ -88,9 +93,10 @@ export default async function ListingsPage({
     fetchGovernorates(),
     governorate ? fetchAreaChildren(governorate, "2") : Promise.resolve([]),
     searchListings({ ...state, purpose: otherPurpose, minPrice: undefined, maxPrice: undefined }),
+    placeNames(locale),
   ]);
 
-  const items = page?.items ?? [];
+  const items = withPlaceNames(page?.items ?? [], places);
   const current = page?.page ?? 1;
   const keep = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
@@ -104,7 +110,7 @@ export default async function ListingsPage({
     q.delete("view");
     if (next === "map") q.set("view", "map");
     const query = q.toString();
-    return query ? `/listings?${query}` : "/listings";
+    return localHref(locale, query ? `/listings?${query}` : "/listings");
   };
 
   const otherTotal = other?.total ?? 0;
@@ -113,20 +119,20 @@ export default async function ListingsPage({
     for (const key of ["purpose", "min_price", "max_price", "budget"]) next.delete(key);
     if (otherPurpose === "rent") next.set("purpose", "rent");
     const query = next.toString();
-    return query ? `/listings?${query}` : "/listings";
+    return localHref(locale, query ? `/listings?${query}` : "/listings");
   })();
 
   const pageHref = (number: number) => {
     const next = new URLSearchParams(keep);
     if (number > 1) next.set("page", String(number));
     const query = next.toString();
-    return query ? `/listings?${query}` : "/listings";
+    return localHref(locale, query ? `/listings?${query}` : "/listings");
   };
 
   return (
     <AppShell
       current="/listings"
-      crumb="الإعلانات"
+      crumb={t("الإعلانات")}
       toolbar={
         <ResultsToolbar
           // العددُ الكلّي لا طولُ الصفحة: «20 إعلاناً» على صفحةٍ من خمسين
@@ -141,7 +147,7 @@ export default async function ListingsPage({
         الأسئلةَ نفسَها، فحُذف من هناك: سطحان على شاشةٍ واحدة لا يعرف الزائرُ
         أيَّهما يعمل.
       */}
-      <SearchTabs section={section} params={Object.fromEntries(keep)} />
+      <SearchTabs section={section} params={Object.fromEntries(keep)} locale={locale} />
       <FilterBar state={state} governorates={governorates} markazes={markazes} />
       {otherTotal > 0 ? (
         <p className="otherpurpose">
@@ -153,8 +159,8 @@ export default async function ListingsPage({
               few: "و# إعلانات",
               many: "و# إعلانا",
               other: "و# إعلان",
-            })}{" "}
-            {otherPurpose === "rent" ? "للإيجار" : "للبيع"} في نفس البحث ←
+            }, locale)}{" "}
+            {otherPurpose === "rent" ? t("للإيجار في نفس البحث ←") : t("للبيع في نفس البحث ←")}
           </a>
         </p>
       ) : null}
@@ -165,7 +171,7 @@ export default async function ListingsPage({
       */}
       {page && items.length > 0 ? (
         <p className="section__hint" style={{ marginBottom: 14 }}>
-          كل العقارات المنشورة على مِلْك متحققة بنفس الشرط.
+          {t("كل العقارات المنشورة على مِلْك متحققة بنفس الشرط.")}
         </p>
       ) : null}
 
@@ -178,10 +184,10 @@ export default async function ListingsPage({
           والبطاقةُ تُجيب «بكم وما هو». ومن أخفى إحداهما أجبر الباحثَ على
           التبديل بينهما لكلِّ إعلان. */}
       <div className="mb-4 flex items-center justify-between gap-4">
-        <ViewSwitch view={view} hrefFor={viewHref} />
+        <ViewSwitch view={view} hrefFor={viewHref} locale={locale} />
         {view === "map" ? (
           <p className="text-small text-muted">
-            كل دبوس موضع عقار معروض.
+            {t("كل دبوس موضع عقار معروض.")}
           </p>
         ) : null}
       </div>
@@ -190,7 +196,7 @@ export default async function ListingsPage({
         <div className="mb-7">
           <ResultsMap
             listings={items
-              .map(toMapView)
+              .map((item) => toMapView(item, locale))
               .filter((m): m is NonNullable<typeof m> => m !== null)}
             tileUrl={process.env.TILE_URL}
             tileAttribution={process.env.TILE_ATTRIBUTION}
@@ -203,18 +209,18 @@ export default async function ListingsPage({
       <ListingGrid listings={items.map(toCardView)} unavailable={page === null} section={section} />
 
       {page && (current > 1 || page.has_next) ? (
-        <nav className="pager" aria-label="صفحات النتائج">
+        <nav className="pager" aria-label={t("صفحات النتائج")}>
           {current > 1 ? (
             <a className={btnClass("outline", "sm")} href={pageHref(current - 1)}>
-              الصفحة السابقة
+              {t("الصفحة السابقة")}
             </a>
           ) : (
             <span />
           )}
-          <span className="pager__at">صفحة {current}</span>
+          <span className="pager__at">{t("صفحة {n}", { n: current })}</span>
           {page.has_next ? (
             <a className={btnClass("outline", "sm")} href={pageHref(current + 1)}>
-              الصفحة التالية
+              {t("الصفحة التالية")}
             </a>
           ) : (
             <span />

@@ -1,4 +1,7 @@
 import { fetchAreasWithListings, fetchGovernorates } from "@/lib/api/areas";
+import { getT } from "@/lib/i18n/server";
+import { localHref, type Locale } from "@/lib/i18n/locale";
+import { makeT } from "@/lib/i18n/translate";
 import { AreaIcon, GridIcon, HomeIcon, MailIcon, PinIcon, ScaleIcon, SealIcon, ShieldIcon } from "./icons";
 
 /**
@@ -42,7 +45,7 @@ import { AreaIcon, GridIcon, HomeIcon, MailIcon, PinIcon, ScaleIcon, SealIcon, S
 const COLUMN = 8;
 
 /** ما يُعرض في أعمدة التصفُّح: عقدةٌ باسمها ومعرّفها. */
-export type FooterPlace = { id: string; name_ar: string };
+export type FooterPlace = { id: string; name_ar: string; name_en?: string };
 
 /**
  * جلبُ البيانات منفصلٌ عن عرضها **كي يبقى الذيلُ قابلاً للفحص**: مكوّنٌ
@@ -50,9 +53,10 @@ export type FooterPlace = { id: string; name_ar: string };
  * تواصلَ اجتماعي» يسقط — وهو فحصٌ يحرس وعداً لا تنسيقاً.
  */
 export async function SiteFooter() {
-  const [withListings, governorates] = await Promise.all([
+  const [withListings, governorates, { locale }] = await Promise.all([
     fetchAreasWithListings("1,2"),
     fetchGovernorates(),
+    getT(),
   ]);
 
   const stocked = withListings.slice(0, COLUMN);
@@ -61,10 +65,20 @@ export async function SiteFooter() {
     ? stocked
     : governorates.slice(0, COLUMN);
 
-  return <SiteFooterView browse={browse} />;
+  return <SiteFooterView browse={browse} locale={locale} />;
 }
 
-export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
+/** **واللغةُ تُمرَّر ولا تُقرأ هنا**: العرضُ متزامنٌ كي يُركَّب في jsdom، والافتراضُ العربية. */
+export function SiteFooterView({
+  browse,
+  locale = "ar",
+}: {
+  browse: readonly FooterPlace[];
+  locale?: Locale;
+}) {
+  const t = makeT(locale);
+  const href = (path: string) => localHref(locale, path);
+  const nameOf = (a: FooterPlace) => (locale === "en" && a.name_en ? a.name_en : a.name_ar);
   const linkCls = "text-ink no-underline hover:text-brand-deep hover:underline";
   const headCls =
     "mb-4 flex items-center gap-2 border-b border-hair pb-3 font-display text-body font-bold text-brand-deep";
@@ -73,35 +87,35 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
     <footer className="w-full bg-mist text-ink">
       <div className="mx-auto grid max-w-[1180px] gap-9 px-6 py-14 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_1.15fr_1.15fr_1fr_1.45fr]">
         <section>
-          <h2 className={headCls}><MailIcon size={17} /> تواصل معنا</h2>
+          <h2 className={headCls}><MailIcon size={17} /> {t("تواصل معنا")}</h2>
           <ul className="grid gap-2.5 text-small">
             <li><a className={linkCls} href="mailto:hello@melk.eg">hello@melk.eg</a></li>
             <li className="flex items-center gap-2 text-muted">
               <span className="text-brand" aria-hidden="true"><PinIcon size={15} /></span>
-              القاهرة — مصر
+              {t("القاهرة — مصر")}
             </li>
-            <li><a className={linkCls} href="/contact">نموذج التواصل</a></li>
+            <li><a className={linkCls} href={href("/contact")}>{t("نموذج التواصل")}</a></li>
           </ul>
         </section>
 
         <section>
-          <h2 className={headCls}><PinIcon size={17} /> تصفح بالمكان</h2>
+          <h2 className={headCls}><PinIcon size={17} /> {t("تصفح بالمكان")}</h2>
           <ul className="grid gap-2.5 text-small">
             {browse.map((a) => (
               <li key={a.id}>
-                <a className={linkCls} href={`/listings?area_id=${encodeURIComponent(a.id)}`}>{a.name_ar}</a>
+                <a className={linkCls} href={href(`/listings?area_id=${encodeURIComponent(a.id)}`)}>{nameOf(a)}</a>
               </li>
             ))}
           </ul>
         </section>
 
         <section>
-          <h2 className={headCls}><HomeIcon size={17} /> للبيع</h2>
+          <h2 className={headCls}><HomeIcon size={17} /> {t("للبيع")}</h2>
           <ul className="grid gap-2.5 text-small">
             {browse.slice(0, 6).map((a) => (
               <li key={a.id}>
-                <a className={linkCls} href={`/listings?purpose=sale&area_id=${encodeURIComponent(a.id)}`}>
-                  عقارات للبيع في {a.name_ar}
+                <a className={linkCls} href={href(`/listings?purpose=sale&area_id=${encodeURIComponent(a.id)}`)}>
+                  {t("عقارات للبيع في {name}", { name: nameOf(a) })}
                 </a>
               </li>
             ))}
@@ -109,12 +123,12 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
         </section>
 
         <section>
-          <h2 className={headCls}><AreaIcon size={17} /> للإيجار</h2>
+          <h2 className={headCls}><AreaIcon size={17} /> {t("للإيجار")}</h2>
           <ul className="grid gap-2.5 text-small">
             {browse.slice(0, 6).map((a) => (
               <li key={a.id}>
-                <a className={linkCls} href={`/listings?purpose=rent&area_id=${encodeURIComponent(a.id)}`}>
-                  عقارات للإيجار في {a.name_ar}
+                <a className={linkCls} href={href(`/listings?purpose=rent&area_id=${encodeURIComponent(a.id)}`)}>
+                  {t("عقارات للإيجار في {name}", { name: nameOf(a) })}
                 </a>
               </li>
             ))}
@@ -122,14 +136,14 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
         </section>
 
         <section>
-          <h2 className={headCls}><GridIcon size={16} /> المنصة</h2>
+          <h2 className={headCls}><GridIcon size={16} /> {t("المنصة")}</h2>
           <ul className="grid gap-2.5 text-small">
-            <li><a className={linkCls} href="/intelligence">ذكاء السوق العقاري</a></li>
-            <li><a className={linkCls} href="/owners">مالك عقار</a></li>
-            <li><a className={linkCls} href="/developers">مطور عقاري</a></li>
-            <li><a className={linkCls} href="/about">عن مِلْك</a></li>
-            <li><a className={linkCls} href="/blog">المدونة</a></li>
-            <li><a className={linkCls} href="/account">الدخول والتسجيل</a></li>
+            <li><a className={linkCls} href={href("/intelligence")}>{t("ذكاء السوق العقاري")}</a></li>
+            <li><a className={linkCls} href={href("/owners")}>{t("مالك عقار")}</a></li>
+            <li><a className={linkCls} href={href("/developers")}>{t("مطور عقاري")}</a></li>
+            <li><a className={linkCls} href={href("/about")}>{t("عن مِلْك")}</a></li>
+            <li><a className={linkCls} href={href("/blog")}>{t("المدونة")}</a></li>
+            <li><a className={linkCls} href={href("/account")}>{t("الدخول والتسجيل")}</a></li>
           </ul>
         </section>
 
@@ -141,22 +155,21 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
             </span>
             <span className="font-display leading-tight">
               <span className="block text-[1.5rem] font-bold text-brand-deep">MELK</span>
-              <span className="block text-[1.25rem] font-bold text-brand-deep">مِلْك</span>
+              <span className="block text-[1.25rem] font-bold text-brand-deep">{t("مِلْك")}</span>
             </span>
           </p>
           <p className="mt-3 border-t border-hair pt-3 text-small font-semibold text-brand-deep">
-            سوق العقارات في مصر
+            {t("سوق العقارات في مصر")}
           </p>
           <p className="mt-2 text-small leading-relaxed text-muted">
-            نربط بين الملاك والباحثين مباشرة: إعلان من صاحبه، بإثبات ملكية قبل
-            النشر، وتاريخ سعر لا يمحى.
+            {t("نربط بين الملاك والباحثين مباشرة: إعلان من صاحبه، بإثبات ملكية قبل النشر، وتاريخ سعر لا يمحى.")}
           </p>
           <a
-            href="/intelligence"
+            href={href("/intelligence")}
             className="mt-4 inline-flex items-center gap-2 rounded-full border border-brand/40 px-4 py-2 text-small font-semibold text-brand-deep no-underline hover:border-brand-deep hover:bg-brand-wash hover:no-underline"
           >
             <ScaleIcon size={16} />
-            ذكاء السوق العقاري
+            {t("ذكاء السوق العقاري")}
           </a>
         </section>
       </div>
@@ -168,10 +181,10 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
         <div className="mx-auto flex max-w-[1180px] flex-wrap items-center justify-between gap-x-6 gap-y-3 px-6 py-5 text-micro">
           <ul className="flex flex-wrap items-center gap-x-5 gap-y-2">
             {[
-              { icon: <PinIcon size={15} />, t: "أدق البيانات على الخريطة" },
-              { icon: <SealIcon size={15} />, t: "مراجعة واعتماد موثوق" },
-              { icon: <ScaleIcon size={15} />, t: "مؤشرات وتحليلات دقيقة" },
-              { icon: <ShieldIcon size={15} />, t: "بيانات آمنة ومحمية" },
+              { icon: <PinIcon size={15} />, t: t("أدق البيانات على الخريطة") },
+              { icon: <SealIcon size={15} />, t: t("مراجعة واعتماد موثوق") },
+              { icon: <ScaleIcon size={15} />, t: t("مؤشرات وتحليلات دقيقة") },
+              { icon: <ShieldIcon size={15} />, t: t("بيانات آمنة ومحمية") },
             ].map((c) => (
               <li key={c.t} className="flex items-center gap-2 text-on-dark/85">
                 <span className="text-brand-lift" aria-hidden="true">{c.icon}</span>
@@ -179,8 +192,8 @@ export function SiteFooterView({ browse }: { browse: readonly FooterPlace[] }) {
               </li>
             ))}
           </ul>
-          <span data-brand className="font-display text-small text-on-dark">مِلْك — سوق العقارات في مصر</span>
-          <span className="text-on-dark/75">التواصل داخل المنصة: لا يعرض رقم تليفون على أي صفحة.</span>
+          <span data-brand className="font-display text-small text-on-dark">{t("مِلْك — سوق العقارات في مصر")}</span>
+          <span className="text-on-dark/75">{t("التواصل داخل المنصة: لا يعرض رقم تليفون على أي صفحة.")}</span>
         </div>
       </div>
     </footer>

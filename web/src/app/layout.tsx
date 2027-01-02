@@ -17,23 +17,32 @@ import "@fontsource/readex-pro/500.css";
 import "@fontsource/readex-pro/600.css";
 import "@fontsource/readex-pro/700.css";
 import "./globals.css";
+import { LocaleProvider } from "@/lib/i18n/client";
+import { dirOf } from "@/lib/i18n/locale";
+import { getLocale, getT } from "@/lib/i18n/server";
 
 // عربيٌّ من اليمين لليسار أصلاً لا إضافةً لاحقة (تذكرة 03).
-export const metadata: Metadata = {
-  title: "مِلْك — العقار من صاحبه إلى صاحبه",
-  description:
-    "عقارات معروضة من ملاكها مباشرة في محافظات مصر، بإثبات ملكية مراجع، والتواصل داخل المنصة.",
-};
+// والإنجليزيةُ تحت `/en` بنفس الصفحات (MELK-0058): اللغةُ والاتجاهُ من الطلب.
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("مِلْك — العقار من صاحبه إلى صاحبه"),
+    description: t(
+      "عقارات معروضة من ملاكها مباشرة في محافظات مصر، بإثبات ملكية مراجع، والتواصل داخل المنصة.",
+    ),
+  };
+}
 
 export const viewport: Viewport = { width: "device-width", initialScale: 1 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const locale = await getLocale();
   return (
-    <html lang="ar" dir="rtl" suppressHydrationWarning>
+    <html lang={locale} dir={dirOf(locale)} suppressHydrationWarning>
       <head>
         {/* **الوضعُ يُطبَّق قبل أولِ رسم.** مكوّنُ العميل يعمل بعد الترطيب،
             ولو انتظرناه لرأى مستخدمُ الوضع الداكن ومضةً بيضاءَ في كلِّ
@@ -49,7 +58,7 @@ export default function RootLayout({
         />
       </head>
       <body>
-        {children}
+        <LocaleProvider locale={locale}>{children}</LocaleProvider>
         {/* **قياسُ الزيارة (MELK-0051)** — لا يَعرض شيئاً، ويأتي بعد المحتوى
             فلا يُؤخّر رسمَه. و`Suspense` شرطُ `useSearchParams` في البناء
             الساكن: بغيره يسقط `next build` على كل صفحةٍ تُولَّد مسبقاً. */}

@@ -1,3 +1,5 @@
+"use client";
+
 /** أيقوناتُ التواصل في الشريط العلويّ.
  *
  *  **الأشكالُ رسميةٌ لا مرسومةٌ بيد.** أُخذت من `simple-icons` (CC0-1.0،
@@ -15,6 +17,8 @@
  *  غيابها — فتُصيَّر `<span>` لا `<a>`: تُرى ولا تُنقر، ولا يقرؤها قارئُ
  *  الشاشة رابطاً. **وملءُ العنوان في `ACCOUNTS` وحدَه يُحييها.**
  */
+
+import { useT } from "@/lib/i18n/client";
 
 type Account = {
   id: string;
@@ -64,6 +68,7 @@ const ACCOUNTS: readonly Account[] = [
 ];
 
 export function SocialRow() {
+  const { t } = useT();
   return (
     <ul className="flex items-center gap-1.5">
       {ACCOUNTS.map((account) => {
@@ -90,7 +95,7 @@ export function SocialRow() {
                 href={account.href}
                 target="_blank"
                 rel="noreferrer noopener"
-                aria-label={account.label}
+                aria-label={t(account.label)}
                 style={style}
                 className={`${box} hover:text-(--brand) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-on-dark`}
               >
@@ -98,8 +103,8 @@ export function SocialRow() {
               </a>
             ) : (
               <span
-                title={`${account.label} — قريبا`}
-                aria-label={`${account.label} — الحساب لم يفتح بعد`}
+                title={t("{name} — قريبا", { name: t(account.label) })}
+                aria-label={t("{name} — الحساب لم يفتح بعد", { name: t(account.label) })}
                 style={style}
                 className={`${box} cursor-default hover:text-(--brand)`}
               >

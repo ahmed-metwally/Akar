@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useT } from "@/lib/i18n/client";
 import { HeartIcon, HomeIcon, ShareIcon } from "./icons";
 
 const STORE = "melk:saved-listings";
@@ -35,6 +36,7 @@ export function CardTools({
   label: string;
   similarHref: string;
 }) {
+  const { t } = useT();
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
 
@@ -74,18 +76,18 @@ export function CardTools({
         className={`lcard__tool${saved ? " is-on" : ""}`}
         onClick={toggle}
         aria-pressed={saved}
-        aria-label={saved ? "إزالة من المحفوظ في هذا المتصفح" : "حفظ في هذا المتصفح"}
+        aria-label={saved ? t("إزالة من المحفوظ في هذا المتصفح") : t("حفظ في هذا المتصفح")}
       >
         <HeartIcon size={17} />
       </button>
-      <a className="lcard__tool" href={similarHref} aria-label="عقارات مشابهة في نفس المركز">
+      <a className="lcard__tool" href={similarHref} aria-label={t("عقارات مشابهة في نفس المركز")}>
         <HomeIcon size={17} />
       </a>
       <button
         type="button"
         className="lcard__tool"
         onClick={share}
-        aria-label={copied ? "نسخ الرابط" : "مشاركة الإعلان"}
+        aria-label={copied ? t("نسخ الرابط") : t("مشاركة الإعلان")}
       >
         <ShareIcon size={17} />
       </button>

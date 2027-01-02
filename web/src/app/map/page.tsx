@@ -13,11 +13,17 @@ import { lookupListing, searchForMap } from "@/lib/api/listings";
 import { toMapView } from "@/lib/listing-view";
 import { FINISHING_KINDS, PROPERTY_TYPES } from "@/lib/search-filters";
 import { SESSION_COOKIE } from "@/lib/session";
+import { placeNamesFrom, withPlaceNames } from "@/lib/i18n/places";
+import { getT } from "@/lib/i18n/server";
+import { localHref } from "@/lib/i18n/locale";
 
-export const metadata: Metadata = {
-  title: "الخريطة — مِلْك",
-  description: "كل المعروض على خريطة مصر، بسعر كل عقار على موضعه.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getT();
+  return {
+    title: t("الخريطة — مِلْك"),
+    description: t("كل المعروض على خريطة مصر، بسعر كل عقار على موضعه."),
+  };
+}
 
 type Params = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
@@ -51,9 +57,10 @@ export default async function MapPage({
   searchParams: Promise<Params>;
 }) {
   const params = await searchParams;
+  const { t, locale } = await getT();
   const purpose = one(params.purpose) === "rent" ? "rent" : "sale";
   const typeParam = one(params.type);
-  const type = PROPERTY_TYPES.some((t) => t.value === typeParam) ? typeParam : undefined;
+  const type = PROPERTY_TYPES.some((p) => p.value === typeParam) ? typeParam : undefined;
   const view = parseView(one(params.v));
   const listingId = one(params.listing);
   const areaParam = one(params.area);
@@ -90,7 +97,7 @@ export default async function MapPage({
     };
     for (const [k, v] of Object.entries(merged)) if (v) next.set(k, v);
     const qs = next.toString();
-    return qs ? `/map?${qs}` : "/map";
+    return localHref(locale, qs ? `/map?${qs}` : "/map");
   };
 
   // ═══ مصرُ مقسّمةً، ثم المكانُ المختار (تذكرة 281) ═══
@@ -102,6 +109,11 @@ export default async function MapPage({
     fetchAreaShapes({ level: 1 }),
   ]);
   const govById = new Map(governorates.map((g) => [g.id, g]));
+  // **الاسمُ بلغة الصفحة**: الحدودُ تصل بالعربية وحدها، والاسمُ الإنجليزيُّ من عُقَد المكان.
+  const nameById = new Map(
+    [...governorates, ...markazes].map((a) => [a.id, locale === "en" ? a.name_en : a.name_ar]),
+  );
+  const nameOf = (a: { id: string; name_ar: string }) => nameById.get(a.id) ?? a.name_ar;
   const area = areaParam
     ? (governorates.find((g) => g.id === areaParam) ?? markazes.find((m) => m.id === areaParam) ?? null)
     : null;
@@ -127,8 +139,9 @@ export default async function MapPage({
     }),
     gov ? fetchAreaShapes({ parentId: gov.id }) : Promise.resolve([] as AreaShape[]),
   ]);
-  const points = (results?.items ?? [])
-    .map(toMapView)
+  // **نصوصُ الدبّوس بلغة الصفحة** (MELK-0058): `toMapView` يصوغها باللغة الممرَّرة.
+  const points = withPlaceNames(results?.items ?? [], placeNamesFrom(markazes, locale))
+    .map((item) => toMapView(item, locale))
     .filter((m): m is NonNullable<typeof m> => m !== null);
   const total = results?.total ?? 0;
   const pins = area ? points : [];
@@ -137,7 +150,7 @@ export default async function MapPage({
   const counts = countByRegion(layer, points);
   const regions: MapRegion[] = layer.map((shape) => ({
     id: shape.id,
-    name: shape.name_ar,
+    name: nameOf(shape),
     rings: shape.rings,
     count: counts[shape.id] ?? 0,
     lat: shape.lat,
@@ -150,13 +163,16 @@ export default async function MapPage({
     : undefined;
 
   const places: MapPlace[] = [
-    ...governorates.map((g) => ({ id: g.id, name: g.name_ar, href: areaHref(g.id) })),
-    ...markazes.map((m) => ({
+    ...governorates.map((g) => ({ id: g.id, name: nameOf(g), href: areaHref(g.id) })),
+    ...markazes.map((m) => {
+      const parent = govById.get(m.parent_id ?? "");
+      return {
       id: m.id,
-      name: m.name_ar,
-      parent: govById.get(m.parent_id ?? "")?.name_ar,
+      name: nameOf(m),
+      parent: parent ? nameOf(parent) : undefined,
       href: areaHref(m.id),
-    })),
+      };
+    }),
   ];
 
   // **التفاصيلُ فوق الخريطة، وللمسجَّل** (MELK-0056 ⑤). وجودُ الجلسة يكفي هنا:
@@ -172,18 +188,18 @@ export default async function MapPage({
       <main className="mappage">
         <div className="mappage__bar">
           {/* **أين أنا**: مصر ‹ المحافظة ‹ المركز — وكلُّ خطوةٍ رابطٌ يرجع إليها. */}
-          <nav className="mappage__crumbs" aria-label="المكان">
-            {area ? <a href={areaHref(undefined)}>مصر</a> : <h1 className="mappage__title">مصر</h1>}
+          <nav className="mappage__crumbs" aria-label={t("المكان")}>
+            {area ? <a href={areaHref(undefined)}>{t("مصر")}</a> : <h1 className="mappage__title">{t("مصر")}</h1>}
             {gov && area && area.level !== 1 ? (
               <>
-                <span aria-hidden="true">‹</span>
-                <a href={areaHref(gov.id)}>{gov.name_ar}</a>
+                <span aria-hidden="true">{locale === "en" ? "›" : "‹"}</span>
+                <a href={areaHref(gov.id)}>{nameOf(gov)}</a>
               </>
             ) : null}
             {area ? (
               <>
-                <span aria-hidden="true">‹</span>
-                <h1 className="mappage__title">{area.name_ar}</h1>
+                <span aria-hidden="true">{locale === "en" ? "›" : "‹"}</span>
+                <h1 className="mappage__title">{nameOf(area)}</h1>
               </>
             ) : null}
           </nav>
@@ -195,47 +211,50 @@ export default async function MapPage({
               max_area: undefined, rooms: undefined, baths: undefined, finishing: undefined,
             })}
           />
-          <nav className="mappage__modes" aria-label="الغرض">
+          <nav className="mappage__modes" aria-label={t("الغرض")}>
             <a className={`mappage__mode${purpose === "sale" ? " is-on" : ""}`} href={href({ purpose: undefined })}>
-              للبيع
+              {t("للبيع")}
             </a>
             <a className={`mappage__mode${purpose === "rent" ? " is-on" : ""}`} href={href({ purpose: "rent" })}>
-              للإيجار
+              {t("للإيجار")}
             </a>
           </nav>
           <p className="mappage__count">
             {results !== null && !area && total
-              ? `${total} عقارا في مصر — اختر محافظة من الخريطة أو من البحث`
+              ? t("{total} عقارا في مصر — اختر محافظة من الخريطة أو من البحث", { total })
               : pins.length
               ? pins.length < total
-                ? `${pins.length} من ${total} عقارا على الخريطة`
-                : `${pins.length} عقارا على الخريطة`
+                ? t("{n} من {total} عقارا على الخريطة", { n: pins.length, total })
+                : t("{n} عقارا على الخريطة", { n: pins.length })
               : results === null
-                ? "تعذر الوصول إلى الخدمة الآن"
-                : "لا عقارات معروضة بهذا البحث"}
+                ? t("تعذر الوصول إلى الخدمة الآن")
+                : t("لا عقارات معروضة بهذا البحث")}
           </p>
           <a
             className="mappage__list"
-            href={`/listings?purpose=${purpose}${type ? `&type=${type}` : ""}${area ? `&area_id=${area.id}` : ""}`}
+            href={localHref(
+              locale,
+              `/listings?purpose=${purpose}${type ? `&type=${type}` : ""}${area ? `&area_id=${area.id}` : ""}`,
+            )}
           >
-            عرض القائمة
+            {t("عرض القائمة")}
           </a>
         </div>
 
         {/* **شريطُ الأنواع فوق الخريطة** (تذكرة 281): من يمسح الخريطةَ يعرف ما يبحث عنه
             نوعاً قبل أن يعرفه مكاناً، ونقرةٌ واحدةٌ تُبقيه حيث هو. */}
-        <nav className="mapchips" aria-label="نوع العقار">
+        <nav className="mapchips" aria-label={t("نوع العقار")}>
           <a className={`mapchips__chip${type ? "" : " is-on"}`} href={href({ type: undefined })}>
-            الكل
+            {t("الكل")}
           </a>
-          {PROPERTY_TYPES.map((t) => (
+          {PROPERTY_TYPES.map((p) => (
             <a
-              key={t.value}
-              className={`mapchips__chip${type === t.value ? " is-on" : ""}`}
-              href={href({ type: t.value })}
+              key={p.value}
+              className={`mapchips__chip${type === p.value ? " is-on" : ""}`}
+              href={href({ type: p.value })}
             >
-              <TypeIcon type={t.value} size={22} />
-              {`${t.plural} ${purpose === "rent" ? "للإيجار" : "للبيع"}`}
+              <TypeIcon type={p.value} size={22} />
+              {`${t(p.plural)} ${t(purpose === "rent" ? "للإيجار" : "للبيع").toLowerCase()}`}
             </a>
           ))}
         </nav>

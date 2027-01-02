@@ -1,4 +1,7 @@
+"use client";
+
 import { countLabel } from "@/lib/display";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * الترتيبُ مفهومٌ ومُعلَن، ولا يدخله اكتمالٌ ولا دفع (MELK-0016 · تذكرة 04).
@@ -11,6 +14,7 @@ export function ResultsToolbar({
   count: number | null;
   orderLabel: string;
 }) {
+  const { t, locale } = useT();
   return (
     <div className="toolbar">
       <span>
@@ -23,8 +27,8 @@ export function ResultsToolbar({
               few: "# إعلانات",
               many: "# إعلانا",
               other: "# إعلان",
-            })} ·{" "}
-        <span className="toolbar__order">{orderLabel}</span>
+            }, locale)} ·{" "}
+        <span className="toolbar__order">{t(orderLabel)}</span>
       </span>
     </div>
   );

@@ -11,6 +11,8 @@ import {
   PRICE_STEPS,
   PROPERTY_TYPES,
 } from "@/lib/search-filters";
+import { useT } from "@/lib/i18n/client";
+import type { T } from "@/lib/i18n/translate";
 import { AreaPicker } from "./AreaPicker";
 import { ChevronIcon, SearchIcon } from "./icons";
 
@@ -101,33 +103,34 @@ function RangePanel({
   steps: readonly { value: string; label: string }[];
   unit: string;
 }) {
+  const { t } = useT();
   return (
     <div className="range">
       <p className="range__title">{title}</p>
 
       <div className="range__boxes">
         <label className="range__box">
-          <span className="range__cap">الحد الأدنى</span>
+          <span className="range__cap">{t("الحد الأدنى")}</span>
           <input
             name={nameLow}
             type="number"
             min={0}
             inputMode="numeric"
             defaultValue={low ?? ""}
-            placeholder="الحد الأدنى"
+            placeholder={t("الحد الأدنى")}
             className="range__input"
           />
         </label>
         <span className="range__dash" aria-hidden="true">—</span>
         <label className="range__box">
-          <span className="range__cap">الحد الأقصى</span>
+          <span className="range__cap">{t("الحد الأقصى")}</span>
           <input
             name={nameHigh}
             type="number"
             min={0}
             inputMode="numeric"
             defaultValue={high ?? ""}
-            placeholder="الحد الأقصى"
+            placeholder={t("الحد الأقصى")}
             className="range__input"
           />
         </label>
@@ -139,20 +142,20 @@ function RangePanel({
         الباحثُ أيُّهما سيُرسَل.
       */}
       <div className="range__lists">
-        <ul className="range__list" aria-label={`قيم جاهزة لـ${title} — الحد الأدنى`}>
+        <ul className="range__list" aria-label={t("قيم جاهزة لـ{title} — الحد الأدنى", { title })}>
           {steps.map((s) => (
             <li key={s.value}>
               <button type="button" className="range__step" data-fill={nameLow} value={s.value}>
-                {s.label}
+                {t(s.label)}
               </button>
             </li>
           ))}
         </ul>
-        <ul className="range__list" aria-label={`قيم جاهزة لـ${title} — الحد الأقصى`}>
+        <ul className="range__list" aria-label={t("قيم جاهزة لـ{title} — الحد الأقصى", { title })}>
           {steps.map((s) => (
             <li key={s.value}>
               <button type="button" className="range__step" data-fill={nameHigh} value={s.value}>
-                {s.label}
+                {t(s.label)}
               </button>
             </li>
           ))}
@@ -160,7 +163,7 @@ function RangePanel({
       </div>
 
       <p className="range__unit">{unit}</p>
-      <button type="submit" className="btn btn--sm range__apply">تطبيق</button>
+      <button type="submit" className="btn btn--sm range__apply">{t("تطبيق")}</button>
     </div>
   );
 }
@@ -177,6 +180,7 @@ function CountRow({
   name: string;
   value?: string;
 }) {
+  const { t } = useT();
   return (
     <fieldset className="counts">
       <legend className="counts__title">{title}</legend>
@@ -218,7 +222,7 @@ function CountRow({
             value=""
             defaultChecked={!value}
           />
-          أي عدد
+          {t("أي عدد")}
         </label>
       </div>
     </fieldset>
@@ -248,6 +252,7 @@ export function FilterBar({
   /** أبناءُ المحافظة المختارة. فارغةٌ حين لا محافظةَ بعد. */
   markazes: readonly AreaNode[];
 }) {
+  const { t, locale, href } = useT();
   const form = useRef<HTMLFormElement>(null);
 
   // ثلاثةُ تحسيناتٍ لا يقوم عليها شيء — انظر تعليقَ `Chip`.
@@ -308,26 +313,31 @@ export function FilterBar({
     return () => root.removeEventListener("click", onFill);
   }, []);
 
-  const priceSummary = rangeSummary(state.minPrice, state.maxPrice, (n) => formatPrice(n));
-  const areaSummary = rangeSummary(state.minArea, state.maxArea, (n) => `${n} م²`);
+  const priceSummary = rangeSummary(t, state.minPrice, state.maxPrice, (n) => formatPrice(n));
+  const areaSummary = rangeSummary(t, state.minArea, state.maxArea, (n) => `${n} ${t("م²")}`);
   const roomsSummary = [
-    state.minRooms ? `+${state.minRooms} غرف` : "",
-    state.minBathrooms ? `+${state.minBathrooms} حمام` : "",
+    state.minRooms ? t("+{n} غرف", { n: state.minRooms }) : "",
+    state.minBathrooms ? t("+{n} حمام", { n: state.minBathrooms }) : "",
   ]
     .filter(Boolean)
     .join(" · ");
-  const finishingLabel = FINISHING_KINDS.find((f) => f.value === state.finishing)?.label;
-  const typeLabel = PROPERTY_TYPES.find((t) => t.value === state.type)?.label;
+  const finishingKey = FINISHING_KINDS.find((f) => f.value === state.finishing)?.label;
+  const finishingLabel = finishingKey ? t(finishingKey) : undefined;
+  const typeKey = PROPERTY_TYPES.find((p) => p.value === state.type)?.label;
+  const typeLabel = typeKey ? t(typeKey) : undefined;
+  const placeName = (node: AreaNode | undefined) =>
+    node ? (locale === "en" ? node.name_en : node.name_ar) : undefined;
 
   // **اسمُ العقدة لا معرّفُها** على الشريحة: `EG1305` لا يقول للباحث شيئاً.
   // ويُبحث في المركز أولاً لأنه الأدقّ، ثم المحافظة.
   const placeSummary =
-    markazes.find((m) => m.id === state.areaId)?.name_ar ??
-    governorates.find((g) => g.id === state.governorate)?.name_ar;
-  const sortLabel = SORTS.find((s) => s.value === (state.sort ?? "newest"))?.label;
+    placeName(markazes.find((m) => m.id === state.areaId)) ??
+    placeName(governorates.find((g) => g.id === state.governorate));
+  const sortKey = SORTS.find((s) => s.value === (state.sort ?? "newest"))?.label;
+  const sortLabel = sortKey ? t(sortKey) : undefined;
 
   return (
-    <form className="filterbar" action="/listings" method="get" role="search" ref={form}>
+    <form className="filterbar" action={href("/listings")} method="get" role="search" ref={form}>
       {/* **القسمُ يُحمَل مع كلِّ ترشيح.** النموذجُ يُرسل حقولَه وحدَها، فبغير
           هذا الحقل يعود الباحثُ إلى قسم الملّاك عند أول ضغطةِ «ابحث» وهو في
           قسم الكمبوندات — انتقالٌ لا يطلبه ولا يراه سبباً. */}
@@ -338,7 +348,7 @@ export function FilterBar({
         <div className="filterbar__search">
           <span className="filterbar__icon"><SearchIcon /></span>
           <label className="visually-hidden" htmlFor="q">
-            ابحث برقم الإعلان أو باسم المركز
+            {t("ابحث برقم الإعلان أو باسم المركز")}
           </label>
           {/*
             صندوقٌ واحدٌ حرّ: الباحثُ يكتب ما يعرفه لا ما نُصنّفه — رقمَ إعلانٍ
@@ -349,7 +359,7 @@ export function FilterBar({
             name="q"
             type="search"
             defaultValue={state.q ?? ""}
-            placeholder="رقم الإعلان أو اسم المركز"
+            placeholder={t("رقم الإعلان أو اسم المركز")}
             className="filterbar__input"
           />
         </div>
@@ -367,68 +377,68 @@ export function FilterBar({
                 value={option}
                 defaultChecked={option === state.purpose}
               />
-              {purposeLabel(option)}
+              {t(purposeLabel(option))}
             </label>
           ))}
         </div>
 
         <button type="submit" className="btn btn--lg filterbar__go">
           <SearchIcon />
-          بحث
+          {t("بحث")}
         </button>
       </div>
 
       <div className="filterbar__chips">
-        <Chip id="price" label="السعر" summary={priceSummary} active={!!priceSummary}>
+        <Chip id="price" label={t("السعر")} summary={priceSummary} active={!!priceSummary}>
           <RangePanel
-            title="نطاق السعر"
+            title={t("نطاق السعر")}
             nameLow="min_price"
             nameHigh="max_price"
             low={state.minPrice}
             high={state.maxPrice}
             steps={PRICE_STEPS}
-            unit="بالجنيه المصري"
+            unit={t("بالجنيه المصري")}
           />
         </Chip>
 
         <Chip
           id="rooms"
-          label="غرف النوم والحمامات"
+          label={t("غرف النوم والحمامات")}
           summary={roomsSummary}
           active={!!roomsSummary}
         >
           <div className="panelstack">
             <CountRow
-              title="عدد غرف النوم"
-              caption="غرف النوم — والرقم أقل عدد لا عددا بعينه."
+              title={t("عدد غرف النوم")}
+              caption={t("غرف النوم — والرقم أقل عدد لا عددا بعينه.")}
               name="min_rooms"
               value={state.minRooms}
             />
             <CountRow
-              title="عدد الحمامات"
-              caption="الحمامات"
+              title={t("عدد الحمامات")}
+              caption={t("الحمامات")}
               name="min_bathrooms"
               value={state.minBathrooms}
             />
-            <button type="submit" className="btn btn--sm">تطبيق</button>
+            <button type="submit" className="btn btn--sm">{t("تطبيق")}</button>
           </div>
         </Chip>
 
-        <Chip id="area" label="المساحة (م²)" summary={areaSummary} active={!!areaSummary}>
+        <Chip id="area" label={t("المساحة (م²)")} summary={areaSummary} active={!!areaSummary}>
           <RangePanel
-            title="نطاق المساحة"
+            title={t("نطاق المساحة")}
             nameLow="min_area"
             nameHigh="max_area"
             low={state.minArea}
             high={state.maxArea}
             steps={AREA_STEPS}
-            unit="بالمتر المربع"
+            unit={t("بالمتر المربع")}
           />
         </Chip>
 
         <Chip
           id="finishing"
-          label="التشطيب"
+          label={t("التشطيب")}
           summary={finishingLabel}
           active={!!finishingLabel}
         >
@@ -440,10 +450,10 @@ export function FilterBar({
             <PickList
               name="finishing"
               value={state.finishing}
-              anyLabel="أي تشطيب"
+              anyLabel={t("أي تشطيب")}
               options={FINISHING_KINDS}
             />
-            <button type="submit" className="btn btn--sm">تطبيق</button>
+            <button type="submit" className="btn btn--sm">{t("تطبيق")}</button>
           </div>
         </Chip>
 
@@ -452,7 +462,7 @@ export function FilterBar({
           من محافظةٍ واحدة؛ والشجرةُ الآن 365 مركزاً في 27 محافظة، ولا تُعرض
           365 خياراً في منسدلةٍ واحدة. والتفصيل في `AreaPicker`.
         */}
-        <Chip id="place" label="المكان" summary={placeSummary} active={!!placeSummary}>
+        <Chip id="place" label={t("المكان")} summary={placeSummary} active={!!placeSummary}>
           <div className="panelstack">
             <AreaPicker
               idPrefix="filter"
@@ -461,25 +471,25 @@ export function FilterBar({
               governorate={state.governorate}
               areaId={state.areaId === state.governorate ? undefined : state.areaId}
             />
-            <button type="submit" className="btn btn--sm">تطبيق</button>
+            <button type="submit" className="btn btn--sm">{t("تطبيق")}</button>
           </div>
         </Chip>
 
-        <Chip id="type" label="نوع العقار" summary={typeLabel} active={!!typeLabel}>
+        <Chip id="type" label={t("نوع العقار")} summary={typeLabel} active={!!typeLabel}>
           <div className="panelstack">
             <PickList
               name="type"
               value={state.type}
-              anyLabel="كل الأنواع"
+              anyLabel={t("كل الأنواع")}
               options={PROPERTY_TYPES}
             />
-            <button type="submit" className="btn btn--sm">تطبيق</button>
+            <button type="submit" className="btn btn--sm">{t("تطبيق")}</button>
           </div>
         </Chip>
 
         <Chip
           id="sort"
-          label="الترتيب"
+          label={t("الترتيب")}
           summary={sortLabel}
           active={!!state.sort && state.sort !== "newest"}
         >
@@ -490,11 +500,11 @@ export function FilterBar({
               يُشترى أحدُها.
             */}
             <PickList name="sort" value={state.sort ?? "newest"} options={SORTS} />
-            <button type="submit" className="btn btn--sm">تطبيق</button>
+            <button type="submit" className="btn btn--sm">{t("تطبيق")}</button>
           </div>
         </Chip>
 
-        <a className="filterbar__reset" href="/listings">مسح الكل</a>
+        <a className="filterbar__reset" href={href("/listings")}>{t("مسح الكل")}</a>
       </div>
     </form>
   );
@@ -514,6 +524,7 @@ function PickList({
   anyLabel?: string;
   scroll?: boolean;
 }) {
+  const { t } = useT();
   return (
     <ul className={scroll ? "picks picks--scroll" : "picks"}>
       {anyLabel ? (
@@ -540,7 +551,7 @@ function PickList({
               value={o.value}
               defaultChecked={o.value === value}
             />
-            {o.label}
+            {t(o.label)}
           </label>
         </li>
       ))}
@@ -560,6 +571,7 @@ function PickList({
  * موضعُه من الكلمتين كما كُتب.
  */
 function rangeSummary(
+  t: T,
   low: string | undefined,
   high: string | undefined,
   show: (n: number) => string,
@@ -570,9 +582,9 @@ function rangeSummary(
   const hasLow = Number.isFinite(lowNumber);
   const hasHigh = Number.isFinite(highNumber);
   if (hasLow && hasHigh) {
-    return `من ${isolate(show(lowNumber))} إلى ${isolate(show(highNumber))}`;
+    return t("من {low} إلى {high}", { low: isolate(show(lowNumber)), high: isolate(show(highNumber)) });
   }
-  if (hasLow) return `من ${isolate(show(lowNumber))}`;
-  if (hasHigh) return `حتى ${isolate(show(highNumber))}`;
+  if (hasLow) return t("من {low}", { low: isolate(show(lowNumber)) });
+  if (hasHigh) return t("حتى {high}", { high: isolate(show(highNumber)) });
   return undefined;
 }

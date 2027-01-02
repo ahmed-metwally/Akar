@@ -1,7 +1,10 @@
+"use client";
+
 import type { Purpose } from "@/lib/display";
 import { HeroStage } from "./HeroStage";
 import { HomeSearch, type SearchPlace } from "./HomeSearch";
 import { SealIcon } from "./icons";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * الشاشةُ الأولى في الرئيسية (تذكرة 294): صورةٌ بعرض الشاشة وعليها عنوانٌ أبيضُ
@@ -21,17 +24,21 @@ export function Hero({
   listingCount?: number;
   governorateCount: number;
 }) {
+  const { t } = useT();
   const counts =
     listingCount && governorateCount
-      ? `ابحث وقارن بين ${listingCount.toLocaleString("en-US")} إعلان في ${governorateCount} محافظة — كلها من ملاكها، بلا وسيط.`
-      : "ابحث وقارن بين إعلانات من ملاكها — بلا وسيط، وبإثبات ملكية قبل النشر.";
+      ? t("ابحث وقارن بين {n} إعلان في {g} محافظة — كلها من ملاكها، بلا وسيط.", {
+          n: listingCount.toLocaleString("en-US"),
+          g: governorateCount,
+        })
+      : t("ابحث وقارن بين إعلانات من ملاكها — بلا وسيط، وبإثبات ملكية قبل النشر.");
 
   return (
     <section className="relative bg-paper text-ink">
       <HeroStage>
         <div className="mx-auto w-full max-w-[1180px] px-6 text-start text-on-dark">
           <h1 className="animate-rise font-display text-[clamp(1.75rem,3vw,2.75rem)] font-bold leading-[1.15] text-balance [text-shadow:0_2px_18px_rgb(0_0_0/0.35)]">
-            عقارك القادم .. من صاحبه
+            {t("عقارك القادم .. من صاحبه")}
           </h1>
           <p className="mt-4 max-w-[52ch] animate-rise text-[clamp(1rem,1.5vw,1.25rem)] font-medium leading-snug text-on-dark/90 [animation-delay:200ms] [text-shadow:0_1px_10px_rgb(0_0_0/0.35)]">
             {counts}
@@ -45,8 +52,7 @@ export function Hero({
 
         <p className="mt-6 flex items-center justify-center gap-2 text-center text-small text-muted">
           <span className="text-amber-deep" aria-hidden="true"><SealIcon size={17} /></span>
-          كل العقارات المنشورة على مِلْك متحققة بنفس الشرط — فلا وسم تحقق
-          على بطاقة دون أخرى.
+          {t("كل العقارات المنشورة على مِلْك متحققة بنفس الشرط — فلا وسم تحقق على بطاقة دون أخرى.")}
         </p>
       </div>
     </section>

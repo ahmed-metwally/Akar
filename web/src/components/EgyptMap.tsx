@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import type { AreaCount, AreaShape } from "@/lib/api/areas";
 import { ChevronIcon, GridIcon, HomeIcon, PinIcon } from "./icons";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * خريطةُ مصر على الرئيسية: أين الإعلاناتُ فعلاً.
@@ -84,6 +85,7 @@ export function EgyptMap({
   emptyLabel = "لا إعلانات بعد",
   listTitle,
   allHref = "/listings",
+  names,
 }: {
   shapes: readonly AreaShape[];
   counts: readonly AreaCount[];
@@ -98,7 +100,10 @@ export function EgyptMap({
   emptyLabel?: string;
   listTitle?: string;
   allHref?: string;
+  /** أسماءُ العرض بالمعرّف — للإنجليزية حيث لا تحمل المضلّعاتُ `name_en`. */
+  names?: Readonly<Record<string, string>>;
 }) {
+  const { t, locale, href } = useT();
   const [view, setView] = useState<"map" | "list">("map");
   const [box, setBox] = useState<null | { x: number; y: number; w: number; h: number }>(null);
   const drag = useRef<null | { px: number; py: number; x: number; y: number; k: number }>(null);
@@ -106,6 +111,14 @@ export function EgyptMap({
   if (!shapes.length) return null;
 
   const byId = new Map(counts.map((c) => [c.id, c.listing_count ?? 0]));
+  // **الاسمُ في لغة الصفحة**: المُمرَّرُ أولاً، ثم `name_en` من العدّادات أو من
+  // المضلّع نفسِه إن حمله، ثم العربيّ — فلا خانةَ فارغةٌ على الخريطة.
+  const enById = new Map(counts.map((c) => [c.id, c.name_en]));
+  const nameOf = (s: AreaShape): string =>
+    locale === "en"
+      ? names?.[s.id] || enById.get(s.id) || (s as { name_en?: string }).name_en || s.name_ar
+      : s.name_ar;
+  const empty = t(emptyLabel);
 
   // حدودُ البلد تُحسب من المضلّعات نفسِها، فلا رقمَ مكتوبٌ بيد يَبلى.
   let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
@@ -197,7 +210,7 @@ export function EgyptMap({
     .sort((a, b) => b.area - a.area)
     .map(({ s }) => {
       const ax = px(s.lon!), ay = py(s.lat!);
-      const w = s.name_ar.length * PT * 0.5, h = PT * 1.15;
+      const w = nameOf(s).length * PT * 0.5, h = PT * 1.15;
       const hit = (cx: number, cy: number) => {
         const box = { x0: cx - w / 2, x1: cx + w / 2, y0: cy - h / 2, y1: cy + h / 2 };
         if (box.x0 < 2 || box.x1 > W - 2 || box.y0 < 2 || box.y1 > H - 2) return null;
@@ -227,7 +240,7 @@ export function EgyptMap({
       if (!box) box = { x0: ax - w / 2, x1: ax + w / 2, y0: ay - h / 2, y1: ay + h / 2 };
       placed.push(box);
       const moved = Math.hypot(cx - ax, cy - ay) > PT * 1.2;
-      return { id: s.id, name: s.name_ar, x: cx, y: cy, ax, ay, moved };
+      return { id: s.id, name: nameOf(s), x: cx, y: cy, ax, ay, moved };
     });
 
   const ranked = [...shapes].sort((a, b) => (byId.get(b.id) ?? 0) - (byId.get(a.id) ?? 0));
@@ -245,8 +258,8 @@ export function EgyptMap({
       {/* مفتاحُ العرض — **لا يظهر على الواسع**: هناك اللوحان معاً، فلا شيءَ
           يُبدَّل. وعلى الضيّق يتراكمان فيختار الزائر. */}
       <div className="mb-3 flex justify-end gap-1 rounded-full lg:hidden">
-        {([["map", "خريطة", <PinIcon key="m" size={15} />], ["list", "قائمة", <GridIcon key="l" size={14} />]] as const).map(
-          ([v, t, ic]) => (
+        {([["map", t("خريطة"), <PinIcon key="m" size={15} />], ["list", t("قائمة"), <GridIcon key="l" size={14} />]] as const).map(
+          ([v, label, ic]) => (
             <button
               key={v}
               type="button"
@@ -257,7 +270,7 @@ export function EgyptMap({
               }`}
             >
               {ic}
-              {t}
+              {label}
             </button>
           ),
         )}
@@ -276,7 +289,7 @@ export function EgyptMap({
             className="block h-auto w-full touch-none select-none"
             style={{ cursor: box ? "grab" : "default" }}
             role="img"
-            aria-label="خريطة مصر: المحافظات التي فيها إعلانات منشورة"
+            aria-label={t("خريطة مصر: المحافظات التي فيها إعلانات منشورة")}
             onPointerDown={(e) => {
               if (!box) return;
               drag.current = { px: e.clientX, py: e.clientY, x: vb.x, y: vb.y, k: vb.w / e.currentTarget.clientWidth };
@@ -331,11 +344,11 @@ export function EgyptMap({
                   {/* **نصٌّ واحدٌ لا أجزاء**: `<title>` يقبل نصّاً واحداً، وأجزاءٌ
                       متجاورةٌ تُصيَّر على الخادم نصّاً ويتوقّعها العميلُ عُقَداً،
                       فيفشل الترطيبُ وتُعاد الصفحةُ كلُّها في المتصفح. */}
-                  <title>{`${s.name_ar} — ${n > 0 ? `${n} إعلان` : emptyLabel}`}</title>
+                  <title>{`${nameOf(s)} — ${n > 0 ? t("{n} إعلان", { n }) : empty}`}</title>
                 </path>
               );
               // المحافظةُ الخاليةُ تُرسم ولا تُنقر: رابطٌ يفتح على فراغٍ وعدٌ كاذب.
-              return n > 0 ? <a key={s.id} href={hrefs[s.id] ?? "#"}>{shape}</a> : <g key={s.id}>{shape}</g>;
+              return n > 0 ? <a key={s.id} href={href(hrefs[s.id] ?? "#")}>{shape}</a> : <g key={s.id}>{shape}</g>;
             })}
 
             {/* ٥ · الأسماءُ فوق الجميع كي لا يحجبها جارٌ يُرسَم بعدها. */}
@@ -380,9 +393,9 @@ export function EgyptMap({
 
           {/* ═══ أدواتُ التكبير — تعمل فعلاً ═══ */}
           <div className="absolute top-4 start-4 z-10 grid gap-2">
-            <button type="button" className={ctrl} onClick={() => zoom(1 / 1.6)} aria-label="تكبير">+</button>
-            <button type="button" className={ctrl} onClick={() => zoom(1.6)} aria-label="تصغير" disabled={!box}>−</button>
-            <button type="button" className={ctrl} onClick={() => setBox(null)} aria-label="إعادة الضبط" disabled={!box}>
+            <button type="button" className={ctrl} onClick={() => zoom(1 / 1.6)} aria-label={t("تكبير")}>+</button>
+            <button type="button" className={ctrl} onClick={() => zoom(1.6)} aria-label={t("تصغير")} disabled={!box}>−</button>
+            <button type="button" className={ctrl} onClick={() => setBox(null)} aria-label={t("إعادة الضبط")} disabled={!box}>
               <PinIcon size={15} />
             </button>
           </div>
@@ -398,7 +411,7 @@ export function EgyptMap({
               >
                 <span className="flex items-center justify-center gap-1.5 text-small font-bold text-brand-deep">
                   <HomeIcon size={15} />
-                  {top.name_ar}
+                  {nameOf(top)}
                 </span>
                 <span className="mt-0.5 flex items-center justify-center gap-1.5 text-micro font-semibold text-muted tabular-nums">
                   <HomeIcon size={13} />
@@ -420,15 +433,15 @@ export function EgyptMap({
               <PinIcon size={15} />
             </span>
             <span className="leading-tight">
-              <span className="block text-small font-bold text-brand-deep">مصر</span>
-              <span className="block text-micro text-muted">جميع المحافظات</span>
+              <span className="block text-small font-bold text-brand-deep">{t("مصر")}</span>
+              <span className="block text-micro text-muted">{t("جميع المحافظات")}</span>
             </span>
           </span>
 
           <figcaption className="absolute bottom-4 start-4 hidden flex-wrap items-center gap-x-3 gap-y-1 rounded-full bg-shell/70 px-3.5 py-2 text-[11px] text-on-dark/90 backdrop-blur-sm md:flex">
             <span className="flex items-center gap-1.5">
               <span className="size-2.5 rounded-full border border-on-dark/40" />
-              {emptyLabel}
+              {empty}
             </span>
             {[...SHADES].reverse().map((s) => (
               <span key={s.label} className="flex items-center gap-1.5">
@@ -448,7 +461,7 @@ export function EgyptMap({
           {listTitle ? (
             <p className="flex items-center gap-2.5 rounded-t-[22px] bg-brand-deep px-5 py-3.5 font-display text-body font-bold text-on-dark">
               <ChartIcon />
-              {listTitle}
+              {t(listTitle)}
             </p>
           ) : null}
 
@@ -466,7 +479,7 @@ export function EgyptMap({
                   <span className="grid size-9 shrink-0 place-items-center rounded-[10px] bg-brand-wash text-small font-bold text-brand-deep tabular-nums" aria-hidden="true">
                     {(i + 1).toLocaleString("en-US")}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-start font-semibold">{s.name_ar}</span>
+                  <span className="min-w-0 flex-1 truncate text-start font-semibold">{nameOf(s)}</span>
                   <span
                     className={[
                       "flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 tabular-nums",
@@ -483,7 +496,7 @@ export function EgyptMap({
                   {n > 0 ? (
                     <a
                       className="flex items-center gap-3 rounded-[12px] px-3 py-2.5 text-small text-title transition-colors duration-150 hover:bg-brand-wash/60 hover:no-underline"
-                      href={hrefs[s.id] ?? "#"}
+                      href={href(hrefs[s.id] ?? "#")}
                     >
                       {body}
                     </a>
@@ -497,10 +510,10 @@ export function EgyptMap({
 
           <div className="px-5 pt-3 pb-5 text-center">
             <a
-              href={allHref}
+              href={href(allHref)}
               className="inline-flex items-center gap-2 rounded-full border border-brand/40 px-5 py-2 text-small font-semibold text-brand-deep no-underline transition-colors duration-150 hover:border-brand-deep hover:bg-brand-wash hover:no-underline"
             >
-              عرض كل المحافظات
+              {t("عرض كل المحافظات")}
               <ChevronIcon size={14} flipped />
             </a>
           </div>
@@ -509,7 +522,7 @@ export function EgyptMap({
 
       {/* نسبةُ المصدر واجبةُ ترخيصٍ لا زينة. */}
       <p className="mt-3 text-micro text-faint">
-        الحدود رسمية — المصدر CAPMAS عبر OCHA COD-AB. وصورة القمر الصناعي:{" "}
+        {t("الحدود رسمية — المصدر CAPMAS عبر OCHA COD-AB. وصورة القمر الصناعي:")}{" "}
         <a className="text-faint underline" href="https://s2maps.eu">Sentinel-2 cloudless</a>{" "}
         by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 &amp; 2017).
       </p>

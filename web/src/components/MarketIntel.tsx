@@ -2,6 +2,7 @@
 
 import { AreaIcon, ClockIcon, InfoIcon, ScaleIcon, TagIcon } from "./icons";
 import { useReveal } from "./useReveal";
+import { useT } from "@/lib/i18n/client";
 
 /**
  * لوحةُ «ذكاء السوق العقاري» — MELK-0041، معروضةً بمؤشّراتٍ لا بقائمةِ عناوين.
@@ -51,6 +52,8 @@ const AREAS = [
 ];
 
 export function MarketIntel() {
+  const { t, locale } = useT();
+  const pct = locale === "en" ? "%" : "٪";
   const { ref, shown, armed } = useReveal<HTMLDivElement>();
   const go = !armed || shown; // ظاهرٌ ما لم يُسلَّح
 
@@ -58,42 +61,42 @@ export function MarketIntel() {
     <div ref={ref}>
       <div className="grid gap-4 lg:grid-cols-3">
         {/* ═══ 1 · مؤشّرُ الأسعار — بطاقةُ رقم ═══ */}
-        <Tile icon={<TagIcon size={18} />} title="مؤشر الأسعار" note="الزقازيق · متوسط سعر المتر المعروض">
+        <Tile icon={<TagIcon size={18} />} title={t("مؤشر الأسعار")} note={t("الزقازيق · متوسط سعر المتر المعروض")}>
           <p className="flex items-baseline gap-2">
             {/* أرقامٌ متناسبةٌ لا جدولية: الرقمُ الكبيرُ المفرد يبدو مفكّكاً
                 بعرضِ خانةٍ موحّد. */}
             <span className="font-display text-[2rem] leading-none font-bold text-title">
               {ar(18500)}
             </span>
-            <span className="text-small text-muted">ج.م / م²</span>
+            <span className="text-small text-muted">{t("ج.م / م²")}</span>
           </p>
           {/* الاتجاهُ محايدُ اللون: الصعودُ خيرٌ للبائع شرٌّ للمشتري، فلا
               يُصبَغ بالأخضر ولا بالأحمر — والسهمُ يحمل المعنى لا اللون. */}
           <p className="mt-1.5 flex items-center gap-1.5 text-small font-semibold text-ink">
-            <span aria-hidden="true">▲</span> {ar(12)}٪
-            <span className="font-normal text-faint">خلال عام</span>
+            <span aria-hidden="true">▲</span> {ar(12)}{pct}
+            <span className="font-normal text-faint">{t("خلال عام")}</span>
           </p>
           <Spark values={TREND} go={go} />
         </Tile>
 
         {/* ═══ 2 · اتجاهُ الأسعار — خطٌّ بسلسلةٍ واحدة، فلا مفتاحَ ألوان ═══ */}
-        <Tile icon={<ClockIcon size={18} />} title="اتجاه الأسعار والتنبؤ" note="ستة أشهر مرصودة وشهران متوقعان · ألف جنيه للمتر" wide>
+        <Tile icon={<ClockIcon size={18} />} title={t("اتجاه الأسعار والتنبؤ")} note={t("ستة أشهر مرصودة وشهران متوقعان · ألف جنيه للمتر")} wide>
           <TrendLine go={go} />
         </Tile>
 
         {/* ═══ 3 · التحليلُ الجغرافي — أعمدةٌ مرتّبة، صبغةٌ واحدة ═══ */}
-        <Tile icon={<AreaIcon size={18} />} title="التحليل الجغرافي" note="سعر المتر في مراكز متجاورة">
+        <Tile icon={<AreaIcon size={18} />} title={t("التحليل الجغرافي")} note={t("سعر المتر في مراكز متجاورة")}>
           <ul className="mt-3 grid gap-2.5">
             {AREAS.map((a, i) => {
-              const pct = (a.v / AREAS[0]!.v) * 100;
+              const share = (a.v / AREAS[0]!.v) * 100;
               return (
                 <li key={a.t} className="grid grid-cols-[5.5rem_1fr_auto] items-center gap-2">
-                  <span className="truncate text-micro text-muted">{a.t}</span>
+                  <span className="truncate text-micro text-muted">{t(a.t)}</span>
                   <span className="h-3.5 overflow-hidden rounded-e-[4px] bg-panel">
                     <span
                       className="block h-full rounded-e-[4px]"
                       style={{
-                        width: go ? `${pct}%` : 0,
+                        width: go ? `${share}%` : 0,
                         background: S(100 - i * 18),
                         transition: "width .9s cubic-bezier(.22,.9,.3,1)",
                         transitionDelay: `${i * 90}ms`,
@@ -108,27 +111,27 @@ export function MarketIntel() {
         </Tile>
 
         {/* ═══ 4 · مؤشّراتُ السوق — مقياسان، لكلٍّ سقفُه ═══ */}
-        <Tile icon={<ScaleIcon size={18} />} title="مؤشرات السوق" note="العرض والطلب هذا الشهر">
-          <Meter label="إعلانات جديدة" value={128} cap={200} unit="إعلان" go={go} delay={0} />
-          <Meter label="استفسارات لكل إعلان" value={6.4} cap={10} unit="استفسار" go={go} delay={120} />
+        <Tile icon={<ScaleIcon size={18} />} title={t("مؤشرات السوق")} note={t("العرض والطلب هذا الشهر")}>
+          <Meter label={t("إعلانات جديدة")} value={128} cap={200} unit={t("إعلان")} go={go} delay={0} />
+          <Meter label={t("استفسارات لكل إعلان")} value={6.4} cap={10} unit={t("استفسار")} go={go} delay={120} />
         </Tile>
 
         {/* ═══ 5 · تقييمُ العقار — نطاقٌ وعلامة ═══ */}
-        <Tile icon={<ScaleIcon size={18} />} title="تقييم العقار" note="نطاق السعر العادل لوحدة مماثلة">
+        <Tile icon={<ScaleIcon size={18} />} title={t("تقييم العقار")} note={t("نطاق السعر العادل لوحدة مماثلة")}>
           <FairRange go={go} />
         </Tile>
 
         {/* ═══ 6 · مؤشّرُ السيولة ═══ */}
         {/* **يملأ الصفَّ كلَّه**: ستّةُ ألواحٍ أحدُها بعرض اثنين تترك في شبكةٍ
             ثلاثيةٍ خانتين خاويتين في آخر صفّ — رأيتُهما في المتصفّح. */}
-        <Tile icon={<ClockIcon size={18} />} title="مؤشر السيولة" note="متوسط مدة بقاء الإعلان حتى البيع" full>
+        <Tile icon={<ClockIcon size={18} />} title={t("مؤشر السيولة")} note={t("متوسط مدة بقاء الإعلان حتى البيع")} full>
           <div className="mt-1 flex flex-wrap items-center gap-x-8 gap-y-2">
             <p className="flex items-baseline gap-2">
               <span className="font-display text-[2rem] leading-none font-bold text-title">{ar(42)}</span>
-              <span className="text-small text-muted">يوما</span>
+              <span className="text-small text-muted">{t("يوما")}</span>
             </p>
             <div className="min-w-[14rem] flex-1">
-              <Meter label="مقارنة بالمركز كله" value={42} cap={90} unit="يوم" go={go} delay={60} />
+              <Meter label={t("مقارنة بالمركز كله")} value={42} cap={90} unit={t("يوم")} go={go} delay={60} />
             </div>
           </div>
         </Tile>
@@ -136,7 +139,7 @@ export function MarketIntel() {
 
       <p className="mt-5 flex items-start gap-2 text-micro text-muted">
         <span className="mt-0.5 shrink-0 text-brand" aria-hidden="true"><InfoIcon size={15} /></span>
-        لا يعرض متوسط أسعار الإعلانات على أنه متوسط أسعار البيع الفعلي — والفرق بينهما مكتوب في قرار المنصة.
+        {t("لا يعرض متوسط أسعار الإعلانات على أنه متوسط أسعار البيع الفعلي — والفرق بينهما مكتوب في قرار المنصة.")}
       </p>
     </div>
   );
@@ -149,6 +152,7 @@ function Tile({
 }: {
   icon: React.ReactNode; title: string; note: string; wide?: boolean; full?: boolean; children: React.ReactNode;
 }) {
+  const { t } = useT();
   const span = full ? "lg:col-span-3" : wide ? "lg:col-span-2" : "";
   return (
     <figure className={`m-0 rounded-[14px] border border-hair/70 bg-paper p-4 ${span}`}>
@@ -162,7 +166,7 @@ function Tile({
         </span>
         {/* الوسمُ على كلِّ لوحٍ لا على القسم وحدَه: اللوحُ يُقتطع ويُشارَك وحدَه. */}
         <span className="shrink-0 rounded-full bg-panel px-2 py-0.5 text-[10px] font-semibold text-muted">
-          افتراضي
+          {t("افتراضي")}
         </span>
       </figcaption>
       {children}
@@ -188,6 +192,7 @@ function Spark({ values, go }: { values: readonly number[]; go: boolean }) {
 }
 
 function TrendLine({ go }: { go: boolean }) {
+  const { t } = useT();
   const W = 420, H = 150, P = { t: 10, r: 46, b: 22, l: 10 };
   const lo = 15.5, hi = 20.2;
   const y = (v: number) => P.t + (1 - (v - lo) / (hi - lo)) * (H - P.t - P.b);
@@ -200,7 +205,7 @@ function TrendLine({ go }: { go: boolean }) {
   return (
     <>
       <svg viewBox={`0 0 ${W} ${H}`} className="mt-1 block h-auto w-full" role="img"
-        aria-label="اتجاه سعر المتر: ستة أشهر مرصودة من 16.2 إلى 18.8 ألف جنيه، وشهران متوقعان حتى 19.7">
+        aria-label={t("اتجاه سعر المتر: ستة أشهر مرصودة من 16.2 إلى 18.8 ألف جنيه، وشهران متوقعان حتى 19.7")}>
         {/* شبكةٌ شعريةٌ منحسرة، صلبةٌ لا متقطّعة */}
         {[16, 17, 18, 19].map((t) => (
           <g key={t}>
@@ -224,22 +229,22 @@ function TrendLine({ go }: { go: boolean }) {
           style={{ opacity: go ? 1 : 0, transition: "opacity .4s ease 1.4s" }} />
         <text x={xi(N - 1)} y={y(last) - 10} fontSize={10} textAnchor="middle"
           fill="var(--color-muted)" style={{ opacity: go ? 1 : 0, transition: "opacity .4s ease 1.5s" }}>
-          متوقع
+          {t("متوقع")}
         </text>
         {[...MONTHS, ...FMONTHS].map((m, i) => (
           <text key={m} x={xi(i)} y={H - 6} fontSize={10} textAnchor="middle"
-            fill="var(--color-faint)" fillOpacity={i >= MONTHS.length ? 0.65 : 1}>{m}</text>
+            fill="var(--color-faint)" fillOpacity={i >= MONTHS.length ? 0.65 : 1}>{t(m)}</text>
         ))}
       </svg>
       {/* بديلٌ نصيٌّ: الرسمُ وحدَه لا يكفي قارئَ الشاشة. */}
       <table className="sr-only">
-        <caption>اتجاه سعر المتر (ألف جنيه) — بيانات افتراضية</caption>
+        <caption>{t("اتجاه سعر المتر (ألف جنيه) — بيانات افتراضية")}</caption>
         <tbody>
           {MONTHS.map((m, i) => (
-            <tr key={m}><th scope="row">{m}</th><td>{ar(TREND[i]!)}</td></tr>
+            <tr key={m}><th scope="row">{t(m)}</th><td>{ar(TREND[i]!)}</td></tr>
           ))}
           {FMONTHS.map((m, i) => (
-            <tr key={m}><th scope="row">{m} (متوقع)</th><td>{ar(FORECAST[i + 1]!)}</td></tr>
+            <tr key={m}><th scope="row">{t("{m} (متوقع)", { m: t(m) })}</th><td>{ar(FORECAST[i + 1]!)}</td></tr>
           ))}
         </tbody>
       </table>
@@ -277,6 +282,7 @@ function Meter({
 
 /** نطاقُ السعر العادل وعلامةُ السعر المطلوب عليه. */
 function FairRange({ go }: { go: boolean }) {
+  const { t } = useT();
   const lo = 1.6, hi = 2.1, asked = 2.4, min = 1.2, max = 2.8;
   const p = (v: number) => ((v - min) / (max - min)) * 100;
   return (
@@ -303,10 +309,10 @@ function FairRange({ go }: { go: boolean }) {
         />
       </div>
       <p className="flex items-baseline justify-between text-micro text-muted" dir="ltr">
-        <span className="text-start">النطاق العادل <span className="font-semibold text-ink tabular-nums">١٫٦–٢٫١ م</span></span>
-        <span className="text-end">المطلوب <span className="font-semibold text-ink tabular-nums">٢٫٤ م</span></span>
+        <span className="text-start">{t("النطاق العادل")} <span className="font-semibold text-ink tabular-nums">{t("١٫٦–٢٫١ م")}</span></span>
+        <span className="text-end">{t("المطلوب")} <span className="font-semibold text-ink tabular-nums">{t("٢٫٤ م")}</span></span>
       </p>
-      <p className="mt-2 text-micro font-semibold text-brand-deep">أعلى من نطاق السوق بنحو ١٥٪.</p>
+      <p className="mt-2 text-micro font-semibold text-brand-deep">{t("أعلى من نطاق السوق بنحو ١٥٪.")}</p>
     </div>
   );
 }

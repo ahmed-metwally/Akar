@@ -1,4 +1,6 @@
 // منطقُ العرض الخالص: لا شبكة ولا حالة، فيُختبر وحده.
+import type { Locale } from "./i18n/locale";
+import { translate } from "./i18n/translate";
 
 /** الغرضُ مفتاحٌ لا حقلٌ كبقية الحقول (§ت-11): المشتري والمستأجر شخصان مختلفان. */
 export type Purpose = "sale" | "rent";
@@ -68,8 +70,14 @@ export type CountForms = {
   other: string;
 };
 
-export function countLabel(count: number, forms: CountForms): string {
+export function countLabel(count: number, forms: CountForms, locale: Locale = "ar"): string {
   const digits = new Intl.NumberFormat("ar-EG-u-nu-latn").format(count);
+  if (locale === "en") {
+    // **والإنجليزيةُ صيغتان لا ست** (MELK-0058): المفردُ من `one` والجمعُ من `other`،
+    // وترجمتاهما في القاموس؛ و`zero` تبقى إن كانت عبارةً («لا إعلانات»).
+    const form = count === 0 ? forms.zero : count === 1 ? forms.one : forms.other;
+    return translate("en", form).replace("#", digits);
+  }
   return forms[ARABIC_PLURAL.select(count) as keyof CountForms].replace("#", digits);
 }
 
@@ -105,10 +113,10 @@ export function unitLabel(unit: string): string {
  *
  * **ومنزلةٌ عشريةٌ واحدةٌ تُحذف إن كانت صفراً**: «2 مليون» لا «2.0 مليون».
  */
-export function compactPrice(amount: number): string {
+export function compactPrice(amount: number, locale: Locale = "ar"): string {
   if (!Number.isFinite(amount) || amount <= 0) return formatPrice(amount);
   const one = (n: number) => String(Math.round(n * 10) / 10);
-  if (amount >= 1_000_000) return `${one(amount / 1_000_000)} مليون`;
-  if (amount >= 1_000) return `${one(amount / 1_000)} ألف`;
+  if (amount >= 1_000_000) return `${one(amount / 1_000_000)}${locale === "en" ? "M" : " مليون"}`;
+  if (amount >= 1_000) return `${one(amount / 1_000)}${locale === "en" ? "K" : " ألف"}`;
   return formatPrice(amount);
 }

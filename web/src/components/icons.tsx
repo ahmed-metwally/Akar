@@ -44,7 +44,7 @@ export const BoltIcon = ({ size = 30 }: P) => (
   <svg {...base(size)}><path d="M13 3L5 14h6l-1 7 8-11h-6z" /></svg>
 );
 export const ArrowIcon = ({ size = 16 }: P) => (
-  <svg {...base(size)}><path d="M19 12H5" /><path d="M11 6l-6 6 6 6" /></svg>
+  <svg {...base(size)} className="ltr:-scale-x-100"><path d="M19 12H5" /><path d="M11 6l-6 6 6 6" /></svg>
 );
 
 export const CashIcon = ({ size = 19 }: P) => (
@@ -61,7 +61,7 @@ export const ChatIcon = ({ size = 17 }: P) => (
 );
 /** سهمٌ يشير إلى طيّ القائمة أو توسيعها — والواجهةُ من اليمين لليسار. */
 export const ChevronIcon = ({ size = 16, flipped = false }: P & { flipped?: boolean }) => (
-  <svg {...base(size)} style={{ transform: flipped ? "rotate(180deg)" : undefined, transition: "transform .22s ease" }}><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
+  <svg {...base(size)} className="ltr:-scale-x-100" style={{ transform: flipped ? "rotate(180deg)" : undefined, transition: "transform .22s ease" }}><path d="M14.5 5.5 8 12l6.5 6.5" /></svg>
 );
 
 export const MailIcon = ({ size = 14 }: P) => (
